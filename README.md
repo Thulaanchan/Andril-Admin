@@ -1,0 +1,61 @@
+# Andril Admin — V4 final proposed Angular folder scaffold
+
+Status: PROPOSED for team lead approval. Owner: M6 Lucina. Reviewer: M5 team lead. This is a folder-only scaffold, not an initialized or executable Angular application.
+
+## Basis
+- Basic Angular workspace screenshot supplied by the team lead: framework bootstrap, root component, routing, CLI/TypeScript configuration and editor folder. SSR files are present in the screenshot but are deferred for the proposed CSR Admin application.
+- Andril BRD v2.4-R1, 11 November 2026, sections 12–17 (review draft; retained approved rules and explicitly confirmed decisions apply).
+- EventParkingReservationSystem / frontend/BookWithUs (uploaded Main-Branch snapshot): Core, Features, Shared; separate component folders and templates; standalone Angular and lazy routes.
+- AND-ADMIN-ARCH-001 audit and subsequent review: hybrid feature-local models/services, consolidated Finance, shell navigation ownership, retained QA and testing.
+
+## Organization
+- `src/app/core`: application-wide session, permission/scope state, global models/services, API infrastructure and configuration. Global permission evaluation belongs here; role-management business UI belongs to access-control.
+- `src/app/features/admin`: business features, with feature-local `models`, `services`, `pages`, `components`. Add local state and route files when justified. Finance has subdomains with separate permission and data boundaries; finance-level models/services/components are for genuine shared finance concerns only.
+- `src/app/shared`: reusable UI (including generic page-header), directives, pipes and validators. No dependencies on business features.
+- `src/app/features/admin/shell`: navigation, shell layout and route orchestration; no privileged logic in the layout.
+- `tests`: cross-cutting test suites, synthetic fixtures and mocks; unit/component/service specs live beside source.
+- `docs/qa` and `.github/workflows`: internal checklists, evidence and CI. The QA feature placeholders represent only authorized, sanitized status; they must not expose raw logs, private test evidence, secrets or internal release instructions.
+
+## Security and scope
+Exactly three product modules: Learning, Hobbies and Social. Admin is not a fourth module. Backend independently enforces actor, role, resource and module permissions on protected requests. No unrestricted access to hidden profiles, private diaries, chat or media. Finance groups purchased-coin wallet, purchases, transfers, gifts, refunds and ledger review; Flight Points and module XP remain separate. Human review required for major AI sanctions. No removed Hobbies event features. No client-side secrets or privileged keys. Map approval precedes public display and eligible rewards. Exact routes, roles, auth, DTOs, errors, expiry and tooling must be verified against approved backend contracts. Premium administration is pending confirmation of authorized Admin-specific scope and contracts (SC-07); not silently implemented. No new business powers are granted by folder names.
+
+## Initialization and usage
+This ZIP has 305 directories below Andril-Admin and 221 zero-byte .gitkeep files, plus this README. Every empty leaf is retained in Git. Extract to a fresh location; do not overlay earlier scaffolds because obsolete folders could remain. Do not replace existing source or initialize another Git history. Once approved, initialize Angular with pinned compatible tooling separately. Angular/CLI/Node/TypeScript versions, styling and test tools remain pending. Future generated files include package.json, package-lock.json, angular.json, tsconfig files, .gitignore, .editorconfig, src/main.ts, src/index.html, global styles, app component/config/routes, environment files, and feature routes/specs as implemented. Actual generated naming depends on the selected CLI and settings. No code, dependencies, credentials, API contracts, live data or executable CI configuration are included. No builds or tests are possible before initialization.
+
+## V3 asset and theme refinement (proposed)
+The mobile repository URL was supplied but its contents could not be retrieved in this environment. No mobile-specific conventions or assets are claimed as verified. V3 preserves the entire V2 directory inventory and uses the available BookWithUs snapshot and BRD v2.4-R1. Public assets are non-sensitive static assets only. Font folders are placeholders by role until licensed families are selected; store license notices in fonts/licenses. No font files or logos are bundled. Theme folders are for admin and module-specific visual accents, not separate product apps; approved colors remain governed by the BRD. Add assets and code only when needed. No new admin capabilities or technical decisions are approved.
+
+## V4 framework foundation (planned, not generated)
+All V3 directories are retained. The `.vscode/` folder is added for future shared editor settings. The expected initialized project will also contain the files below. These are **not empty placeholders in this ZIP**; generate valid files through a pinned Angular CLI and adapt them after verifying the selected toolchain. Component names shown use the familiar BookWithUs and screenshot convention; CLI naming options vary by version.
+
+```text
+Andril-Admin/
+├── .editorconfig
+├── .gitignore
+├── angular.json
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.spec.json
+├── .vscode/
+│   └── (reviewed editor settings as needed)
+├── public/
+│   └── favicon.ico (approved branding asset)
+└── src/
+    ├── index.html
+    ├── main.ts
+    ├── styles.css
+    ├── environments/
+    │   ├── environment.ts
+    │   └── environment.development.ts
+    └── app/
+        ├── app.component.ts
+        ├── app.component.html
+        ├── app.component.css
+        ├── app.component.spec.ts
+        ├── app.config.ts
+        └── app.routes.ts
+```
+
+Use `public/` as the single proposed static asset root, configured in `angular.json`; no duplicate `src/assets/` tree. Use client-side rendering for the proposed private dashboard; SSR files (`server.ts`, `main.server.ts`, `app.config.server.ts`) are not included. `node_modules/`, `dist/`, `.angular/`, `.git/`, and secrets are deliberately excluded. The proposed CSS convention, exact Angular version, dependency versions and test tools still need technical selection. No actual font files, brand assets or credentials are included. Remove a `.gitkeep` when its directory receives a real tracked file if it is no longer needed.

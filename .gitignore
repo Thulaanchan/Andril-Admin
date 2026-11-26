@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Angular build files
+.angular/
+dist/
+out-tsc/
+coverage/
+tmp/
+.cache/
+
+# Logs
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/.gitkeep
+
+# System files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Preserve placeholders
+!.gitkeep
