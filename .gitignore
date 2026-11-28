@@ -33,3 +33,6 @@ Desktop.ini
 
 # Preserve placeholders
 !.gitkeep
+
+# Local IDE state
+.vs/

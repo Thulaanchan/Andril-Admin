@@ -1,10 +1,10 @@
-# Andril Admin — V4 final proposed Angular folder scaffold
+# Andril Admin â€” V4 final proposed Angular folder scaffold
 
-Status: PROPOSED for team lead approval. Owner: M6 Lucina. Reviewer: M5 team lead. This is a folder-only scaffold, not an initialized or executable Angular application.
+Status: Angular foundation migrated under user-confirmed team authorization AND-M6-FE-TEAM-STANDING-AUTH-20261128. Owner: M6 Lucina. Reviewer: M5. Operational authentication and Admin features remain unavailable. The historical scaffold rationale below is retained for traceability.
 
 ## Basis
 - Basic Angular workspace screenshot supplied by the team lead: framework bootstrap, root component, routing, CLI/TypeScript configuration and editor folder. SSR files are present in the screenshot but are deferred for the proposed CSR Admin application.
-- Andril BRD v2.4-R1, 11 November 2026, sections 12–17 (review draft; retained approved rules and explicitly confirmed decisions apply).
+- Andril BRD v2.4-R1, 11 November 2026, sections 12â€“17 (review draft; retained approved rules and explicitly confirmed decisions apply).
 - EventParkingReservationSystem / frontend/BookWithUs (uploaded Main-Branch snapshot): Core, Features, Shared; separate component folders and templates; standalone Angular and lazy routes.
 - AND-ADMIN-ARCH-001 audit and subsequent review: hybrid feature-local models/services, consolidated Finance, shell navigation ownership, retained QA and testing.
 
@@ -30,32 +30,38 @@ All V3 directories are retained. The `.vscode/` folder is added for future share
 
 ```text
 Andril-Admin/
-├── .editorconfig
-├── .gitignore
-├── angular.json
-├── package.json
-├── package-lock.json
-├── tsconfig.json
-├── tsconfig.app.json
-├── tsconfig.spec.json
-├── .vscode/
-│   └── (reviewed editor settings as needed)
-├── public/
-│   └── favicon.ico (approved branding asset)
-└── src/
-    ├── index.html
-    ├── main.ts
-    ├── styles.css
-    ├── environments/
-    │   ├── environment.ts
-    │   └── environment.development.ts
-    └── app/
-        ├── app.component.ts
-        ├── app.component.html
-        ├── app.component.css
-        ├── app.component.spec.ts
-        ├── app.config.ts
-        └── app.routes.ts
+â”œâ”€â”€ .editorconfig
+â”œâ”€â”€ .gitignore
+â”œâ”€â”€ angular.json
+â”œâ”€â”€ package.json
+â”œâ”€â”€ package-lock.json
+â”œâ”€â”€ tsconfig.json
+â”œâ”€â”€ tsconfig.app.json
+â”œâ”€â”€ tsconfig.spec.json
+â”œâ”€â”€ .vscode/
+â”‚   â””â”€â”€ (reviewed editor settings as needed)
+â”œâ”€â”€ public/
+â”‚   â””â”€â”€ favicon.ico (approved branding asset)
+â””â”€â”€ src/
+    â”œâ”€â”€ index.html
+    â”œâ”€â”€ main.ts
+    â”œâ”€â”€ styles.css
+    â”œâ”€â”€ environments/
+    â”‚   â”œâ”€â”€ environment.ts
+    â”‚   â””â”€â”€ environment.development.ts
+    â””â”€â”€ app/
+        â”œâ”€â”€ app.component.ts
+        â”œâ”€â”€ app.component.html
+        â”œâ”€â”€ app.component.css
+        â”œâ”€â”€ app.component.spec.ts
+        â”œâ”€â”€ app.config.ts
+        â””â”€â”€ app.routes.ts
 ```
 
 Use `public/` as the single proposed static asset root, configured in `angular.json`; no duplicate `src/assets/` tree. Use client-side rendering for the proposed private dashboard; SSR files (`server.ts`, `main.server.ts`, `app.config.server.ts`) are not included. `node_modules/`, `dist/`, `.angular/`, `.git/`, and secrets are deliberately excluded. The proposed CSS convention, exact Angular version, dependency versions and test tools still need technical selection. No actual font files, brand assets or credentials are included. Remove a `.gitkeep` when its directory receives a real tracked file if it is no longer needed.
+
+## Executable foundation (M6-FE-003E)
+
+Use Node 22.23.2 and npm 10.9.8. Run `npm ci`, `npm run build -- --configuration development`, `npm test -- --watch=false`, `npm run build -- --configuration production`, and `npm run verify:production`. Local verification: `npm start -- --host 127.0.0.1 --port 4200`.
+
+SCSS and standalone client rendering are retained. All routes load a safe unavailable page; no authentication, business service, identity storage or API client is included. The original 209 prototype tests are deferred with their feature batches; foundation tests are separate. No deployment or production readiness is implied. M5 retains merge authority.
