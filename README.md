@@ -2,6 +2,46 @@
 
 Status: Angular foundation migrated under user-confirmed team authorization AND-M6-FE-TEAM-STANDING-AUTH-20261128. Owner: M6 Lucina. Reviewer: M5. Operational authentication and Admin features remain unavailable. The historical scaffold rationale below is retained for traceability.
 
+## Permanent M6 development workflow (M6-FE-GIT-001)
+
+User-authorized on 29 November 2026. This replaces the previous temporary task-branch and routine-PR workflow for all future M6 Admin frontend work, including M6-FE-003G through M6-FE-003M. Historical branch/PR references in task records describe the earlier workflow and do not override this rule.
+
+- Permanent working and development branch: `Admin`.
+- Make commits directly on `Admin` and push normally to `origin/Admin`.
+- Never create temporary development, backup or `codex/*` task branches for this workflow.
+- Do not create routine pull requests where direct pushes are permitted. Existing PR CI remains available when repository controls require a PR.
+- Never modify or push `main`. Never force-push, use destructive reset/clean, or discard unrelated work.
+- Preserve all existing implementation, tests, assets and documentation. Inspect and reconcile pending local/remote work before integration or cleanup.
+- Respect repository-enforced permissions and branch protection. If direct publication is prohibited, preserve the work and report the exact restriction; do not bypass controls or silently create a task branch.
+
+Before development, verify the official repository identity, current branch, working tree and remote heads. Use the existing `Admin` branch and synchronize by fast-forward only when safe:
+
+```powershell
+git status --short
+git remote -v
+git fetch origin
+git switch Admin
+git merge --ff-only origin/Admin
+```
+
+If there is unrelated uncommitted work, unexpected history or a failed fast-forward, preserve it and reconcile safely before continuing. Do not use a forced update to resolve divergence.
+
+Before every push, review all task-owned tracked and untracked files, stage only reviewed changes, and pass the required verification using the approved Node/npm toolchain:
+
+```powershell
+npm.cmd run build -- --configuration development
+npm.cmd run build -- --configuration production
+npm.cmd test -- --watch=false
+node tools/verify-production.mjs
+node --test tests/security/production-isolation.test.mjs
+git diff --check
+git diff --cached --check
+```
+
+Commit reviewed changes directly on `Admin`, then publish with `git push origin Admin`. After every push, verify that local `HEAD`, `origin/Admin` and live remote `Admin` agree, confirm the required Admin push CI checks passed for that exact SHA, and leave the working tree clean. A successful push alone does not complete verification. Correct task-owned CI failures on `Admin` with normal commits and pushes.
+
+Current executable scope includes the Angular foundation, AD01 Login, AD02 Verification presentation, and fail-closed session/permission/module boundaries. Operational authentication and Admin business access remain unavailable pending verified backend contracts. Keep production mock isolation and all existing security gates intact. See `docs/architecture/M6-FE-003E.md` and `M6-FE-003F.md` for historical implementation evidence.
+
 ## Basis
 - Basic Angular workspace screenshot supplied by the team lead: framework bootstrap, root component, routing, CLI/TypeScript configuration and editor folder. SSR files are present in the screenshot but are deferred for the proposed CSR Admin application.
 - Andril BRD v2.4-R1, 11 November 2026, sections 12â€“17 (review draft; retained approved rules and explicitly confirmed decisions apply).
