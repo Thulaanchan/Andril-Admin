@@ -1,14 +1,45 @@
 import { readdir, readFile } from 'node:fs/promises';
-async function files(dir) { return (await Promise.all((await readdir(dir, {withFileTypes:true})).map(e => e.isDirectory() ? files(`${dir}/${e.name}`) : [`${dir}/${e.name}`]))).flat(); }
-const forbidden = /andril_mock_session|mock_session_token_|ephemeral_jwt_challenge_|MOCK SIMULATION|MOCK-MAP-|MOCK-REF-ADJ-/i;
+async function files(dir) {
+  return (
+    await Promise.all(
+      (await readdir(dir, { withFileTypes: true })).map((e) =>
+        e.isDirectory() ? files(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
+      ),
+    )
+  ).flat();
+}
+const forbidden =
+  /andril_mock_session|mock_session_token_|ephemeral_jwt_challenge_|MOCK SIMULATION|MOCK-MAP-|MOCK-REF-ADJ-|ISOLATED_AUTH_PRESENTATION_ONLY|test\.module\.read|isolated-test-subject|review@example\.invalid|Password123!/i;
 for (const file of await files('dist/andril-admin/browser')) {
- if (!/\.(js|html|css)$/.test(file)) continue;
- const text = await readFile(file, 'utf8');
- if (forbidden.test(text) || /https?:\/\/(?:fonts\.googleapis|fonts\.gstatic)/i.test(text)) throw new Error(`Forbidden demo or external font content: ${file}`);
+  if (!/\.(js|html|css)$/.test(file)) continue;
+  const text = await readFile(file, 'utf8');
+  if (forbidden.test(text) || /https?:\/\/(?:fonts\.googleapis|fonts\.gstatic)/i.test(text))
+    throw new Error(`Forbidden demo or external font content: ${file}`);
 }
 const source = await files('src');
-for (const file of source.filter(f => f.endsWith('.ts') && !f.endsWith('.spec.ts'))) {
- const text = await readFile(file, 'utf8');
- if (/sessionStorage|localStorage|provideHttpClient|HttpClient|fetch\(|WebSocket|XMLHttpRequest/.test(text)) throw new Error(`Unexpected identity storage or network client: ${file}`);
+for (const file of source.filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts'))) {
+  const text = await readFile(file, 'utf8');
+  if (
+    /sessionStorage|localStorage|provideHttpClient|HttpClient|fetch\(|WebSocket|XMLHttpRequest/.test(
+      text,
+    )
+  )
+    throw new Error(`Unexpected identity storage or network client: ${file}`);
+  if (
+    forbidden.test(text) ||
+    /(?:from\s*|import\s*\()["'][^"']*(?:\.spec|test-provider|fixtures|vitest|testing|preview)[^"']*["']/.test(
+      text,
+    )
+  )
+    throw new Error(`Test-only content in runtime source: ${file}`);
 }
-console.log('Foundation source graph and production marker checks passed. This is not backend security certification.');
+const provider = await readFile('src/app/core/services/auth/auth-provider.ts', 'utf8');
+if (
+  !provider.includes('factory: () => new UnavailableAuthProvider()') ||
+  !provider.includes('readonly available = false') ||
+  !provider.includes('factory: () => Object.freeze([])')
+)
+  throw new Error('Production defaults must remain unavailable and default-deny.');
+console.log(
+  'Authentication source graph and production marker checks passed. This is not backend security certification.',
+);

@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+const repository = resolve(import.meta.dirname, '../..');
+function check(change) {
+  const root = mkdtempSync(join(tmpdir(), 'andril-auth-gate-'));
+  try {
+    mkdirSync(join(root, 'src/app/core/services/auth'), { recursive: true });
+    mkdirSync(join(root, 'dist/andril-admin/browser'), { recursive: true });
+    writeFileSync(
+      join(root, 'src/app/core/services/auth/auth-provider.ts'),
+      readFileSync(join(repository, 'src/app/core/services/auth/auth-provider.ts')),
+    );
+    writeFileSync(
+      join(root, 'dist/andril-admin/browser/main.js'),
+      '/* clean unavailable application fixture */',
+    );
+    change?.(root);
+    return spawnSync(process.execPath, [join(repository, 'tools/verify-production.mjs')], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  } finally {
+    assert.ok(root.startsWith(join(tmpdir(), 'andril-auth-gate-')));
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+test('accepts the unavailable production provider', () => assert.equal(check().status, 0));
+test('rejects prototype authentication markers in production', () =>
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), 'andril_mock_session'),
+    ).status,
+    0,
+  ));
+test('rejects isolated presentation data in production', () =>
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(
+        join(root, 'dist/andril-admin/browser/main.js'),
+        'ISOLATED_AUTH_PRESENTATION_ONLY',
+      ),
+    ).status,
+    0,
+  ));
+test('rejects external font dependencies', () =>
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(
+        join(root, 'dist/andril-admin/browser/main.js'),
+        'https://fonts.googleapis.com',
+      ),
+    ).status,
+    0,
+  ));
+test('rejects browser authorization storage and network clients', () => {
+  for (const value of ['sessionStorage', 'localStorage', 'provideHttpClient', 'fetch('])
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'src/unexpected.ts'), value)).status,
+      0,
+    );
+});
+test('rejects test-provider imports from application source', () =>
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(join(root, 'src/unexpected.ts'), "import { provider } from './test-provider';"),
+    ).status,
+    0,
+  ));
+test('rejects enabling the default authentication provider', () =>
+  assert.notEqual(
+    check((root) => {
+      const file = join(root, 'src/app/core/services/auth/auth-provider.ts');
+      writeFileSync(
+        file,
+        readFileSync(file, 'utf8').replace(
+          'readonly available = false',
+          'readonly available = true',
+        ),
+      );
+    }).status,
+    0,
+  ));

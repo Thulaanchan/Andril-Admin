@@ -1,0 +1,216 @@
+<main class="andril-auth verification" aria-labelledby="auth-heading">
+  <div class="bg-blob-1" aria-hidden="true"></div>
+  <div class="bg-blob-2" aria-hidden="true"></div>
+  <div class="container">
+    <div class="hero-panel">
+      <div class="logo-box">
+        <img src="brand/andril_logo_crop.png" alt="Andril Admin Portal" class="logo-img" />
+      </div>
+
+      <div class="badge-proto">
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        Multi-Factor Step-Up Authentication
+      </div>
+
+      <h1 id="auth-heading" class="hero-title">Verify Your <span>Identity</span></h1>
+      <p class="hero-desc">
+        Administrative access requires verified identity and independent role and module permissions
+        to safeguard privacy boundaries.
+      </p>
+
+      <div class="modules-grid">
+        <!-- TOTP App -->
+        <div class="mod-card mod-totp">
+          <div class="mod-header">
+            <div class="mod-icon" aria-hidden="true">📱</div>
+            <div>
+              <div class="mod-name">Authenticator</div>
+              <span class="mod-tag">Primary</span>
+            </div>
+          </div>
+          <div class="mod-desc">
+            Verification method is provided by the approved identity service.
+          </div>
+        </div>
+
+        <!-- Session Bound -->
+        <div class="mod-card mod-session">
+          <div class="mod-header">
+            <div class="mod-icon" aria-hidden="true">⏱️</div>
+            <div>
+              <div class="mod-name">Auto Timeout</div>
+              <span class="mod-tag">Policy Bound</span>
+            </div>
+          </div>
+          <div class="mod-desc">
+            Access ends when the verified session expires or is invalidated.
+          </div>
+        </div>
+
+        <!-- Zero-Trust Audit -->
+        <div class="mod-card mod-audit">
+          <div class="mod-header">
+            <div class="mod-icon" aria-hidden="true">🛡️</div>
+            <div>
+              <div class="mod-name">Audit Bound</div>
+              <span class="mod-tag">Required</span>
+            </div>
+          </div>
+          <div class="mod-desc">
+            Administrative actions require independently verified authorization.
+          </div>
+        </div>
+      </div>
+
+      <div class="trust-strip">
+        <div class="trust-item">
+          <div class="trust-bullet"></div>
+          Verified Identity Required
+        </div>
+        <div class="trust-item">
+          <div class="trust-bullet"></div>
+          Independent Module Scope
+        </div>
+        <div class="trust-item">
+          <div class="trust-bullet"></div>
+          Default-Deny Access
+        </div>
+      </div>
+    </div>
+
+    <section class="login-card" aria-labelledby="card-heading">
+      <div class="card-top">
+        <div>
+          <h2 id="card-heading" class="card-title">Security Verification</h2>
+          <p class="card-subtitle">
+            {{
+              challenge()
+                ? 'Enter the code from your verification challenge'
+                : 'Verification requires an approved identity service'
+            }}
+          </p>
+        </div>
+        <span class="screen-tag">AD02</span>
+      </div>
+      @if (view() === 'unavailable') {
+        <p class="notice" role="status">Administrative verification is currently unavailable.</p>
+      }
+      @if (view() === 'expired') {
+        <p class="notice" role="alert">
+          Your verification challenge has expired. Return to Admin Login.
+        </p>
+      }
+      @if (view() === 'invalid' || inputError()) {
+        <p class="notice error" role="alert">
+          The verification code was not accepted. Check the challenge and try again.
+        </p>
+      }
+      <div class="account-pill">
+        <div class="acc-info">
+          <span class="acc-icon" aria-hidden="true">👤</span>
+          <div>
+            <div class="acc-email">{{ challenge()?.destination || 'No active account' }}</div>
+            <div class="acc-role">Administrative authority not established</div>
+          </div>
+        </div>
+        <span class="auth-method-badge">{{ challenge()?.label || 'Unavailable' }}</span>
+      </div>
+      <form
+        (submit)="submit($event)"
+        [attr.aria-busy]="view() === 'loading'"
+        aria-label="Admin verification"
+      >
+        <fieldset [disabled]="disabled()">
+          <div class="otp-label">
+            <span id="code-label">Verification Code</span
+            ><span class="helper">{{
+              challenge()?.alphabet === 'numeric' ? 'Numeric only' : 'Challenge required'
+            }}</span>
+          </div>
+          <div class="otp-container" role="group" aria-labelledby="code-label">
+            @for (index of slots(); track index) {
+              <input
+                #codeInput
+                class="otp-box"
+                [class.otp-filled]="values()[index]"
+                [value]="values()[index] || ''"
+                [attr.aria-label]="'Character ' + (index + 1) + ' of ' + slots().length"
+                [attr.inputmode]="challenge()?.alphabet === 'numeric' ? 'numeric' : 'text'"
+                maxlength="1"
+                autocomplete="off"
+                [attr.aria-invalid]="view() === 'invalid' || inputError()"
+                (input)="onInput($event, index)"
+                (keydown)="onKey($event, index)"
+                (paste)="onPaste($event)"
+              />
+            }
+          </div>
+          <div class="timer-row">
+            <span
+              >Code expires in <span class="timer-val">{{ remaining() }}</span></span
+            ><button
+              type="button"
+              class="resend-link"
+              [disabled]="disabled() || !resendAvailable()"
+              (click)="resend()"
+            >
+              Resend code
+            </button>
+          </div>
+          <div class="form-options">
+            <label class="checkbox-label"
+              ><input type="checkbox" class="custom-checkbox" disabled /><span
+                >Trust this workstation</span
+              ></label
+            >
+          </div>
+          <button type="submit" class="btn-primary">
+            <span>{{ view() === 'loading' ? 'Verifying…' : 'Verify & Continue' }}</span
+            ><svg
+              width="20"
+              height="20"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path d="m20 6-9 11-5-5" />
+            </svg>
+          </button>
+        </fieldset>
+      </form>
+      <button type="button" class="btn-alt" disabled>
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#01999A"
+          stroke-width="2"
+        >
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+        ><span>Use Hardware Security Key</span></button
+      ><button type="button" class="back-link" (click)="cancel()">
+        <span aria-hidden="true">←</span> Back to Admin Login
+      </button>
+      <div class="card-footer">
+        <span>Verification establishes no Admin privileges</span
+        ><span>No server audit claimed</span>
+      </div>
+    </section>
+  </div>
+</main>

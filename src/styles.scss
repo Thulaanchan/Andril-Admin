@@ -3,6 +3,7 @@
    ========================================================================== */
 
 @use './styles/base/tokens/tokens.scss';
+@use './styles/components/authentication';
 
 *, *::before, *::after {
   box-sizing: border-box;

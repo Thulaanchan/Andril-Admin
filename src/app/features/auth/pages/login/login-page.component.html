@@ -1,0 +1,100 @@
+<main class="andril-auth" aria-labelledby="auth-heading">
+  <div class="bg-blob-1" aria-hidden="true"></div>
+  <div class="bg-blob-2" aria-hidden="true"></div>
+  <div class="container">
+    <div class="hero-panel">
+      <div class="logo-box">
+        <img src="brand/andril_logo_crop.png" alt="Andril Admin Portal" class="logo-img" />
+      </div>
+
+      <div class="badge-proto">
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+        SaaS Operations & Trust Governance
+      </div>
+
+      <h1 id="auth-heading" class="hero-title">Manage • Moderate • <span>Monitor</span></h1>
+      <p class="hero-desc">
+        A centralized administration platform built for privacy compliance, content safety, and
+        platform governance across ANDRIL’s three strictly isolated modules.
+      </p>
+
+      <div class="modules-grid">
+        <!-- Learning -->
+        <div class="mod-card mod-learning">
+          <div class="mod-header">
+            <div class="mod-icon" aria-hidden="true">🎓</div>
+            <div>
+              <div class="mod-name">Learning</div>
+              <span class="mod-tag">Module 1</span>
+            </div>
+          </div>
+          <div class="mod-desc">
+            Classroom moderation, course verification & educational progress.
+          </div>
+        </div>
+
+        <!-- Hobbies -->
+        <div class="mod-card mod-hobbies">
+          <div class="mod-header">
+            <div class="mod-icon" aria-hidden="true">📷</div>
+            <div>
+              <div class="mod-name">Hobbies</div>
+              <span class="mod-tag">Module 2</span>
+            </div>
+          </div>
+          <div class="mod-desc">
+            Club review, portfolio integrity & Andril Map GPS verification (+5/+10/+15 FP).
+          </div>
+        </div>
+
+        <!-- Dating -->
+        <div class="mod-card mod-social">
+          <div class="mod-header">
+            <div class="mod-icon" aria-hidden="true">❤️</div>
+            <div>
+              <div class="mod-name">Social (18+)</div>
+              <span class="mod-tag">Module 3</span>
+            </div>
+          </div>
+          <div class="mod-desc">
+            Opt-in matching safety, age verification & harassment protection.
+          </div>
+        </div>
+      </div>
+
+      <div class="trust-strip">
+        <div class="trust-item">
+          <div class="trust-bullet"></div>
+          Strict Module Isolation
+        </div>
+        <div class="trust-item">
+          <div class="trust-bullet"></div>
+          Human-in-the-Loop AI Review
+        </div>
+        <div class="trust-item">
+          <div class="trust-bullet"></div>
+          Privacy-led Governance
+        </div>
+      </div>
+    </div>
+
+    <section class="login-card" aria-labelledby="card-heading">
+      <app-login-form
+        [available]="session.available"
+        [busy]="session.state().status === 'authenticating'"
+        [invalidCredentials]="session.state().status === 'denied'"
+        (submitted)="signIn($event)"
+      />
+    </section>
+  </div>
+</main>

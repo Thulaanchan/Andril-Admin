@@ -1,7 +1,7 @@
 name: Foundation checks
 on:
   push:
-    branches: [codex/m6-fe-003e-foundation]
+    branches: [Admin, codex/m6-fe-003e-foundation, codex/m6-fe-003f-auth-security]
   pull_request:
     branches: [Admin]
 permissions:
@@ -21,3 +21,4 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build -- --configuration production
       - run: npm run verify:production
+      - run: node --test tests/security/production-isolation.test.mjs
