@@ -1,0 +1,464 @@
+/* ==========================================================================
+   ANDRIL Admin Portal â€” Global Styles
+   ========================================================================== */
+
+@use './styles/base/tokens/tokens.scss';
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  width: 100%;
+  font-family: var(--font-family-base);
+  background-color: var(--color-bg-mint);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow-x: auto;
+}
+
+/* Button Reset */
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  outline: none;
+}
+
+/* Input Reset */
+input, select, textarea {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Utility Classes */
+.btn-primary {
+  height: 44px;
+  padding: 0 20px;
+  background: linear-gradient(135deg, var(--color-primary-teal) 0%, var(--color-deep-teal) 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-btn);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(1, 153, 154, 0.35);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+.btn-secondary {
+  height: 42px;
+  padding: 0 16px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--color-border-default);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-subdued);
+    border-color: var(--color-primary-teal);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.screen-badge {
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-family: var(--font-family-mono);
+  display: inline-block;
+}
+
+.mock-simulation-badge {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Animations */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #FFFFFF;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+/* ==========================================================================
+   Reusable Crystal Mint Raised Glass Primitives (AD03 Pilot Scope)
+   All panels remain front-facing on the same plane (no 3D tilt or WebGL).
+   ========================================================================== */
+
+.glass-panel,
+.glass-card-raised,
+.glass-chart-panel {
+  background: var(--glass-bg-card);
+  border-top: 1.5px solid var(--glass-border-specular);
+  border-left: 1.5px solid var(--glass-border-left);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 2.5px solid var(--glass-border-teal);
+  border-radius: var(--glass-radius-lg);
+  box-shadow: var(--glass-shadow-raised);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.glass-card-kpi {
+  background: var(--glass-bg-card);
+  border-top: 1.5px solid var(--glass-border-specular);
+  border-left: 1.5px solid var(--glass-border-left);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.74);
+  border-bottom: 3px solid var(--glass-border-teal);
+  border-radius: var(--glass-radius-lg);
+  box-shadow: var(--glass-shadow-raised);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(128deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.10) 42%, rgba(255, 255, 255, 0) 68%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--glass-shadow-hover);
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: var(--glass-shadow-raised);
+  }
+}
+
+.glass-sidebar {
+  background: var(--glass-bg-sidebar);
+  border-top: 1.5px solid var(--glass-border-specular);
+  border-left: 1.5px solid var(--glass-border-left);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 3px solid var(--glass-border-teal);
+  border-radius: var(--glass-radius-xl);
+  box-shadow: var(--glass-shadow-raised);
+}
+
+.glass-topbar {
+  background: var(--glass-bg-topbar);
+  border-top: 1.5px solid var(--glass-border-specular);
+  border-left: 1.5px solid var(--glass-border-left);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.74);
+  border-bottom: 2.5px solid var(--glass-border-teal);
+  border-radius: 18px;
+  box-shadow:
+    0 14px 32px -12px rgba(7, 94, 99, 0.20),
+    0 4px 10px -2px rgba(22, 50, 56, 0.06),
+    inset 0 2px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 4px rgba(1, 153, 154, 0.12);
+}
+
+.glass-table-container {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.84) 0%, rgba(244, 253, 250, 0.74) 100%);
+  border-top: 1.5px solid var(--glass-border-specular);
+  border-left: 1.5px solid var(--glass-border-left);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.74);
+  border-bottom: 3px solid var(--glass-border-teal);
+  border-radius: var(--glass-radius-lg);
+  box-shadow: var(--glass-shadow-raised);
+}
+
+.glass-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 12px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2.5px solid var(--color-primary-teal);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+.glass-button-primary {
+  background: var(--glass-btn-primary);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: var(--glass-btn-primary-shadow);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: inset 0 2px 5px rgba(0, 77, 82, 0.38);
+  }
+}
+
+.glass-button-secondary {
+  background: var(--glass-btn-secondary-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-bottom-color: rgba(1, 153, 154, 0.24);
+  box-shadow:
+    0 6px 14px -6px rgba(7, 94, 99, 0.14),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(1, 153, 154, 0.35);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: inset 0 2px 4px rgba(7, 94, 99, 0.12);
+  }
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .glass-panel,
+  .glass-card-raised,
+  .glass-card-kpi,
+  .glass-chart-panel,
+  .glass-sidebar,
+  .glass-topbar,
+  .glass-table-container,
+  .glass-button-secondary {
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+  }
+}
+
+@supports not (backdrop-filter: blur(20px)) {
+  .glass-panel,
+  .glass-card-raised,
+  .glass-card-kpi,
+  .glass-chart-panel,
+  .glass-sidebar,
+  .glass-topbar,
+  .glass-table-container {
+    background: rgba(255, 255, 255, 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card-kpi,
+  .glass-button {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Portal-Wide Crystal Mint Raised Glass Theme Rollout (AD01â€“AD92)
+   Elevates shared cards, tables, drawers, modals, and buttons across all
+   Admin screens while preserving opaque surfaces under dense table data.
+   ========================================================================== */
+
+.login-page,
+.verify-page {
+  background: linear-gradient(135deg, #B8F2E4 0%, #D9FAF0 34%, #CFE9FF 68%, #FFE2D5 100%) !important;
+}
+
+.login-card,
+.verify-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(240, 253, 250, 0.76) 100%) !important;
+  border-top: 1.5px solid var(--glass-border-specular) !important;
+  border-left: 1.5px solid var(--glass-border-left) !important;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+  border-bottom: 3px solid var(--glass-border-teal) !important;
+  box-shadow: var(--glass-shadow-raised) !important;
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.ad03-crystal-shell {
+  .page-container,
+  .user-mgmt-viewport,
+  .user-details-viewport {
+    background: transparent !important;
+  }
+
+  .kpi-card:not(.glass-card-kpi),
+  .module-card {
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.86) 0%, rgba(232, 252, 245, 0.68) 100%) !important;
+    border-top: 1.5px solid var(--glass-border-specular) !important;
+    border-left: 1.5px solid var(--glass-border-left) !important;
+    border-right: 1.5px solid rgba(255, 255, 255, 0.76) !important;
+    border-bottom: 3px solid var(--glass-border-teal) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--glass-shadow-raised) !important;
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--glass-shadow-hover) !important;
+    }
+  }
+
+  .panel-card:not(.glass-chart-panel):not(.glass-card-raised):not(.glass-table-container):not(.glass-panel),
+  .content-panel,
+  .table-panel,
+  .account-hero-card,
+  .filter-bar {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(242, 253, 250, 0.72) 100%) !important;
+    border-top: 1.5px solid var(--glass-border-specular) !important;
+    border-left: 1.5px solid var(--glass-border-left) !important;
+    border-right: 1.5px solid rgba(255, 255, 255, 0.76) !important;
+    border-bottom: 2.5px solid var(--glass-border-teal) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--glass-shadow-raised) !important;
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+  }
+
+  .mod-isolated-card,
+  .economy-card {
+    background: rgba(255, 255, 255, 0.82) !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+    border-bottom: 2px solid rgba(1, 153, 154, 0.24) !important;
+    box-shadow:
+      0 10px 24px -10px rgba(7, 94, 99, 0.16),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.95) !important;
+  }
+
+  .custom-table,
+  .user-table {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border-radius: 12px;
+    overflow: hidden;
+
+    thead tr {
+      background: linear-gradient(90deg, #ECFDF5 0%, #F0FDFA 55%, #F0F9FF 100%) !important;
+    }
+
+    tbody tr {
+      background: rgba(255, 255, 255, 0.96);
+
+      &:hover {
+        background: #F4FFFC !important;
+      }
+    }
+  }
+
+  .btn-primary,
+  .btn-primary-action {
+    background: var(--glass-btn-primary) !important;
+    color: #FFFFFF !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+    border-bottom: 2px solid rgba(0, 77, 82, 0.38) !important;
+    box-shadow: var(--glass-btn-primary-shadow) !important;
+  }
+
+  .btn-secondary:not(.btn-active-state) {
+    background: var(--glass-btn-secondary-bg) !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+    border-right: 1.5px solid rgba(1, 153, 154, 0.20) !important;
+    border-bottom: 2px solid rgba(1, 153, 154, 0.28) !important;
+    box-shadow:
+      0 6px 14px -6px rgba(7, 94, 99, 0.16),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.96) !important;
+  }
+
+  .drawer-panel,
+  .modal-dialog,
+  .docs-modal-card {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 253, 250, 0.92) 100%) !important;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.98) !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.98) !important;
+    box-shadow:
+      0 26px 60px -12px rgba(7, 94, 99, 0.32),
+      inset 0 2px 2px rgba(255, 255, 255, 1) !important;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+}
