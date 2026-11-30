@@ -1,0 +1,35 @@
+import { Component, input } from '@angular/core';
+export interface NavigationItem {
+  readonly id: string;
+  readonly label: string;
+  readonly group: 'Core Operations' | 'Finance & Rewards' | 'Governance';
+  readonly visible: boolean;
+  readonly badge?: string;
+}
+export const ADMIN_NAVIGATION: readonly NavigationItem[] = [
+  { id: 'dashboard', label: 'Dashboard', group: 'Core Operations', visible: true },
+  { id: 'users', label: 'Users', group: 'Core Operations', visible: true },
+  { id: 'modules', label: 'Module Management', group: 'Core Operations', visible: true },
+  { id: 'moderation', label: 'Content Moderation', group: 'Core Operations', visible: true },
+  { id: 'reports', label: 'Reports & Appeals', group: 'Core Operations', visible: true },
+  { id: 'security', label: 'Security & Incidents', group: 'Core Operations', visible: true },
+  { id: 'aisafety', label: 'AI Safety (AI-03)', group: 'Core Operations', visible: true },
+  { id: 'finance', label: 'Finance', group: 'Finance & Rewards', visible: true },
+  { id: 'rewards', label: 'XP & Flight Points', group: 'Finance & Rewards', visible: true },
+  { id: 'notifications', label: 'Notifications', group: 'Governance', visible: true },
+  { id: 'analytics', label: 'Analytics & Reports', group: 'Governance', visible: true },
+  { id: 'audit', label: 'Audit Log', group: 'Governance', visible: true },
+  { id: 'roles', label: 'Roles & Permissions', group: 'Governance', visible: true },
+  { id: 'settings', label: 'System Settings', group: 'Governance', visible: true },
+];
+@Component({
+  selector: 'app-admin-sidebar',
+  standalone: true,
+  templateUrl: './sidebar.component.html',
+})
+export class SidebarComponent {
+  readonly items = input<readonly NavigationItem[]>(ADMIN_NAVIGATION);
+  readonly active = input('dashboard');
+  readonly sessionLabel = input('No verified session');
+  readonly groups = ['Core Operations', 'Finance & Rewards', 'Governance'] as const;
+}

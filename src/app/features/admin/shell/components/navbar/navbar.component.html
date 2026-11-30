@@ -1,0 +1,71 @@
+<header class="top-header">
+  <div class="header-left">
+    <img
+      src="brand/andril_logo_crop.png"
+      alt="Andril Admin Portal"
+      class="header-logo"
+      width="280"
+      height="64"
+    />
+    <div class="search-bar">
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#64748B"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.35-4.35" /></svg
+      ><input
+        class="search-input"
+        type="search"
+        aria-label="Search accounts, moderation queues and audit IDs"
+        placeholder="Search accounts, moderation queues, audit IDs..."
+        disabled
+      /><span class="search-shortcut" aria-hidden="true">⌘K</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="health-pill"
+      ><span class="health-dot" aria-hidden="true"></span
+      >{{ health() ?? 'Module health unavailable' }}</span
+    ><span class="alert-pill">{{ incidents() ?? 'Incidents unavailable' }}</span
+    ><button class="icon-btn" type="button" aria-label="Notifications unavailable" disabled>
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M10 21h4" />
+      </svg></button
+    ><button
+      class="icon-btn help-button"
+      type="button"
+      aria-label="Open interface help"
+      (click)="helpRequested.emit()"
+    >
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
+      </svg></button
+    ><app-admin-user-menu
+      [sessionLabel]="sessionLabel()"
+      (logoutRequested)="logoutRequested.emit()"
+    />
+  </div>
+</header>

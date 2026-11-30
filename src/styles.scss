@@ -4,6 +4,7 @@
 
 @use './styles/base/tokens/tokens.scss';
 @use './styles/components/authentication';
+@use './styles/components/admin-dashboard';
 
 *, *::before, *::after {
   box-sizing: border-box;

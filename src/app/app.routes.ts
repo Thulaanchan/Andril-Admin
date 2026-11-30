@@ -28,15 +28,18 @@ export const routes: Routes = [
   {
     path: 'auth/access-denied',
     loadComponent: () =>
-      import('./features/auth/pages/access-denied/access-denied-page.component').then(
-        (m) => m.AccessDeniedPageComponent,
+      import('./features/errors/unauthorized-page/unauthorized-page.component').then(
+        (m) => m.UnauthorizedPageComponent,
       ),
     title: 'Access denied | Andril',
   },
   {
     path: 'dashboard',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
-    loadComponent: unavailable,
+    loadComponent: () =>
+      import('./features/admin/dashboard/pages/overview/dashboard-route.component').then(
+        (m) => m.DashboardRouteComponent,
+      ),
   },
   {
     path: 'users',
@@ -48,5 +51,21 @@ export const routes: Routes = [
     loadComponent: unavailable,
     title: 'Service unavailable | Andril Admin',
   },
-  { path: '**', loadComponent: unavailable, title: 'Service unavailable | Andril Admin' },
+  {
+    path: 'session-expired',
+    data: { reason: 'expired' },
+    loadComponent: () =>
+      import('./features/errors/unauthorized-page/unauthorized-page.component').then(
+        (m) => m.UnauthorizedPageComponent,
+      ),
+    title: 'Session expired | Andril Admin',
+  },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./features/errors/not-found-page/not-found-page.component').then(
+        (m) => m.NotFoundPageComponent,
+      ),
+    title: 'Page not found | Andril Admin',
+  },
 ];

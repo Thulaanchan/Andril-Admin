@@ -9,7 +9,7 @@ async function files(dir) {
   ).flat();
 }
 const forbidden =
-  /andril_mock_session|mock_session_token_|ephemeral_jwt_challenge_|MOCK SIMULATION|MOCK-MAP-|MOCK-REF-ADJ-|ISOLATED_AUTH_PRESENTATION_ONLY|test\.module\.read|isolated-test-subject|review@example\.invalid|Password123!/i;
+  /andril_mock_session|mock_session_token_|ephemeral_jwt_challenge_|MOCK SIMULATION|MOCK-MAP-|MOCK-REF-ADJ-|ISOLATED_AUTH_PRESENTATION_ONLY|ISOLATED_DASHBOARD_PRESENTATION_ONLY|DESIGN-ONLY-AD03|test\.module\.read|isolated-test-subject|review@example\.invalid|Password123!/i;
 for (const file of await files('dist/andril-admin/browser')) {
   if (!/\.(js|html|css)$/.test(file)) continue;
   const text = await readFile(file, 'utf8');

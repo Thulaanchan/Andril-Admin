@@ -84,3 +84,22 @@ test('rejects enabling the default authentication provider', () =>
     }).status,
     0,
   ));
+
+test('rejects dashboard visual fixtures in production', () => {
+  for (const marker of ['ISOLATED_DASHBOARD_PRESENTATION_ONLY', 'DESIGN-ONLY-AD03'])
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
+        .status,
+      0,
+    );
+});
+test('rejects dashboard fixture imports from application source', () =>
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(
+        join(root, 'src/unexpected.ts'),
+        "import { data } from '../tests/fixtures/dashboard.fixture';",
+      ),
+    ).status,
+    0,
+  ));

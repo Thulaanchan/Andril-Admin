@@ -1,0 +1,70 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, it, expect, vi } from 'vitest';
+import { AdminShellComponent } from './admin-shell.component';
+import { ADMIN_NAVIGATION } from '../components/sidebar/sidebar.component';
+describe('Canonical shell presentation', () => {
+  function setup() {
+    const f = TestBed.createComponent(AdminShellComponent);
+    f.detectChanges();
+    return f;
+  }
+  it('renders the three canonical navigation groups and local branding', () => {
+    const f = setup();
+    expect(
+      [...f.nativeElement.querySelectorAll('.section-label')].map((n: any) => n.textContent.trim()),
+    ).toEqual(['Core Operations', 'Finance & Rewards', 'Governance']);
+    expect(f.nativeElement.querySelector('.header-logo').getAttribute('src')).toBe(
+      'brand/andril_logo_crop.png',
+    );
+    expect(f.nativeElement.querySelector('header')).toBeTruthy();
+    expect(f.nativeElement.querySelector('aside')).toBeTruthy();
+  });
+  it('keeps all unsupported navigation disabled without granting authority', () => {
+    const f = setup();
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(14);
+    expect([...f.nativeElement.querySelectorAll('.nav-item')].every((n: any) => n.disabled)).toBe(
+      true,
+    );
+    expect(f.nativeElement.querySelectorAll('.nav-item[href]')).toHaveLength(0);
+    expect(f.nativeElement.querySelector('[aria-current=page]')).toBeTruthy();
+  });
+  it('honors presentation visibility without inventing permissions', () => {
+    const f = setup();
+    f.componentRef.setInput(
+      'navigation',
+      ADMIN_NAVIGATION.map((item) => ({ ...item, visible: item.id !== 'users' })),
+    );
+    f.detectChanges();
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(13);
+    expect(
+      [...f.nativeElement.querySelectorAll('.nav-item')].some((n: any) =>
+        n.textContent.includes('Users'),
+      ),
+    ).toBe(false);
+  });
+  it('does not fabricate a user, active session, operational counts or mock finance grants', () => {
+    const f = setup();
+    expect(f.nativeElement.textContent).toContain('No verified session');
+    expect(f.nativeElement.textContent).not.toContain('Lucina');
+    expect(f.nativeElement.textContent).not.toContain('Super Admin');
+    expect(f.nativeElement.querySelectorAll('.nav-count')).toHaveLength(0);
+    expect(f.nativeElement.textContent).not.toContain('MOCK');
+  });
+  it('provides skip navigation and named icon controls', () => {
+    const f = setup();
+    expect(f.nativeElement.querySelector('.skip-link').getAttribute('href')).toBe('#admin-content');
+    expect(f.nativeElement.querySelector('main').getAttribute('tabindex')).toBe('-1');
+    expect(f.nativeElement.querySelector('.help-button').getAttribute('aria-label')).toBe(
+      'Open interface help',
+    );
+    expect(f.nativeElement.querySelector('input[type=search]').disabled).toBe(true);
+  });
+  it('keeps account session cleanup as a local intent event', () => {
+    const f = setup();
+    const spy = vi.fn();
+    f.componentInstance.logoutRequested.subscribe(spy);
+    const menu = f.nativeElement.querySelector('app-admin-user-menu');
+    menu.querySelector('.btn-outline').click();
+    expect(spy).toHaveBeenCalledOnce();
+  });
+});

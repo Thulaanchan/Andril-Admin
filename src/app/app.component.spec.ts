@@ -17,9 +17,7 @@ describe('Fail-closed authentication foundation', () => {
       TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
       const h = await RouterTestingHarness.create(url);
       if (url === '/unknown') {
-        expect(h.routeNativeElement?.querySelector('h1')?.textContent).toBe(
-          'Admin service unavailable',
-        );
+        expect(h.routeNativeElement?.querySelector('h1')?.textContent).toBe('Page not found');
       } else {
         expect(h.routeNativeElement?.querySelector('h2')?.textContent).toBe('Admin Login');
         expect(h.routeNativeElement?.querySelector('fieldset')?.disabled).toBe(true);
