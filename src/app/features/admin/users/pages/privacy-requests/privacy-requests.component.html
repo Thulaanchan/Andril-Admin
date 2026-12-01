@@ -1,0 +1,494 @@
+<app-admin-shell activeNavigation="users"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad31">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-wrap">
+            <span>{{ text('f0') }}</span> <span>{{ text('f1') }}</span>
+            <span>{{ text('f2') }}</span> <span>{{ text('f3') }}</span>
+            <span style="color: #0f172a; font-weight: 600">{{ text('f4') }}</span>
+          </div>
+          <h1 class="page-title">User Privacy &amp; Data Requests</h1>
+        </div>
+        <div class="header-actions">
+          <button
+            class="btn-secondary"
+            type="button"
+            (click)="openReview(&#x27;Inspect Selected Request&#x27;)"
+          >
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>{{ text('f5') }}</span>
+          </button>
+          <button
+            class="btn-primary-action"
+            type="button"
+            (click)="openReview(&#x27;Stage Account Erasure Review&#x27;)"
+          >
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>{{ text('f6') }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="gov-notice">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="font-size: 16px">{{ text('f7') }}</span>
+          <div>
+            <strong>{{ text('f8') }}</strong> {{ text('f9') }}
+          </div>
+        </div>
+        <span
+          style="
+            font-size: 11.5px;
+            font-weight: 700;
+            background: #ffffff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #99f6e4;
+          "
+          >{{ text('f10') }}</span
+        >
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>{{ text('f11') }}</span>
+            <span
+              style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px"
+              >{{ text('f12') }}</span
+            >
+          </div>
+          <div class="metric-val">
+            <span>{{ text('f13') }}</span> <span class="metric-trend">{{ text('f14') }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">{{ text('f15') }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>{{ text('f16') }}</span>
+            <span
+              style="
+                font-size: 11px;
+                background: #ecfdf5;
+                color: #059669;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >{{ text('f17') }}</span
+            >
+          </div>
+          <div class="metric-val">
+            <span style="color: #059669">{{ text('f18') }}</span>
+            <span class="metric-trend">{{ text('f19') }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">{{ text('f20') }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>{{ text('f21') }}</span>
+            <span
+              style="
+                font-size: 11px;
+                background: #eff6ff;
+                color: #1d4ed8;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >{{ text('f22') }}</span
+            >
+          </div>
+          <div class="metric-val">
+            <span style="color: #1d4ed8">{{ text('f23') }}</span>
+            <span class="metric-trend">{{ text('f24') }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">{{ text('f25') }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>{{ text('f26') }}</span>
+            <span
+              style="
+                font-size: 11px;
+                background: #fef2f2;
+                color: #dc2626;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >{{ text('f27') }}</span
+            >
+          </div>
+          <div class="metric-val">
+            <span style="color: #dc2626">{{ text('f28') }}</span>
+            <span style="font-size: 11.5px; font-weight: 700; color: #dc2626">{{
+              text('f29')
+            }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">{{ text('f30') }}</div>
+        </div>
+      </div>
+      <div class="workspace-grid">
+        <div class="table-panel">
+          <div class="filter-toolbar">
+            <div class="filter-group-left">
+              <input
+                type="text"
+                class="filter-select"
+                placeholder="Filter request ID or user..."
+                style="width: 180px"
+                disabled
+                aria-label="Unavailable administrative control"
+              />
+              <select
+                class="filter-select"
+                aria-label="All Request Types"
+                [value]="filters()[&#x27;0&#x27;] || &#x27;&#x27;"
+                (change)="setFilter(&#x27;0&#x27;, $any($event.target).value)"
+              >
+                <option value="">All Request Types</option>
+                <option value="1">Download My Data (Access)</option>
+                <option value="2">Delete My Account (Erasure)</option>
+                <option value="3">Activity Logs Export</option>
+              </select>
+              <select
+                class="filter-select"
+                aria-label="All Statuses"
+                [value]="filters()[&#x27;1&#x27;] || &#x27;&#x27;"
+                (change)="setFilter(&#x27;1&#x27;, $any($event.target).value)"
+              >
+                <option value="">All Statuses</option>
+                <option value="1">Active / Processing</option>
+                <option value="2">Pending Erasure</option>
+                <option value="3">Completed</option>
+                <option value="4">Cancelled</option>
+              </select>
+            </div>
+            <span style="font-size: 11.5px; color: #64748b">{{ text('f31') }}</span>
+          </div>
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Customer / Account</th>
+                <th>Request Type</th>
+                <th>Target Scope</th>
+                <th>Status</th>
+                <th>Requested On</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleRows(); track row.id) {
+                @switch (row.variant) {
+                  @case (0) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f32', row) }}</strong>
+                      </td>
+                      <td>
+                        <div style="font-weight: 700; color: #0f172a">{{ text('f33', row) }}</div>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f34', row) }}</div>
+                      </td>
+                      <td>
+                        <span style="font-weight: 600">{{ text('f35', row) }}</span>
+                      </td>
+                      <td>{{ text('f36', row) }}</td>
+                      <td>
+                        <span class="badge-status-processing">{{ text('f37', row) }}</span>
+                      </td>
+                      <td>{{ text('f38', row) }}</td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (1) {
+                    <tr class="selected">
+                      <td>
+                        <strong>{{ text('f39', row) }}</strong>
+                      </td>
+                      <td>
+                        <div style="font-weight: 700; color: #0f172a">{{ text('f40', row) }}</div>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f41', row) }}</div>
+                      </td>
+                      <td>
+                        <span style="font-weight: 700; color: #dc2626">{{ text('f42', row) }}</span>
+                      </td>
+                      <td>{{ text('f43', row) }}</td>
+                      <td>
+                        <span class="badge-status-pending">{{ text('f44', row) }}</span>
+                      </td>
+                      <td>{{ text('f45', row) }}</td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          style="color: #dc2626; border-color: #fecaca"
+                          type="button"
+                          (click)="openReview(&#x27;Review Erasure&#x27;, row.id)"
+                        >
+                          Review Erasure
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (2) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f46', row) }}</strong>
+                      </td>
+                      <td>
+                        <div style="font-weight: 700; color: #0f172a">{{ text('f47', row) }}</div>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f48', row) }}</div>
+                      </td>
+                      <td>
+                        <span style="font-weight: 600">{{ text('f49', row) }}</span>
+                      </td>
+                      <td>{{ text('f50', row) }}</td>
+                      <td>
+                        <span class="badge-status-completed">{{ text('f51', row) }}</span>
+                      </td>
+                      <td>{{ text('f52', row) }}</td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (3) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f53', row) }}</strong>
+                      </td>
+                      <td>
+                        <div style="font-weight: 700; color: #0f172a">{{ text('f54', row) }}</div>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f55', row) }}</div>
+                      </td>
+                      <td>
+                        <span style="font-weight: 600">{{ text('f56', row) }}</span>
+                      </td>
+                      <td>{{ text('f57', row) }}</td>
+                      <td>
+                        <span class="badge-status-completed">{{ text('f58', row) }}</span>
+                      </td>
+                      <td>{{ text('f59', row) }}</td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (4) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f60', row) }}</strong>
+                      </td>
+                      <td>
+                        <div style="font-weight: 700; color: #0f172a">{{ text('f61', row) }}</div>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f62', row) }}</div>
+                      </td>
+                      <td>
+                        <span style="font-weight: 600">{{ text('f63', row) }}</span>
+                      </td>
+                      <td>{{ text('f64', row) }}</td>
+                      <td>
+                        <span class="badge-status-cancelled">{{ text('f65', row) }}</span>
+                      </td>
+                      <td>{{ text('f66', row) }}</td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+              @if (filteredRows().length === 0) {
+                <tr>
+                  <td colspan="12">
+                    <app-empty-state
+                      heading="No matching records"
+                      description="Adjust the search or filters."
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="controls-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Statutory Consent &amp; Privacy Telemetry</div>
+              <div style="font-size: 11px; color: #64748b">{{ text('f67') }}</div>
+            </div>
+            <span
+              style="
+                font-size: 11px;
+                font-weight: 700;
+                color: #059669;
+                background: #ecfdf5;
+                padding: 2px 8px;
+                border-radius: 4px;
+              "
+              >{{ text('f68') }}</span
+            >
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div class="detail-field">
+              <span class="field-label">Terms of Service Acceptance:</span>
+              <span class="field-val">{{ text('f69') }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="field-label">Privacy Policy Version:</span>
+              <span class="field-val">{{ text('f70') }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="field-label">Cookie Preferences:</span>
+              <span class="field-val">{{ text('f71') }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="field-label">Data Retention Standard:</span>
+              <span class="field-val">{{ text('f72') }}</span>
+            </div>
+          </div>
+          <div
+            style="
+              background: #f8fafc;
+              border: 1px solid #e2e8f0;
+              border-radius: 8px;
+              padding: 12px;
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              font-size: 11.5px;
+            "
+          >
+            <div style="font-weight: 700; color: #1e293b">{{ text('f73') }}</div>
+            <div style="display: flex; justify-content: space-between">
+              <span>{{ text('f74') }}</span> <span style="font-weight: 700">{{ text('f75') }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>{{ text('f76') }}</span> <span style="font-weight: 700">{{ text('f77') }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>{{ text('f78') }}</span> <span style="font-weight: 700">{{ text('f79') }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>{{ text('f80') }}</span> <span style="font-weight: 700">{{ text('f81') }}</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px">
+            <button
+              class="btn-secondary"
+              style="justify-content: center; font-size: 12px"
+              type="button"
+              disabled
+            >
+              <svg
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>{{ text('f82') }}</span>
+            </button>
+            <button
+              class="btn-secondary"
+              style="
+                justify-content: center;
+                color: #dc2626;
+                border-color: #fecaca;
+                font-size: 12px;
+              "
+              type="button"
+              (click)="openReview(&#x27;Stage Account Erasure Review [MOCK PREVIEW]&#x27;)"
+            >
+              <svg
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path
+                  d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                ></path>
+              </svg>
+              <span>{{ text('f83') }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <h1>User Privacy &amp; Data Requests</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No administrative action has been performed."
+      />
+    }
+  }
+  <app-modal [layout]="reviewLayout()" [open]="reviewOpen()" [heading]="reviewHeading()" (closed)="reviewOpen.set(false)"
+    ><p class="review-warning">Administrative action unavailable. A verified contract, resource authorization and human review are required.</p>
+ <dl class="review-summary"><div><dt>Selected resource</dt><dd>{{reviewResource() || resourceId() || 'No resource selected'}}</dd></div><div><dt>Action</dt><dd>{{reviewHeading()}}</dd></div><div><dt>Verified workflow</dt><dd>Unavailable</dd></div><div><dt>Audit reference</dt><dd>Unavailable</dd></div></dl>
+ <section class="review-scope"><h3>Module and privacy scope</h3><p>Learning, Hobbies and Social require independent authority. Private profiles, conversations and evidence are not loaded by this review.</p></section>
+ <p>No account, restriction, erasure or audit mutation has been performed.</p><button type="button" disabled>Confirm unavailable</button>
+ </app-modal
+  ></app-admin-shell
+>

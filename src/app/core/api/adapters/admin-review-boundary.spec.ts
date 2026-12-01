@@ -1,0 +1,112 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import {
+  AdminReviewBoundary,
+  ADMIN_REVIEW_PROVIDER,
+  ADMIN_REVIEW_REQUIREMENTS,
+  AdminReviewProvider,
+} from './admin-review-boundary';
+import { SessionBoundary } from '../../state/session/session-boundary';
+import { AD05_FIXTURE } from '../../../../../tests/fixtures/ad05.fixture';
+import { ReviewView } from '../../../shared/components/review-presentation/review-view';
+describe('Admin review authority and request lifecycle', () => {
+  let auth: ReturnType<typeof signal<any>>,
+    allow: boolean,
+    provider: AdminReviewProvider,
+    boundary: AdminReviewBoundary;
+  beforeEach(() => {
+    auth = signal({ status: 'authenticated' });
+    allow = true;
+    provider = { available: true, load: vi.fn(async () => AD05_FIXTURE) };
+    TestBed.configureTestingModule({
+      providers: [
+        AdminReviewBoundary,
+        {
+          provide: SessionBoundary,
+          useValue: {
+            state: auth.asReadonly(),
+            hasSession: () => auth().status === 'authenticated',
+            allows: () => allow,
+          },
+        },
+        { provide: ADMIN_REVIEW_PROVIDER, useValue: provider },
+        {
+          provide: ADMIN_REVIEW_REQUIREMENTS,
+          useValue: { AD05: { permission: 'test.review.read' } },
+        },
+      ],
+    });
+    boundary = TestBed.inject(AdminReviewBoundary);
+    TestBed.tick();
+  });
+  it('defaults to unavailable with no invented permission vocabulary', () => {
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(ADMIN_REVIEW_PROVIDER).available).toBe(false);
+    expect(TestBed.inject(ADMIN_REVIEW_REQUIREMENTS)).toEqual({});
+  });
+  it('never calls providers for denied or unregistered screen authority', async () => {
+    allow = false;
+    await boundary.load({ screen: 'AD05' });
+    allow = true;
+    await boundary.load({ screen: 'unknown' });
+    expect(provider.load).not.toHaveBeenCalled();
+    expect(boundary.state().status).toBe('denied');
+  });
+  it('does not treat an account read as module authority', async () => {
+    await boundary.load({ screen: 'AD05' });
+    expect(boundary.state().data?.authorizedModules).toEqual([]);
+    expect(Object.values(boundary.state().data!.fields).every((f) => !f.module)).toBe(true);
+  });
+  it('returns genuine not-found for a mismatched resource or screen', async () => {
+    await boundary.load({ screen: 'AD05', resourceId: 'unknown' });
+    expect(boundary.state()).toEqual({ status: 'not-found' });
+    vi.mocked(provider.load).mockResolvedValue({
+      ...AD05_FIXTURE,
+      data: { ...AD05_FIXTURE.data!, screen: 'AD14' },
+    });
+    await boundary.load({ screen: 'AD05' });
+    expect(boundary.state()).toEqual({ status: 'not-found' });
+  });
+  it('clears completed data on expiry or logout', async () => {
+    await boundary.load({ screen: 'AD05' });
+    auth.set({ status: 'expired' });
+    TestBed.tick();
+    expect(boundary.state().data).toBeUndefined();
+  });
+  it('rejects a response arriving after expiry', async () => {
+    let finish!: (v: ReviewView) => void;
+    vi.mocked(provider.load).mockReturnValue(new Promise((r) => (finish = r)));
+    const pending = boundary.load({ screen: 'AD05' });
+    auth.set({ status: 'expired' });
+    TestBed.tick();
+    finish(AD05_FIXTURE);
+    await pending;
+    expect(boundary.state().data).toBeUndefined();
+  });
+  it('rejects results after permission removal', async () => {
+    let finish!: (v: ReviewView) => void;
+    vi.mocked(provider.load).mockReturnValue(new Promise((r) => (finish = r)));
+    const pending = boundary.load({ screen: 'AD05' });
+    allow = false;
+    finish(AD05_FIXTURE);
+    await pending;
+    expect(boundary.state().data).toBeUndefined();
+  });
+  it('only accepts the most recent request', async () => {
+    let finish!: (v: ReviewView) => void;
+    vi.mocked(provider.load)
+      .mockReturnValueOnce(new Promise((r) => (finish = r)))
+      .mockResolvedValueOnce({ status: 'empty' });
+    const pending = boundary.load({ screen: 'AD05' });
+    await boundary.load({ screen: 'AD05' });
+    finish(AD05_FIXTURE);
+    await pending;
+    expect(boundary.state()).toEqual({ status: 'empty' });
+  });
+  it('does not leak provider exception details', async () => {
+    vi.mocked(provider.load).mockRejectedValue(new Error('SECRET-ENDPOINT'));
+    await boundary.load({ screen: 'AD05' });
+    expect(boundary.state()).toEqual({ status: 'error' });
+  });
+});

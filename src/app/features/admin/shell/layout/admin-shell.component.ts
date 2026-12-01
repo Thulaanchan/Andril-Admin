@@ -20,7 +20,11 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
       (logoutRequested)="logoutRequested.emit()"
     />
     <div class="layout-body">
-      <app-admin-sidebar [items]="navigation()" [sessionLabel]="sessionLabel()" />
+      <app-admin-sidebar
+        [active]="activeNavigation()"
+        [items]="navigation()"
+        [sessionLabel]="sessionLabel()"
+      />
       <main id="admin-content" class="main-content" tabindex="-1"><ng-content /></main>
     </div>
     <app-modal [open]="helpOpen()" heading="Admin interface help" (closed)="helpOpen.set(false)"
@@ -36,6 +40,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
   </div>`,
 })
 export class AdminShellComponent {
+  readonly activeNavigation = input('dashboard');
   readonly navigation = input<readonly NavigationItem[]>(ADMIN_NAVIGATION);
   readonly health = input<string | null>(null);
   readonly incidents = input<string | null>(null);

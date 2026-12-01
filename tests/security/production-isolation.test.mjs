@@ -103,3 +103,17 @@ test('rejects dashboard fixture imports from application source', () =>
     ).status,
     0,
   ));
+
+test('rejects Admin review presentation markers and synthetic identities', () => {
+  for (const marker of [
+    'ISOLATED_ADMIN_REVIEW_PRESENTATION_ONLY',
+    'TEST-AD04-001',
+    'account@example.invalid',
+  ]) {
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
+        .status,
+      0,
+    );
+  }
+});

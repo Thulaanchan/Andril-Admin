@@ -44,6 +44,42 @@ export const routes: Routes = [
   {
     path: 'users',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD04' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'users/privacy-requests',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD31' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'users/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD05' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'users/:id/restrictions',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD06' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'users',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
     children: [{ path: '**', loadComponent: unavailable }],
   },
   {

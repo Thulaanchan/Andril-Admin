@@ -14,6 +14,7 @@ let nextDialogId = 0;
   standalone: true,
   template: `<dialog
     #dialog
+    [class.drawer]="layout() === 'drawer'"
     [attr.aria-labelledby]="titleId"
     (cancel)="dismiss($event)"
     (keydown)="onKey($event)"
@@ -39,6 +40,7 @@ let nextDialogId = 0;
         background: #fff;
         box-shadow: 0 30px 70px -15px #075e6333;
       }
+      dialog.drawer { inset: 70px 0 0 auto; margin: 0; width: min(540px, calc(100vw - 24px)); height: calc(100dvh - 70px); max-height: none; border-radius: 0; padding: 28px; }
       dialog::backdrop {
         background: #16323899;
         backdrop-filter: blur(10px);
@@ -75,6 +77,7 @@ let nextDialogId = 0;
   ],
 })
 export class ModalComponent {
+  readonly layout = input<'dialog' | 'drawer'>('dialog');
   readonly open = input(false);
   readonly heading = input.required<string>();
   readonly closed = output<void>();
