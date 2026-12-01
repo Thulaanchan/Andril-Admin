@@ -8,6 +8,7 @@ export interface DisplayField {
 export interface ReviewRow {
   readonly id: string;
   readonly variant: number;
+  readonly categories?: readonly string[];
   readonly module?: ModuleScope;
   readonly filters?: Readonly<Record<string, readonly string[]>>;
   readonly fields: Readonly<Record<string, DisplayField>>;
@@ -53,6 +54,7 @@ export function minimizeReview(view: ReviewView, modules: readonly ModuleScope[]
         .map((r) => ({
           id: r.id,
           variant: r.variant,
+          categories: r.categories ? [...r.categories] : [],
           filters: r.filters ? structuredClone(r.filters) : {},
           ...(r.module ? { module: r.module } : {}),
           fields: fields(r.fields),

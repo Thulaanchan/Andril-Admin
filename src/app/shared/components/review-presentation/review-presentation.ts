@@ -3,6 +3,7 @@ import { ModuleScope } from '../../../core/models/module-scope/module-scope';
 import { ReviewRow, ReviewView, minimizeReview } from './review-view';
 @Directive()
 export abstract class ReviewPresentation {
+  readonly requiredModule: ModuleScope | null = null;
   readonly view = input<ReviewView>({ status: 'unavailable' });
   readonly resourceId = input<string | null>(null);
   readonly query = signal('');
@@ -14,7 +15,9 @@ export abstract class ReviewPresentation {
   readonly reviewOpen = signal(false);
   readonly reviewHeading = signal('Review unavailable');
   readonly reviewResource = signal('');
-  readonly reviewLayout = computed((): 'dialog' | 'drawer' => /View Details|Inspect|Configure/i.test(this.reviewHeading()) ? 'drawer' : 'dialog');
+  readonly reviewLayout = computed((): 'dialog' | 'drawer' =>
+    /View Details|Inspect|Configure/i.test(this.reviewHeading()) ? 'drawer' : 'dialog',
+  );
   readonly minimized = computed(() =>
     minimizeReview(this.view(), this.view().data?.authorizedModules ?? []),
   );
@@ -31,9 +34,21 @@ export abstract class ReviewPresentation {
   }
   resourceMatches(): boolean {
     const id = this.resourceId();
+    if (
+      this.view().status === 'ready' &&
+      this.requiredModule &&
+      !this.moduleAllowed(this.requiredModule)
+    )
+      return false;
     return this.view().status !== 'ready' || !id || this.minimized().data?.resourceId === id;
   }
   stateMessage(): string {
+    if (
+      this.view().status === 'ready' &&
+      this.requiredModule &&
+      !this.moduleAllowed(this.requiredModule)
+    )
+      return 'Administrative access denied';
     if (!this.resourceMatches()) return 'Resource not found';
     return (
       {
@@ -64,6 +79,10 @@ export abstract class ReviewPresentation {
     return (this.minimized().data?.rows ?? []).filter(
       (r) =>
         (!m || r.module === m) &&
+        (!this.selectedTab() ||
+          /^All |Account Overview|Module Entitlements/.test(this.selectedTab()) ||
+          !r.categories ||
+          r.categories.includes(this.selectedTab())) &&
         Object.entries(this.filters()).every(
           ([key, value]) => !value || r.filters?.[key]?.includes(value),
         ) &&

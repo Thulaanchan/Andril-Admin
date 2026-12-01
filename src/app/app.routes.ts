@@ -41,6 +41,43 @@ export const routes: Routes = [
         (m) => m.DashboardRouteComponent,
       ),
   },
+  // M6-FE-003H routes
+  {
+    path: 'groups/classrooms',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD08' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'groups/clubs',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD09' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'groups/zones',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD11' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'modules',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD07' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
   {
     path: 'users',
     canActivate: [authenticatedGuard, businessUnavailableGuard],

@@ -6,6 +6,10 @@ import { UserListComponent } from '../../users/pages/user-list/user-list.compone
 import { UserDetailsComponent } from '../../users/pages/user-details/user-details.component';
 import { RestrictionsComponent } from '../../users/pages/restrictions/restrictions.component';
 import { PrivacyRequestsComponent } from '../../users/pages/privacy-requests/privacy-requests.component';
+import { ModuleOverviewComponent } from '../../modules/pages/overview/module-overview.component';
+import { ClassroomsComponent } from '../../groups/pages/classrooms/classrooms.component';
+import { ClubsComponent } from '../../groups/pages/clubs/clubs.component';
+import { ZonesComponent } from '../../groups/pages/zones/zones.component';
 @Component({
   selector: 'app-admin-review-route',
   standalone: true,
@@ -26,6 +30,10 @@ export class AdminReviewRouteComponent {
       AD05: UserDetailsComponent,
       AD06: RestrictionsComponent,
       AD31: PrivacyRequestsComponent,
+      AD07: ModuleOverviewComponent,
+      AD08: ClassroomsComponent,
+      AD09: ClubsComponent,
+      AD11: ZonesComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
   constructor() {

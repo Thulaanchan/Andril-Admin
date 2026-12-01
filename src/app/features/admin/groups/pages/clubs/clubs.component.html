@@ -1,0 +1,623 @@
+<app-admin-shell activeNavigation="modules"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad09">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-nav">
+            <button type="button" disabled>Admin</button> <span>{{ text('f0') }}</span>
+            <button type="button" disabled>Module Governance</button> <span>{{ text('f1') }}</span>
+            <span>{{ text('f2') }}</span>
+          </div>
+          <div class="page-title">
+            <h1 style="font: inherit; margin: 0">Hobbies Moderation Queue</h1>
+            <span class="module-tag"
+              ><svg
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+                ></path>
+                <circle cx="12" cy="13" r="3"></circle>
+              </svg>
+              {{ text('f4') }}</span
+            >
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-link-map" type="button" disabled>
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+              <line x1="9" x2="9" y1="3" y2="18"></line>
+              <line x1="15" x2="15" y1="6" y2="21"></line>
+            </svg>
+            {{ text('f5') }}
+          </button>
+          <button
+            class="btn-primary"
+            type="button"
+            (click)="openReview(&#x27;Review Next Case&#x27;)"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Review Next Case
+          </button>
+        </div>
+      </div>
+      <div class="guard-banner">
+        <div>
+          <strong>{{ text('f6') }}</strong> {{ text('f7') }} <strong>{{ text('f8') }}</strong>
+          {{ text('f9') }}
+        </div>
+        <span
+          style="
+            background: #dcfce7;
+            color: #15803d;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid #bbf7d0;
+          "
+          >{{ text('f10') }}</span
+        >
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon-box icon-amber">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f11') }}</div>
+            <div class="metric-lbl">Pending Review</div>
+            <div class="metric-sub" style="color: #d97706">{{ text('f12') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-emerald">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f13') }}</div>
+            <div class="metric-lbl">Active Interest Guilds</div>
+            <div class="metric-sub">{{ text('f14') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-teal">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              ></polygon>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f15') }}</div>
+            <div class="metric-lbl">Flight Points Audited</div>
+            <div class="metric-sub">{{ text('f16') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-blue">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 14 14"></polyline>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f17') }}</div>
+            <div class="metric-lbl">Avg Turnaround Time</div>
+            <div class="metric-sub">{{ text('f18') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="queue-toolbar">
+        <div class="filter-group">
+          <span class="pill-tab active">{{ text('f19') }}</span>
+          <span class="pill-tab">{{ text('f20') }}</span>
+          <span class="pill-tab">{{ text('f21') }}</span>
+          <span class="pill-tab">{{ text('f22') }}</span>
+        </div>
+        <div class="filter-group">
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-container" tabindex="0" role="region" aria-label="Scrollable review table">
+        <table class="mod-table">
+          <thead>
+            <tr>
+              <th style="width: 110px">Case ID</th>
+              <th style="width: 160px">Content Type</th>
+              <th style="width: 140px">Author (Persona)</th>
+              <th style="width: 160px">Violation Category</th>
+              <th>Flagged Content Preview &amp; AI Analysis</th>
+              <th style="width: 130px">{{ text('f23') }}</th>
+              <th style="width: 110px">SLA Status</th>
+              <th style="width: 150px; text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.id) {
+              @switch (row.variant) {
+                @case (0) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f24', row) }}</span>
+                        <span class="case-time">{{ text('f25', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="content-type-badge type-portfolio">{{ text('f26', row) }}</span>
+                      <div class="club-sub">{{ text('f27', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #b91c1c">{{ text('f28', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f29', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="ai-badge ai-high"
+                        ><svg
+                          width="12"
+                          height="12"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        {{ text('f30', row) }}</span
+                      >
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f31', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review"
+                          type="button"
+                          (click)="openReview(&#x27;Review&#x27;, row.id)"
+                        >
+                          Review
+                        </button>
+                        <button class="btn-dismiss" type="button" disabled>Dismiss</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (1) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f32', row) }}</span>
+                        <span class="case-time">{{ text('f33', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="content-type-badge type-forum">{{ text('f34', row) }}</span>
+                      <div class="club-sub">{{ text('f35', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #b91c1c">{{ text('f36', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f37', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="ai-badge ai-high"
+                        ><svg
+                          width="12"
+                          height="12"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        {{ text('f38', row) }}</span
+                      >
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f39', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review"
+                          type="button"
+                          (click)="openReview(&#x27;Review&#x27;, row.id)"
+                        >
+                          Review
+                        </button>
+                        <button class="btn-dismiss" type="button" disabled>Dismiss</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (2) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f40', row) }}</span>
+                        <span class="case-time">{{ text('f41', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="content-type-badge type-portfolio">{{ text('f42', row) }}</span>
+                      <div class="club-sub">{{ text('f43', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #b45309">{{ text('f44', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f45', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="ai-badge ai-high"
+                        ><svg
+                          width="12"
+                          height="12"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        {{ text('f46', row) }}</span
+                      >
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f47', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review"
+                          type="button"
+                          (click)="openReview(&#x27;Review&#x27;, row.id)"
+                        >
+                          Review
+                        </button>
+                        <button class="btn-dismiss" type="button" disabled>Dismiss</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (3) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f48', row) }}</span>
+                        <span class="case-time">{{ text('f49', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="content-type-badge type-chat">{{ text('f50', row) }}</span>
+                      <div class="club-sub">{{ text('f51', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #b45309">{{ text('f52', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f53', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="ai-badge ai-med"
+                        ><svg
+                          width="12"
+                          height="12"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle cx="12" cy="12" r="10"></circle>
+                        </svg>
+                        {{ text('f54', row) }}</span
+                      >
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f55', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review"
+                          type="button"
+                          (click)="openReview(&#x27;Review&#x27;, row.id)"
+                        >
+                          Review
+                        </button>
+                        <button class="btn-dismiss" type="button" disabled>Dismiss</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (4) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f56', row) }}</span>
+                        <span class="case-time">{{ text('f57', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="content-type-badge type-forum">{{ text('f58', row) }}</span>
+                      <div class="club-sub">{{ text('f59', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #475569">{{ text('f60', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f61', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="ai-badge ai-med">{{ text('f62', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f63', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review"
+                          type="button"
+                          (click)="openReview(&#x27;Review&#x27;, row.id)"
+                        >
+                          Review
+                        </button>
+                        <button class="btn-dismiss" type="button" disabled>Dismiss</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (5) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f64', row) }}</span>
+                        <span class="case-time">{{ text('f65', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="content-type-badge type-portfolio">{{ text('f66', row) }}</span>
+                      <div class="club-sub">{{ text('f67', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #475569">{{ text('f68', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f69', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p>Resource authorization unavailable</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="ai-badge ai-low">{{ text('f70', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f71', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review"
+                          type="button"
+                          (click)="openReview(&#x27;Review&#x27;, row.id)"
+                        >
+                          Review
+                        </button>
+                        <button class="btn-dismiss" type="button" disabled>Dismiss</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            }
+            @if (filteredRows().length === 0) {
+              <tr>
+                <td colspan="12">
+                  <app-empty-state
+                    heading="No matching records"
+                    description="Adjust the search or filters."
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="table-footer">
+          <div>
+            {{ text('f72') }} <strong>{{ text('f73') }}</strong> {{ text('f74') }}
+            <strong>{{ text('f75') }}</strong> {{ text('f76') }}
+          </div>
+          <div class="pagination-controls">
+            <button class="page-btn active" type="button" disabled>1</button>
+            <button class="page-btn" type="button" disabled>2</button>
+            <button class="page-btn" type="button" disabled>3</button>
+            <button class="page-btn" type="button" disabled>Next ›</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <h1>Hobbies Moderation Queue</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No administrative action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p class="review-warning">
+      Administrative action unavailable. Human review and verified backend authority are required.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Selected record</dt>
+        <dd>{{ reviewResource() || 'No case selected' }}</dd>
+      </div>
+      <div>
+        <dt>Requested review</dt>
+        <dd>{{ reviewHeading() }}</dd>
+      </div>
+      <div>
+        <dt>Evidence and reporter authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Audit outcome</dt>
+        <dd>No mutation performed</dd>
+      </div>
+    </dl>
+    <section class="review-policy">
+      <h3>Fixed scope requirements</h3>
+      <p>
+        Learning, Hobbies and Social identities remain independent. Social is opt-in and 18+, and
+        matching consent is required. AI signals are advisory.
+      </p>
+    </section>
+    <label
+      >Review action
+      <select disabled>
+        <option>Verified action contract unavailable</option>
+      </select></label
+    ><label
+      >Audit justification
+      <textarea disabled aria-label="Audit justification unavailable"></textarea></label
+    ><button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>
