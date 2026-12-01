@@ -8,7 +8,10 @@ import { projectReview as projectFlight } from '../../flight-points/models/revie
 import { IncidentQueueComponent } from '../../live-streams/pages/incident-queue/incident-queue.component';
 import { FlagDetailsComponent } from '../../ai-safety/pages/flag-details/flag-details.component';
 import { FlagQueueComponent } from '../../ai-safety/pages/flag-queue/flag-queue.component';
-import { minimizeReview } from '../../../../shared/components/review-presentation/review-view';
+import {
+  ReviewView,
+  minimizeReview,
+} from '../../../../shared/components/review-presentation/review-view';
 import { projectReview as projectAi } from '../../ai-safety/models/review-policy';
 import { projectReview as projectCommunication } from '../../live-streams/models/review-policy';
 import { Component, inject, Type } from '@angular/core';
@@ -30,6 +33,15 @@ import { MapReviewQueueComponent } from '../../map-contributions/pages/review-qu
 import { TriageComponent } from '../../safety/pages/triage/triage.component';
 import { ReportsComponent } from '../../safety/pages/reports/reports.component';
 import { ReportDetailsComponent } from '../../safety/pages/report-details/report-details.component';
+import { NotificationsConsoleComponent } from '../../notifications/pages/console/notifications-console.component';
+import { AnalyticsReportsComponent } from '../../analytics/pages/reports/analytics-reports.component';
+import { projectReview as projectNotifications } from '../../notifications/services/notifications-review-policy';
+import { projectReview as projectAnalytics } from '../../analytics/services/analytics-review-policy';
+import { projectReview as projectSupport } from '../../support/services/support-review-policy';
+import { SupportScreen } from '../../support/components/support-workspace/support-workspace.component';
+import { SupportConsoleComponent } from '../../support/pages/console/support-console.component';
+import { KnowledgeBaseComponent } from '../../support/pages/knowledge-base/knowledge-base.component';
+import { UserFeedbackComponent } from '../../support/pages/feedback/user-feedback.component';
 @Component({
   selector: 'app-admin-review-route',
   standalone: true,
@@ -40,17 +52,23 @@ import { ReportDetailsComponent } from '../../safety/pages/report-details/report
       provide: ADMIN_REVIEW_MINIMIZER,
       useFactory: () => {
         const screen = inject(ActivatedRoute).snapshot.data['screen'];
-        return screen === 'AD18' || screen === 'AD29'
-          ? projectFinance
-          : screen === 'AD19'
-            ? projectXp
-            : screen === 'AD20'
-              ? projectFlight
-              : screen === 'AD15' || screen === 'AD16'
-                ? projectAi
-                : screen === 'AD17'
-                  ? projectCommunication
-                  : minimizeReview;
+        return screen === 'AD23'
+          ? projectNotifications
+          : screen === 'AD24'
+            ? projectAnalytics
+            : ['AD40', 'AD42', 'AD43'].includes(screen)
+              ? (view: ReviewView) => projectSupport(view, screen as SupportScreen)
+              : screen === 'AD18' || screen === 'AD29'
+                ? projectFinance
+                : screen === 'AD19'
+                  ? projectXp
+                  : screen === 'AD20'
+                    ? projectFlight
+                    : screen === 'AD15' || screen === 'AD16'
+                      ? projectAi
+                      : screen === 'AD17'
+                        ? projectCommunication
+                        : minimizeReview;
       },
     },
   ],
@@ -85,6 +103,11 @@ export class AdminReviewRouteComponent {
       AD20: RewardLedgerComponent,
       AD29: RefundReviewComponent,
       AD15: FlagQueueComponent,
+      AD23: NotificationsConsoleComponent,
+      AD24: AnalyticsReportsComponent,
+      AD40: SupportConsoleComponent,
+      AD42: KnowledgeBaseComponent,
+      AD43: UserFeedbackComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
   constructor() {

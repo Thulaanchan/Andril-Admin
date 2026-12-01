@@ -1,0 +1,7 @@
+@use '../../../review-page' as review;
+
+@include review.page;
+
+.notification-screen .filter-group {
+  align-items: stretch;
+}

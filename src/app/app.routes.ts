@@ -264,6 +264,66 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'notifications',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD23' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Notifications | Andril Admin',
+  },
+  {
+    path: 'analytics/reports',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD24' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Analytics & Reports | Andril Admin',
+  },
+  {
+    path: 'support/tickets/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD40' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Support Ticket | Andril Admin',
+  },
+  {
+    path: 'support/tickets',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD40' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Support Tickets | Andril Admin',
+  },
+  {
+    path: 'support/knowledge-base',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD42' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Knowledge Base | Andril Admin',
+  },
+  {
+    path: 'support/feedback',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD43' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'User Feedback | Andril Admin',
+  },
+  {
     path: 'service-unavailable',
     loadComponent: unavailable,
     title: 'Service unavailable | Andril Admin',

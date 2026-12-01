@@ -21,7 +21,7 @@ describe('Canonical shell presentation', () => {
   });
   it('keeps all unsupported navigation disabled without granting authority', () => {
     const f = setup();
-    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(14);
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(17);
     expect([...f.nativeElement.querySelectorAll('.nav-item')].every((n: any) => n.disabled)).toBe(
       true,
     );
@@ -35,7 +35,7 @@ describe('Canonical shell presentation', () => {
       ADMIN_NAVIGATION.map((item) => ({ ...item, visible: item.id !== 'users' })),
     );
     f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(13);
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(16);
     expect(
       [...f.nativeElement.querySelectorAll('.nav-item')].some((n: any) =>
         n.textContent.includes('Users'),

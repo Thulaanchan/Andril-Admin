@@ -1,0 +1,164 @@
+<app-admin-shell activeNavigation="analytics">
+  <section class="review-screen analytics-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><span>Analytics &amp; Intelligence</span
+          ><span aria-hidden="true">›</span><span>Platform Reports</span>
+        </nav>
+        <div class="page-title">
+          <h1>Executive Analytics &amp; Reporting Console</h1>
+          <span class="screen-badge">AD24 · Canonical</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label>
+          <span class="visually-hidden">Reporting window</span>
+          <select class="filter-control" aria-label="Reporting window" disabled>
+            <option>Reporting window unavailable</option>
+          </select>
+        </label>
+        <button class="button-primary" type="button" disabled aria-describedby="analytics-state">
+          Export aggregated report
+        </button>
+      </div>
+    </div>
+
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Aggregate privacy:</strong> Analytics require verified metric definitions and
+        independent authority. Learning, Hobbies and Social remain separate modules; Admin is not a
+        product module. Missing metrics stay unavailable, and no individual activity is shown.</span
+      >
+      <span class="status-pill">Aggregate access unavailable</span>
+    </div>
+
+    <div class="kpi-grid" aria-label="Analytics summary">
+      @for (
+        metric of [
+          'Registered accounts',
+          'Active module personas',
+          'Trust and safety service level',
+          'Verified Hobbies map places',
+        ];
+        track metric
+      ) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span>
+          <span class="kpi-value">Unavailable</span>
+          <span class="kpi-note">Definition and authorized value unavailable</span>
+        </article>
+      }
+    </div>
+
+    <div class="analytics-workspace">
+      <section class="panel-card" aria-labelledby="engagement-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="engagement-heading">Platform activity by module</h2>
+            <p class="muted">Trend chart</p>
+          </div>
+          <div class="module-legend" aria-label="Product module series">
+            @for (module of modules; track module) {
+              <span>{{ module }}</span>
+            }
+          </div>
+        </div>
+        <div class="chart-empty" id="analytics-state" role="status" aria-live="polite">
+          <strong>Trend unavailable</strong>
+          <p>{{ stateMessage() }}</p>
+          <p class="state-description">No chart geometry or trend has been generated.</p>
+        </div>
+      </section>
+
+      <section class="panel-card" aria-labelledby="distribution-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="distribution-heading">Module distribution</h2>
+            <p class="muted">Three independent product modules</p>
+          </div>
+        </div>
+        <div class="module-list distribution-list">
+          @for (module of modules; track module) {
+            <div class="module-row">
+              <span>{{ module }}</span
+              ><strong>Unavailable</strong>
+            </div>
+          }
+        </div>
+        <div class="review-state" role="note">
+          <strong>Separate economies</strong>
+          <p class="state-description">
+            Coins, module XP and Hobbies Flight Points are not interchangeable.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <section class="table-card" aria-labelledby="domain-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="domain-heading">Operational domain reports</h2>
+          <p class="muted">
+            Domain labels follow the design reference; no metric values are supplied.
+          </p>
+        </div>
+        <span class="status-pill">Report generation unavailable</span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <label>
+            <span class="visually-hidden">Filter reporting domain</span>
+            <input
+              class="filter-control"
+              type="search"
+              placeholder="Filter reporting domain…"
+              disabled
+            />
+          </label>
+          <label>
+            <span class="visually-hidden">Filter product module</span>
+            <select class="filter-control" aria-label="Filter product module" disabled>
+              <option>All modules</option>
+              @for (module of modules; track module) {
+                <option>{{ module }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <span class="muted">Metric status unavailable</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Analytics report domains and metric availability
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Reporting domain</th>
+              <th scope="col">Metric definition</th>
+              <th scope="col">Current period</th>
+              <th scope="col">Prior period</th>
+              <th scope="col">Variance</th>
+              <th scope="col">Privacy boundary</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (domain of domains; track domain) {
+              <tr>
+                <td>{{ domain }}</td>
+                <td>Unavailable</td>
+                <td>Unavailable</td>
+                <td>Unavailable</td>
+                <td>Unavailable</td>
+                <td>Authorization pending</td>
+                <td><button class="button-secondary" type="button" disabled>Inspect</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</app-admin-shell>

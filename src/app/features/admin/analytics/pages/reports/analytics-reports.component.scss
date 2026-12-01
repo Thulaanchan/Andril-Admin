@@ -1,0 +1,13 @@
+@use '../../../review-page' as review;
+
+@include review.page;
+
+.analytics-workspace .distribution-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 700px) {
+  .analytics-workspace .distribution-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,124 @@
+<app-admin-shell activeNavigation="notifications">
+  <section class="review-screen notification-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><span>Communications</span
+          ><span aria-hidden="true">›</span><span>System Notifications</span>
+        </nav>
+        <div class="page-title">
+          <h1>Notifications Management Console</h1>
+          <span class="screen-badge">AD23 · Canonical</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          class="button-secondary"
+          type="button"
+          (click)="previewOpen.set(true)"
+          aria-haspopup="dialog"
+        >
+          Preview policy
+        </button>
+        <button class="button-primary" type="button" disabled aria-describedby="notification-state">
+          Compose new notice
+        </button>
+      </div>
+    </div>
+
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Privacy and delivery safeguards:</strong> Optional notices must respect user
+        preferences. Approved mandatory notices remain policy controlled. Premium expiry reminders
+        retain T-7 and T-1 timing with deduplication. Scheduling, recipients and delivery are
+        unavailable here.</span
+      >
+      <span class="status-pill">Dispatch unavailable</span>
+    </div>
+
+    <div class="kpi-grid" aria-label="Notification summary">
+      @for (metric of metrics; track metric) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span>
+          <span class="kpi-value">Unavailable</span>
+          <span class="kpi-note">Not reported as zero</span>
+        </article>
+      }
+    </div>
+
+    <section class="table-card" aria-labelledby="notification-history-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="notification-history-heading">Notification registry</h2>
+          <p class="muted">Authorized history is unavailable.</p>
+        </div>
+        <span class="status-pill">Read-only review</span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <label>
+            <span class="visually-hidden">Filter notices by identifier or title</span>
+            <input class="filter-control" type="search" placeholder="Filter notices…" disabled />
+          </label>
+          <label>
+            <span class="visually-hidden">Filter notices by module</span>
+            <select class="filter-control" aria-label="Filter notices by module" disabled>
+              @for (module of modules; track module) {
+                <option>{{ module }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span class="visually-hidden">Filter by delivery status</span>
+            <select class="filter-control" aria-label="Filter by delivery status" disabled>
+              <option>Delivery status unavailable</option>
+            </select>
+          </label>
+        </div>
+        <span class="muted">No notification rows loaded</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Notification history and delivery review
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Notice and timestamp</th>
+              <th scope="col">Title and subject</th>
+              <th scope="col">Target module</th>
+              <th scope="col">Category and policy</th>
+              <th scope="col">Recipient scope</th>
+              <th scope="col">Delivery status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="7">
+                <div class="empty-state" id="notification-state" role="status" aria-live="polite">
+                  <h3>Notification history unavailable</h3>
+                  <p>{{ stateMessage() }}</p>
+                  <p class="state-description">
+                    Recipient identities, payload previews, gateway health and delivery results are
+                    not present in this screen.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <app-modal
+    [open]="previewOpen()"
+    heading="Notification preview unavailable"
+    (closed)="previewOpen.set(false)"
+  >
+    <p>No authorized, minimized notice payload is available to preview.</p>
+    <p>Dispatch, scheduling, audience selection and delivery confirmation are not enabled.</p>
+    <p>Opening this panel has not created, queued or sent a notification.</p>
+  </app-modal>
+</app-admin-shell>

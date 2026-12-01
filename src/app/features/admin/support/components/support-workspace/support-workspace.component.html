@@ -1,0 +1,364 @@
+<app-admin-shell [activeNavigation]="activeNavigation()">
+  <section class="review-screen support-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Customer Support</span><span aria-hidden="true">›</span
+          ><span>Support &amp; Helpdesk</span><span aria-hidden="true">›</span
+          ><span>{{ title() }}</span>
+        </nav>
+        <div class="page-title">
+          <h1>AD{{ screen().slice(2) }} — {{ title() }}</h1>
+          <span class="screen-badge">Canonical review</span>
+        </div>
+        @if (screen() === 'AD40') {
+          <p class="muted">
+            Manage user support inquiries, technical assistance tickets and public help
+            documentation.
+          </p>
+        }
+      </div>
+      @if (screen() === 'AD40') {
+        <div class="header-actions">
+          <button class="button-secondary" type="button" disabled>Export tickets</button>
+          <button class="button-primary" type="button" disabled>Add help article</button>
+        </div>
+      } @else if (screen() === 'AD42') {
+        <div class="header-actions">
+          <button class="button-secondary" type="button" disabled>Export articles</button>
+          <button class="button-primary" type="button" disabled>New help article</button>
+        </div>
+      } @else {
+        <div class="header-actions">
+          <button class="button-secondary" type="button" disabled>Export feedback</button>
+          <button class="button-primary" type="button" disabled>Feedback trends</button>
+        </div>
+      }
+    </div>
+
+    <div class="governance-banner" role="note">
+      @if (screen() === 'AD40') {
+        <span
+          ><strong>Purpose-bound support:</strong> ticket access must be authorized for the exact
+          resource. Support does not grant access to accounts, wallets, chats or private module
+          content. Assignment, reply, escalation and resolution are unavailable.</span
+        >
+      } @else if (screen() === 'AD42') {
+        <span
+          ><strong>Knowledge content:</strong> public help and internal administrative documentation
+          have separate access boundaries. Prototype articles are not approved policy. Editing,
+          publishing, deletion and rollback are unavailable.</span
+        >
+      } @else {
+        <span
+          ><strong>Feedback privacy:</strong> module identities and user-submitted text require
+          resource-level authority. Feedback is not an AI misconduct finding. Responses, status
+          changes and resolution are unavailable.</span
+        >
+      }
+      <span class="status-pill">Authorization unavailable</span>
+    </div>
+
+    <div class="kpi-grid support-kpis" aria-label="Support summary">
+      @for (metric of metrics(); track metric) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span>
+          <span class="kpi-value">Unavailable</span>
+          <span class="kpi-note">Not reported as zero</span>
+        </article>
+      }
+    </div>
+
+    @if (screen() === 'AD40') {
+      <div class="support-layout">
+        <section class="table-card" aria-labelledby="ticket-queue-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="ticket-queue-heading">Support tickets triage queue</h2>
+              <p class="muted">Exact-resource access required</p>
+            </div>
+            <span class="status-pill">Ticket details unavailable</span>
+          </div>
+          <div class="filter-toolbar">
+            <div class="filter-group">
+              <label
+                ><span class="visually-hidden">Search tickets</span
+                ><input
+                  class="filter-control"
+                  type="search"
+                  placeholder="Search ticket reference…"
+                  disabled
+              /></label>
+              <label
+                ><span class="visually-hidden">Filter tickets by module</span
+                ><select class="filter-control" aria-label="Filter tickets by module" disabled>
+                  <option>All modules</option>
+                  @for (module of productModules; track module) {
+                    <option>{{ module }}</option>
+                  }
+                </select></label
+              >
+            </div>
+            <span class="muted">Priority and status unavailable</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="visually-hidden">
+                Support ticket queue
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ticket</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Module scope</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="6">
+                    <div class="empty-state" role="status" aria-live="polite">
+                      <h3>No ticket data available</h3>
+                      <p>{{ stateMessage() }}</p>
+                      <p class="state-description">
+                        No requester, message, attachment, assignment or response appears in this
+                        view.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="support-aside">
+          <section class="panel-card" aria-labelledby="ticket-detail-heading">
+            <div class="panel-heading">
+              <h2 id="ticket-detail-heading">Ticket details</h2>
+              <span class="status-pill">Unavailable</span>
+            </div>
+            <div class="panel-body">
+              <div class="review-state" role="status">
+                <strong>No ticket selected</strong>
+                <p class="state-description">
+                  A support permission does not authorize account or private module access. Ticket
+                  evidence remains excluded.
+                </p>
+              </div>
+              <button class="button-secondary" type="button" disabled>Reply or resolve</button>
+            </div>
+          </section>
+          <section class="panel-card" aria-labelledby="support-overview-heading">
+            <div class="panel-heading">
+              <h2 id="support-overview-heading">Support overview</h2>
+              <span class="status-pill">Unavailable</span>
+            </div>
+            <div class="panel-body">
+              <p class="muted">
+                Ticket counts, service levels and response times require verified definitions and
+                authorized aggregate data.
+              </p>
+              <p class="muted">No service-level agreement or escalation deadline is inferred.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section class="panel-card" aria-labelledby="resources-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="resources-heading">Help center resources</h2>
+            <p class="muted">Public article content is unavailable.</p>
+          </div>
+          <a href="/support/knowledge-base">Open knowledge base</a>
+        </div>
+        <div class="panel-body">
+          <p class="muted">
+            No article previews are loaded. Internal administrative documentation is not shown here.
+          </p>
+        </div>
+      </section>
+    } @else if (screen() === 'AD42') {
+      <div class="knowledge-layout">
+        <section class="panel-card" aria-labelledby="category-heading">
+          <div class="panel-heading"><h2 id="category-heading">Public help categories</h2></div>
+          <div class="category-list">
+            @for (category of categories; track category) {
+              <div class="category-row">
+                <span>{{ category }}</span
+                ><span class="muted">Unavailable</span>
+              </div>
+            }
+          </div>
+          <div class="panel-body">
+            <h3>Internal admin documentation</h3>
+            <p class="muted">Separate authorization is unavailable.</p>
+          </div>
+        </section>
+        <section class="table-card" aria-labelledby="articles-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="articles-heading">Knowledge base articles</h2>
+              <p class="muted">Article inventory unavailable</p>
+            </div>
+          </div>
+          <div class="filter-toolbar">
+            <label
+              ><span class="visually-hidden">Search public help articles</span
+              ><input
+                class="filter-control"
+                type="search"
+                placeholder="Filter articles by title or category…"
+                disabled /></label
+            ><label
+              ><span class="visually-hidden">Article publication status</span
+              ><select class="filter-control" disabled aria-label="Article publication status">
+                <option>Status unavailable</option>
+              </select></label
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="visually-hidden">
+                Public help article inventory
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Article title</th>
+                  <th scope="col">Module</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state" role="status" aria-live="polite">
+                      <h3>Article inventory unavailable</h3>
+                      <p>{{ stateMessage() }}</p>
+                      <p class="state-description">
+                        No prototype article is treated as approved production guidance.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel-card" aria-labelledby="article-preview-heading">
+          <div class="panel-heading">
+            <h2 id="article-preview-heading">Article preview</h2>
+            <span class="status-pill">Unavailable</span>
+          </div>
+          <div class="panel-body">
+            <div class="review-state" role="status">
+              <strong>No public article selected</strong>
+              <p class="state-description">
+                Article content, author, version and publication state require an authorized source.
+              </p>
+            </div>
+            <button class="button-secondary" type="button" disabled>Edit article</button
+            ><button class="button-primary" type="button" disabled>Publish article</button>
+          </div>
+        </section>
+      </div>
+    } @else {
+      <div class="feedback-layout">
+        <section class="table-card" aria-labelledby="feedback-queue-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="feedback-queue-heading">Feedback intake queue</h2>
+              <p class="muted">Feedback registry unavailable</p>
+            </div>
+            <span class="status-pill">No records loaded</span>
+          </div>
+          <div class="screen-tabs" aria-label="Feedback categories">
+            @for (type of feedbackTypes; track type) {
+              <button type="button" class="button-secondary" disabled>{{ type }}</button>
+            }
+          </div>
+          <div class="filter-toolbar">
+            <div class="filter-group">
+              <label
+                ><span class="visually-hidden">Search feedback</span
+                ><input
+                  class="filter-control"
+                  type="search"
+                  placeholder="Search feedback reference…"
+                  disabled /></label
+              ><label
+                ><span class="visually-hidden">Filter feedback by module</span
+                ><select class="filter-control" aria-label="Filter feedback by module" disabled>
+                  <option>All modules</option>
+                  @for (module of productModules; track module) {
+                    <option>{{ module }}</option>
+                  }
+                </select></label
+              >
+            </div>
+            <label
+              ><span class="visually-hidden">Filter feedback status</span
+              ><select class="filter-control" disabled aria-label="Filter feedback status">
+                <option>Status unavailable</option>
+              </select></label
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="visually-hidden">
+                User feedback queue
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Reference</th>
+                  <th scope="col">Feedback summary</th>
+                  <th scope="col">Module</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Rating</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="8">
+                    <div class="empty-state" role="status" aria-live="polite">
+                      <h3>Feedback records unavailable</h3>
+                      <p>{{ stateMessage() }}</p>
+                      <p class="state-description">
+                        Private feedback text and unrelated profile details are not present in
+                        component state or the DOM.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel-card" aria-labelledby="feedback-detail-heading">
+          <div class="panel-heading">
+            <h2 id="feedback-detail-heading">Feedback review</h2>
+            <span class="status-pill">Unavailable</span>
+          </div>
+          <div class="panel-body">
+            <div class="review-state" role="status">
+              <strong>No feedback item selected</strong>
+              <p class="state-description">
+                Resource-level permission and module scope have not been verified.
+              </p>
+            </div>
+            <button class="button-secondary" type="button" disabled>Assign</button
+            ><button class="button-secondary" type="button" disabled>Add response</button
+            ><button class="button-secondary" type="button" disabled>Resolve</button
+            ><button class="button-primary" type="button" disabled>Convert to roadmap</button>
+          </div>
+        </section>
+      </div>
+    }
+  </section>
+</app-admin-shell>

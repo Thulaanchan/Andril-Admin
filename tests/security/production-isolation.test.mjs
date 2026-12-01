@@ -144,3 +144,29 @@ test('rejects finance and reward fixtures and private financial markers', () => 
       0,
     );
 });
+
+test('rejects notification, analytics and support presentation canaries in production', () => {
+  for (const marker of [
+    'ISOLATED_NOTIFICATIONS_ANALYTICS_SUPPORT_PRESENTATION_ONLY',
+    'K-FIX-PRIVATE-NOTIFICATION-PAYLOAD',
+    'K-FIX-PRIVATE-UNVERIFIED-AGGREGATE',
+    'K-FIX-PRIVATE-TICKET-EVIDENCE',
+    'K-FIX-PRIVATE-UNAPPROVED-ARTICLE',
+    'K-FIX-PRIVATE-FEEDBACK-TEXT',
+    'TEST-K-TICKET-01',
+  ])
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
+        .status,
+      0,
+    );
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(
+        join(root, 'src/unexpected.ts'),
+        "import { data } from '../tests/fixtures/notifications-analytics-support.fixture';",
+      ),
+    ).status,
+    0,
+  );
+});
