@@ -120,6 +120,7 @@ export const AD09_FIXTURE: ReviewView = {
           },
           f30: {
             value: 'AI-03 Scam (0.91) ',
+            disclosure: 'derived',
           },
           f31: {
             value: '21m remaining',
@@ -152,6 +153,7 @@ export const AD09_FIXTURE: ReviewView = {
           },
           f38: {
             value: 'AI-03 Safety (0.89) ',
+            disclosure: 'derived',
           },
           f39: {
             value: '12m remaining',
@@ -184,6 +186,7 @@ export const AD09_FIXTURE: ReviewView = {
           },
           f46: {
             value: 'AI-03 NSFW (0.85) ',
+            disclosure: 'derived',
           },
           f47: {
             value: '34m left',
@@ -216,6 +219,7 @@ export const AD09_FIXTURE: ReviewView = {
           },
           f54: {
             value: '0.72 Med',
+            disclosure: 'derived',
           },
           f55: {
             value: '58m left',
@@ -248,6 +252,7 @@ export const AD09_FIXTURE: ReviewView = {
           },
           f62: {
             value: '0.68 Med',
+            disclosure: 'derived',
           },
           f63: {
             value: '85m left',
@@ -280,6 +285,7 @@ export const AD09_FIXTURE: ReviewView = {
           },
           f70: {
             value: '0.54 Low',
+            disclosure: 'derived',
           },
           f71: {
             value: '120m left',

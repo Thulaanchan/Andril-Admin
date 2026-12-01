@@ -534,3 +534,13 @@ app-modal textarea {
 .table-card:focus-visible {
   outline: 3px solid #006d77;
 }
+
+:host td .restricted-evidence {
+  min-height: 40px;
+  padding: 8px;
+  font-size: 12px;
+}
+:host td .restricted-evidence p {
+  font-size: 12px;
+  margin: 0;
+}

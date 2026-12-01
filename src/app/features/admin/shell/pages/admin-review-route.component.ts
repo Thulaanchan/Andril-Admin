@@ -11,6 +11,9 @@ import { ClassroomsComponent } from '../../groups/pages/classrooms/classrooms.co
 import { ClubsComponent } from '../../groups/pages/clubs/clubs.component';
 import { ZonesComponent } from '../../groups/pages/zones/zones.component';
 import { MapReviewQueueComponent } from '../../map-contributions/pages/review-queue/map-review-queue.component';
+import { TriageComponent } from '../../safety/pages/triage/triage.component';
+import { ReportsComponent } from '../../safety/pages/reports/reports.component';
+import { ReportDetailsComponent } from '../../safety/pages/report-details/report-details.component';
 @Component({
   selector: 'app-admin-review-route',
   standalone: true,
@@ -23,7 +26,8 @@ import { MapReviewQueueComponent } from '../../map-contributions/pages/review-qu
 export class AdminReviewRouteComponent {
   readonly boundary = inject(AdminReviewBoundary);
   private readonly route = inject(ActivatedRoute);
-  readonly resourceId = this.route.snapshot.paramMap.get('id');
+  readonly resourceId =
+    this.route.snapshot.paramMap.get('id') ?? this.route.snapshot.queryParamMap.get('case');
   readonly screen = this.route.snapshot.data['screen'] as string;
   readonly component: Type<unknown> = (
     {
@@ -36,6 +40,9 @@ export class AdminReviewRouteComponent {
       AD09: ClubsComponent,
       AD11: ZonesComponent,
       AD10: MapReviewQueueComponent,
+      AD12: TriageComponent,
+      AD13: ReportsComponent,
+      AD14: ReportDetailsComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
   constructor() {

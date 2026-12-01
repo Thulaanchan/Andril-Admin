@@ -79,9 +79,27 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'moderation',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD12' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
     path: 'modules',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
     data: { screen: 'AD07' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'reports',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD13' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
         (m) => m.AdminReviewRouteComponent,
@@ -100,6 +118,15 @@ export const routes: Routes = [
     path: 'users/privacy-requests',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
     data: { screen: 'AD31' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'reports/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD14' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
         (m) => m.AdminReviewRouteComponent,

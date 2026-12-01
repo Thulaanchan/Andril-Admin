@@ -1,0 +1,712 @@
+<app-admin-shell activeNavigation="moderation"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad12">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-nav">
+            <button type="button" disabled>Admin</button> <span>{{ text('f0') }}</span>
+            <button type="button" disabled>Module Governance</button> <span>{{ text('f1') }}</span>
+            <span>{{ text('f2') }}</span>
+          </div>
+          <div class="page-title">
+            <h1 style="font: inherit; margin: 0">Central Content Moderation Queue</h1>
+            <span class="module-tag"
+              ><svg
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+              {{ text('f4') }}</span
+            >
+          </div>
+        </div>
+        <div class="header-actions">
+          <app-search-input [value]="query()" (valueChanged)="setQuery($event)" /><button
+            class="btn-secondary"
+            type="button"
+            (click)="openReview(&#x27;Reviewer Workload View&#x27;)"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
+              <line x1="16" x2="16" y1="2" y2="6"></line>
+              <line x1="8" x2="8" y1="2" y2="6"></line>
+              <line x1="3" x2="21" y1="10" y2="10"></line>
+            </svg>
+            Reviewer Workload View
+          </button>
+          <button class="btn-primary" type="button" disabled>
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Triage Next Urgent Case
+          </button>
+        </div>
+      </div>
+      <div class="guard-banner">
+        <div>
+          <strong>{{ text('f5') }}</strong> {{ text('f6') }}
+        </div>
+        <span
+          style="
+            background: #e2eceb;
+            color: #075e63;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+          "
+          >{{ text('f7') }}</span
+        >
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon-box icon-teal">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <rect width="7" height="9" x="3" y="3" rx="1"></rect>
+              <rect width="7" height="5" x="14" y="3" rx="1"></rect>
+              <rect width="7" height="9" x="14" y="12" rx="1"></rect>
+              <rect width="7" height="5" x="3" y="16" rx="1"></rect>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f8') }}</div>
+            <div class="metric-lbl">{{ text('f9') }}</div>
+            <div class="metric-sub" style="color: #01999a">{{ text('f10') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-rose">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+              ></path>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f11') }}</div>
+            <div class="metric-lbl">{{ text('f12') }}</div>
+            <div class="metric-sub" style="color: #e11d48">{{ text('f13') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-blue">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f14') }}</div>
+            <div class="metric-lbl">Learning Module</div>
+            <div class="metric-sub" style="color: #2563eb">{{ text('f15') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-emerald">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+              ></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f16') }}</div>
+            <div class="metric-lbl">Hobbies &amp; Map Module</div>
+            <div class="metric-sub" style="color: #16a34a">{{ text('f17') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="queue-toolbar">
+        <div class="filter-group">
+          <button
+            class="pill-tab active"
+            type="button"
+            (click)="selectedTab.set(&#x27;All Queued &#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;All Queued &#x27;"
+            [class.active]="selectedTab() === &#x27;All Queued &#x27;"
+          >
+            {{ text('f18') }}
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;Social&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Social&#x27;"
+            [class.active]="selectedTab() === &#x27;Social&#x27;"
+          >
+            {{ text('f19') }}
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;Learning&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Learning&#x27;"
+            [class.active]="selectedTab() === &#x27;Learning&#x27;"
+          >
+            {{ text('f20') }}
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;Hobbies&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Hobbies&#x27;"
+            [class.active]="selectedTab() === &#x27;Hobbies&#x27;"
+          >
+            {{ text('f21') }}
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;Map POIs&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Map POIs&#x27;"
+            [class.active]="selectedTab() === &#x27;Map POIs&#x27;"
+          >
+            {{ text('f22') }}
+          </button>
+        </div>
+        <div class="filter-group">
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+        </div>
+      </div>
+      <div
+        class="table-container"
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable moderation table"
+      >
+        <table class="central-table">
+          <thead>
+            <tr>
+              <th style="width: 105px">Case ID</th>
+              <th style="width: 130px">Module Scope</th>
+              <th style="width: 145px">Scoped Persona</th>
+              <th style="width: 150px">Reported Category</th>
+              <th>Report Preview / Context</th>
+              <th style="width: 140px">Signal / Source</th>
+              <th style="width: 115px">Assigned</th>
+              <th style="width: 105px">SLA Status</th>
+              <th style="width: 140px; text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.id) {
+              @switch (row.variant) {
+                @case (0) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f23', row) }}</span>
+                        <span class="case-time">{{ text('f24', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-social">{{ text('f25', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #dc2626">{{ text('f26', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f27', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge assign-lucina">{{ text('f28', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f29', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/groups/zones', row.id)"
+                      >
+                        <span>{{ text('f30', row) }}</span> <span>{{ text('f31', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (1) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f32', row) }}</span>
+                        <span class="case-time">{{ text('f33', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-learning">{{ text('f34', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #1d4ed8">{{ text('f35', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f36', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge">{{ text('f37', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f38', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/groups/classrooms', row.id)"
+                      >
+                        <span>{{ text('f39', row) }}</span> <span>{{ text('f40', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (2) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f41', row) }}</span>
+                        <span class="case-time">{{ text('f42', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-hobbies">{{ text('f43', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #d97706">{{ text('f44', row) }}</strong>
+                      <div style="font-size: 11px; color: #059669; font-weight: 700">
+                        {{ text('f45', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge assign-lucina">{{ text('f46', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f47', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/map-contributions', row.id)"
+                      >
+                        <span>{{ text('f48', row) }}</span> <span>{{ text('f49', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (3) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f50', row) }}</span>
+                        <span class="case-time">{{ text('f51', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-hobbies">{{ text('f52', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #dc2626">{{ text('f53', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f54', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge">{{ text('f55', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f56', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/groups/clubs', row.id)"
+                      >
+                        <span>{{ text('f57', row) }}</span> <span>{{ text('f58', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (4) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f59', row) }}</span>
+                        <span class="case-time">{{ text('f60', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-social">{{ text('f61', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #e11d48">{{ text('f62', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f63', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge">{{ text('f64', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f65', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/groups/zones', row.id)"
+                      >
+                        <span>{{ text('f66', row) }}</span> <span>{{ text('f67', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (5) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f68', row) }}</span>
+                        <span class="case-time">{{ text('f69', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-learning">{{ text('f70', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #dc2626">{{ text('f71', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f72', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge assign-lucina">{{ text('f73', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-urgent">{{ text('f74', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/groups/classrooms', row.id)"
+                      >
+                        <span>{{ text('f75', row) }}</span> <span>{{ text('f76', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (6) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f77', row) }}</span>
+                        <span class="case-time">{{ text('f78', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-hobbies">{{ text('f79', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #dc2626">{{ text('f80', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f81', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge">{{ text('f82', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f83', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/map-contributions', row.id)"
+                      >
+                        <span>{{ text('f84', row) }}</span> <span>{{ text('f85', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (7) {
+                  <tr>
+                    <td>
+                      <div class="case-id-cell">
+                        <span>{{ text('f86', row) }}</span>
+                        <span class="case-time">{{ text('f87', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="module-badge mod-social">{{ text('f88', row) }}</span>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="color: #d97706">{{ text('f89', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f90', row) }}</div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="restricted-evidence">
+                        <p aria-label="Resource authorization unavailable">Restricted</p>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="assign-badge">{{ text('f91', row) }}</span>
+                    </td>
+                    <td>
+                      <span class="sla-pill sla-normal">{{ text('f92', row) }}</span>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="btn-deep-action"
+                        type="button"
+                        (click)="navigateTo('/groups/zones', row.id)"
+                      >
+                        <span>{{ text('f93', row) }}</span> <span>{{ text('f94', row) }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              }
+            }
+            @if (filteredRows().length === 0) {
+              <tr>
+                <td colspan="12">
+                  <app-empty-state
+                    heading="No matching records"
+                    description="Adjust the search or filters."
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination
+          [total]="filteredRows().length"
+          [page]="page()"
+          [size]="pageSize()"
+          (pageChanged)="page.set($event)"
+          (sizeChanged)="pageSize.set($event); page.set(1)"
+        />
+      </div>
+    </section>
+  } @else {
+    <h1>Central Content Moderation Queue</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No administrative action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p class="review-warning">
+      A report or AI flag does not prove wrongdoing. Human review and verified resource authority
+      are required.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Case reference</dt>
+        <dd>{{ reviewResource() || resourceId() || 'No case selected' }}</dd>
+      </div>
+      <div>
+        <dt>Reporter authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Reported-resource authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Evidence and derived context</dt>
+        <dd>Not loaded</dd>
+      </div>
+    </dl>
+    <p>
+      Private chat archives, diaries, CVs and questionnaires are excluded. No notes, assignments,
+      sanctions or resolution changes have been saved.
+    </p>
+    <label
+      >Audit justification<textarea
+        disabled
+        aria-label="Resolution audit justification unavailable"
+      ></textarea></label
+    ><button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>

@@ -1,0 +1,215 @@
+<app-admin-shell activeNavigation="reports"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad14">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-nav">
+            <button type="button" disabled>Admin</button> <span>{{ text('f0') }}</span>
+            <button type="button" disabled>Reports &amp; Complaints</button>
+            <span>{{ text('f1') }}</span> <span>{{ text('f2') }}</span>
+          </div>
+          <div class="page-title">
+            <h1 style="font: inherit; margin: 0">Report Investigation</h1>
+            <span class="status-badge-active"
+              ><svg
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              {{ text('f4') }}</span
+            >
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-secondary" type="button" disabled>← Return to Registry</button>
+          <button class="btn-secondary" type="button" disabled>Save Draft Notes</button>
+          <button
+            class="btn-secondary"
+            type="button"
+            (click)="openReview(&#x27;Request Further Review&#x27;)"
+          >
+            Request Further Review
+          </button>
+          <button
+            class="btn-danger-action"
+            type="button"
+            (click)="openReview(&#x27;Resolve Case →&#x27;)"
+          >
+            <span>{{ text('f5') }}</span> <span>{{ text('f6') }}</span>
+          </button>
+        </div>
+      </div>
+      <p class="case-reference">
+        Case {{ resourceId() || minimized().data?.resourceId || 'Unavailable' }} ·
+        {{ caseModuleLabel() }}
+      </p>
+      <div class="investigation-grid">
+        <div class="evidence-column">
+          <section class="panel-card">
+            <h2 class="panel-title">Incident Scope &amp; Context</h2>
+            <div class="meta-summary-grid">
+              <div>
+                <span class="meta-lbl">Reported resource</span>
+                <p>Resource authority unavailable</p>
+              </div>
+              <div>
+                <span class="meta-lbl">Complainant</span>
+                <p>Reporter authority unavailable independently</p>
+              </div>
+              <div>
+                <span class="meta-lbl">Case module</span>
+                <p>{{ caseModuleLabel() }}</p>
+              </div>
+            </div>
+          </section>
+          <section class="panel-card">
+            <h2 class="panel-title">Authorized Evidence Preview (Report-Scoped)</h2>
+            <div class="restricted-evidence">
+              <p>
+                Resource authorization unavailable. No evidence, records or derived context are
+                loaded.
+              </p>
+            </div>
+          </section>
+          <section class="panel-card">
+            <h2 class="panel-title">Incident Chronology &amp; Timeline</h2>
+            <div class="restricted-evidence">
+              <p>
+                Resource authorization unavailable. Evidence, reporter details, chronology,
+                summaries and derived metadata are not loaded.
+              </p>
+            </div>
+          </section>
+        </div>
+        <div class="decision-column">
+          <section class="panel-card">
+            <h2 class="panel-title">Permitted Account Records (Scoped)</h2>
+            <div class="restricted-evidence">
+              <p>
+                Resource authorization unavailable. No evidence, records or derived context are
+                loaded.
+              </p>
+            </div>
+          </section>
+          <section class="panel-card">
+            <h2 class="panel-title">Internal Investigation Notes *</h2>
+            <textarea
+              disabled
+              class="form-textarea"
+              aria-label="Investigation notes unavailable"
+            ></textarea>
+            <p>Restricted notes and derived findings are not loaded.</p>
+          </section>
+          <section class="panel-card">
+            <h2 class="panel-title">Permitted Resolution Outcomes</h2>
+            <div class="option-list">
+              <label class="option-card"
+                ><input type="radio" disabled aria-label="Unavailable Dismiss complaint" />
+                <div>
+                  <div class="option-title">Dismiss complaint</div>
+                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
+                </div></label
+              ><label class="option-card"
+                ><input
+                  type="radio"
+                  disabled
+                  aria-label="Unavailable Issue module-scoped warning"
+                />
+                <div>
+                  <div class="option-title">Issue module-scoped warning</div>
+                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
+                </div></label
+              ><label class="option-card"
+                ><input
+                  type="radio"
+                  disabled
+                  aria-label="Unavailable Proposed scoped restriction"
+                />
+                <div>
+                  <div class="option-title">Proposed scoped restriction</div>
+                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
+                </div></label
+              ><label class="option-card"
+                ><input type="radio" disabled aria-label="Unavailable Proposed escalation" />
+                <div>
+                  <div class="option-title">Proposed escalation</div>
+                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
+                </div></label
+              >
+            </div>
+            <div class="impact-preview-card">
+              No outcome selected. Human review, module-scoped resource authority and verified
+              workflow are required.
+            </div>
+            <label
+              >Audit justification<textarea
+                disabled
+                aria-label="Audit justification unavailable"
+              ></textarea></label
+            ><button class="btn-danger-action" type="button" (click)="openReview('Resolve case')">
+              Review resolution
+            </button>
+          </section>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <h1>Report Investigation</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No administrative action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p class="review-warning">
+      A report or AI flag does not prove wrongdoing. Human review and verified resource authority
+      are required.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Case reference</dt>
+        <dd>{{ reviewResource() || resourceId() || 'No case selected' }}</dd>
+      </div>
+      <div>
+        <dt>Reporter authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Reported-resource authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Evidence and derived context</dt>
+        <dd>Not loaded</dd>
+      </div>
+    </dl>
+    <p>
+      Private chat archives, diaries, CVs and questionnaires are excluded. No notes, assignments,
+      sanctions or resolution changes have been saved.
+    </p>
+    <label
+      >Audit justification<textarea
+        disabled
+        aria-label="Resolution audit justification unavailable"
+      ></textarea></label
+    ><button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>

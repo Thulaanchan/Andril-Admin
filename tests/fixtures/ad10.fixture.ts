@@ -124,7 +124,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: '12m ago',
           },
           f37: {
-            value: '42.3601Â° N, 71.0942Â° W • North Quad',
+            value: '42.3601° N, 71.0942° W • North Quad',
           },
           f38: {
             value: 'Unmarked POI • First Explorer Eligible',
@@ -157,7 +157,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: 'Client evidence advisory',
           },
           f48: {
-            value: 'â­ 15 FP potential (+5 +10)',
+            value: '15 FP potential (+5 +10)',
           },
           f49: {
             value: 'First Explorer + Place',
@@ -180,7 +180,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: '25m ago',
           },
           f53: {
-            value: '42.3582Â° N, 71.0990Â° W • West Gardens',
+            value: '42.3582° N, 71.0990° W • West Gardens',
           },
           f54: {
             value: 'Existing POI • Additional Photo',
@@ -236,7 +236,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: '44m ago',
           },
           f69: {
-            value: '42.3615Â° N, 71.0910Â° W • Science Block',
+            value: '42.3615° N, 71.0910° W • Science Block',
           },
           f70: {
             value: 'Existing POI • Repeated Contrib',
@@ -292,7 +292,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: '1h 05m ago',
           },
           f85: {
-            value: '42.3550Â° N, 71.0870Â° W • South Meadow',
+            value: '42.3550° N, 71.0870° W • South Meadow',
           },
           f86: {
             value: 'Geofence Violation (> 100m)',
@@ -348,7 +348,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: '1h 22m ago',
           },
           f101: {
-            value: '42.3590Â° N, 71.0925Â° W • Central Quad',
+            value: '42.3590° N, 71.0925° W • Central Quad',
           },
           f102: {
             value: 'Accuracy Violation (> 30m)',
@@ -404,7 +404,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: '1h 55m ago',
           },
           f117: {
-            value: '42.3620Â° N, 71.0960Â° W • East Green',
+            value: '42.3620° N, 71.0960° W • East Green',
           },
           f118: {
             value: 'Unmarked POI • First Explorer Eligible',
@@ -437,7 +437,7 @@ export const AD10_FIXTURE: ReviewView = {
             value: 'Client evidence advisory',
           },
           f128: {
-            value: 'â­ 15 FP potential (+5 +10)',
+            value: '15 FP potential (+5 +10)',
           },
           f129: {
             value: 'Earliest Timestamp',

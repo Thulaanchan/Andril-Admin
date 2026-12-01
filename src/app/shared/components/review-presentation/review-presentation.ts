@@ -1,8 +1,37 @@
-import { computed, Directive, effect, input, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  computed,
+  Directive,
+  effect,
+  input,
+  signal,
+  untracked,
+  inject,
+  output,
+} from '@angular/core';
 import { ModuleScope } from '../../../core/models/module-scope/module-scope';
 import { ReviewRow, ReviewView, minimizeReview } from './review-view';
 @Directive()
 export abstract class ReviewPresentation {
+  private readonly router = inject(Router, { optional: true });
+  readonly navigationRequested = output<{ path: string; resourceId: string }>();
+  navigateTo(path: string, id: string): void {
+    if (
+      ![
+        '/groups/classrooms',
+        '/groups/clubs',
+        '/groups/zones',
+        '/map-contributions',
+        '/reports',
+      ].includes(path) ||
+      !this.resourceMatches() ||
+      !this.filteredRows().some((row) => row.id === id)
+    )
+      return;
+    this.navigationRequested.emit({ path, resourceId: id });
+    if (path === '/reports') void this.router?.navigate([path, id]);
+    else void this.router?.navigate([path], { queryParams: { case: id } });
+  }
   readonly requiredModule: ModuleScope | null = null;
   readonly view = input<ReviewView>({ status: 'unavailable' });
   readonly resourceId = input<string | null>(null);
@@ -16,7 +45,7 @@ export abstract class ReviewPresentation {
   readonly reviewHeading = signal('Review unavailable');
   readonly reviewResource = signal('');
   readonly reviewLayout = computed((): 'dialog' | 'drawer' =>
-    /View Details|Inspect|Configure/i.test(this.reviewHeading()) ? 'drawer' : 'dialog',
+    /View Details|Inspect|Configure|Preview/i.test(this.reviewHeading()) ? 'drawer' : 'dialog',
   );
   readonly minimized = computed(() =>
     minimizeReview(this.view(), this.view().data?.authorizedModules ?? []),
@@ -34,6 +63,7 @@ export abstract class ReviewPresentation {
   }
   resourceMatches(): boolean {
     const id = this.resourceId();
+    if (this.view().status === 'ready' && this.minimized().status !== 'ready') return false;
     if (
       this.view().status === 'ready' &&
       this.requiredModule &&
@@ -42,7 +72,17 @@ export abstract class ReviewPresentation {
       return false;
     return this.view().status !== 'ready' || !id || this.minimized().data?.resourceId === id;
   }
+  caseModuleLabel(): string {
+    const module = this.minimized().data?.resourceModule;
+    return module
+      ? ({ learning: 'Learning', hobbies: 'Hobbies', social: 'Social (18+ opt-in)' } as const)[
+          module
+        ]
+      : 'Unavailable';
+  }
   stateMessage(): string {
+    if (this.view().status === 'ready' && this.minimized().status === 'denied')
+      return 'Administrative access denied';
     if (
       this.view().status === 'ready' &&
       this.requiredModule &&
@@ -82,7 +122,11 @@ export abstract class ReviewPresentation {
         (!this.selectedTab() ||
           /^All |Account Overview|Module Entitlements/.test(this.selectedTab()) ||
           !r.categories ||
-          r.categories.includes(this.selectedTab())) &&
+          r.categories.includes(
+            this.selectedTab()
+              .replace(/\s*\(18\+\)/g, '')
+              .trim(),
+          )) &&
         Object.entries(this.filters()).every(
           ([key, value]) => !value || r.filters?.[key]?.includes(value),
         ) &&

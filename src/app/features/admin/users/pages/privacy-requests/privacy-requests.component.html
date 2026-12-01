@@ -451,7 +451,7 @@
                 font-size: 12px;
               "
               type="button"
-              (click)="openReview(&#x27;Stage Account Erasure Review [MOCK PREVIEW]&#x27;)"
+              (click)="openReview(&#x27;Stage Account Erasure Review [Unavailable]&#x27;)"
             >
               <svg
                 width="15"
@@ -484,11 +484,41 @@
       />
     }
   }
-  <app-modal [layout]="reviewLayout()" [open]="reviewOpen()" [heading]="reviewHeading()" (closed)="reviewOpen.set(false)"
-    ><p class="review-warning">Administrative action unavailable. A verified contract, resource authorization and human review are required.</p>
- <dl class="review-summary"><div><dt>Selected resource</dt><dd>{{reviewResource() || resourceId() || 'No resource selected'}}</dd></div><div><dt>Action</dt><dd>{{reviewHeading()}}</dd></div><div><dt>Verified workflow</dt><dd>Unavailable</dd></div><div><dt>Audit reference</dt><dd>Unavailable</dd></div></dl>
- <section class="review-scope"><h3>Module and privacy scope</h3><p>Learning, Hobbies and Social require independent authority. Private profiles, conversations and evidence are not loaded by this review.</p></section>
- <p>No account, restriction, erasure or audit mutation has been performed.</p><button type="button" disabled>Confirm unavailable</button>
- </app-modal
-  ></app-admin-shell
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p class="review-warning">
+      Administrative action unavailable. A verified contract, resource authorization and human
+      review are required.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Selected resource</dt>
+        <dd>{{ reviewResource() || resourceId() || 'No resource selected' }}</dd>
+      </div>
+      <div>
+        <dt>Action</dt>
+        <dd>{{ reviewHeading() }}</dd>
+      </div>
+      <div>
+        <dt>Verified workflow</dt>
+        <dd>Unavailable</dd>
+      </div>
+      <div>
+        <dt>Audit reference</dt>
+        <dd>Unavailable</dd>
+      </div>
+    </dl>
+    <section class="review-scope">
+      <h3>Module and privacy scope</h3>
+      <p>
+        Learning, Hobbies and Social require independent authority. Private profiles, conversations
+        and evidence are not loaded by this review.
+      </p>
+    </section>
+    <p>No account, restriction, erasure or audit mutation has been performed.</p>
+    <button type="button" disabled>Confirm unavailable</button>
+  </app-modal></app-admin-shell
 >
