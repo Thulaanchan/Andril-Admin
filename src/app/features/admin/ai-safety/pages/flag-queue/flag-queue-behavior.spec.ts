@@ -1,0 +1,65 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { describe, it, expect, vi } from 'vitest';
+import { FlagQueueComponent } from './flag-queue.component';
+import { AD15_FIXTURE } from '../../../../../../../tests/fixtures/ad15.fixture';
+describe('AD15 telemetry and safe case navigation', () => {
+  function setup() {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const f = TestBed.createComponent(FlagQueueComponent);
+    f.componentRef.setInput('view', AD15_FIXTURE);
+    f.detectChanges();
+    return f;
+  }
+  it('renders four summary cards, fourteen stacked chart segments and three health gauges', () => {
+    const f = setup();
+    expect(f.nativeElement.querySelectorAll('.kpi-card')).toHaveLength(4);
+    const governance = f.nativeElement.querySelector('.governance-banner').textContent;
+    expect(governance).toContain('Human-In-The-Loop Governance');
+    expect(governance).toContain(
+      'Automated suspensions or algorithmic penalties are strictly prohibited',
+    );
+    expect(f.nativeElement.querySelectorAll('.bar-scam,.bar-harass')).toHaveLength(14);
+    expect(f.nativeElement.querySelectorAll('.gauge-bar-fill')).toHaveLength(3);
+  });
+  it('filters known modules and searches only the minimized incident projection', () => {
+    const f = setup();
+    f.componentInstance.setModule('learning');
+    expect(f.componentInstance.filteredRows()).toHaveLength(1);
+    f.componentInstance.setQuery('I-FIX01-PRIVATE');
+    expect(f.componentInstance.filteredRows()).toEqual([]);
+  });
+  it('never invents missing chart metrics', () => {
+    const f = setup();
+    expect(f.componentInstance.metric('missing')).toBeNull();
+    f.componentRef.setInput('view', { status: 'unavailable' });
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.bar-scam')).toBeNull();
+  });
+  it('emits exact selected-case navigation intent without granting authority', () => {
+    const f = setup();
+    const spy = vi.fn();
+    f.componentInstance.navigationRequested.subscribe(spy);
+    f.componentInstance.navigateTo('/ai-safety', f.componentInstance.visibleRows()[0].id);
+    expect(spy).toHaveBeenCalledWith({ path: '/ai-safety', resourceId: 'TEST-AI-001' });
+  });
+  it('withholds global aggregates and unscoped records under partial module authority', () => {
+    const f = setup();
+    f.componentRef.setInput('view', {
+      ...AD15_FIXTURE,
+      data: {
+        ...AD15_FIXTURE.data!,
+        authorizedModules: ['learning'],
+        rows: [
+          ...AD15_FIXTURE.data!.rows,
+          { ...AD15_FIXTURE.data!.rows[0], id: 'unscoped', module: undefined },
+        ],
+      },
+    });
+    f.detectChanges();
+    expect(f.componentInstance.view().data?.fields).toEqual({});
+    expect(f.componentInstance.view().data?.rows).toHaveLength(1);
+    expect(f.componentInstance.view().data?.rows[0].module).toBe('learning');
+    expect(f.componentInstance.metric('geometry0')).toBeNull();
+  });
+});

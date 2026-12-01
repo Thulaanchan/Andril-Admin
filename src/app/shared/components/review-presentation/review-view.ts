@@ -9,6 +9,7 @@ export interface DisplayField {
 export interface ReviewRow {
   readonly id: string;
   readonly variant: number;
+  readonly channelKind?: 'chat' | 'live-stream' | 'call';
   readonly categories?: readonly string[];
   readonly module?: ModuleScope;
   readonly filters?: Readonly<Record<string, readonly string[]>>;
@@ -43,6 +44,9 @@ const REVIEW_CATEGORIES: readonly string[] = [
   'First Explorer Candidates',
   'Pending Review',
   'Map POIs',
+  'Chat Misconduct Queue',
+  'Live Stream Safety Flags',
+  'Call Disputes',
 ];
 function freeze<T>(value: T): T {
   if (value && typeof value === 'object') {
@@ -109,6 +113,9 @@ export function minimizeReview(
         .map((r) => ({
           id: r.id,
           variant: r.variant,
+          ...(['chat', 'live-stream', 'call'].includes(r.channelKind ?? '')
+            ? { channelKind: r.channelKind }
+            : {}),
           categories: (r.categories ?? []).filter((category) =>
             REVIEW_CATEGORIES.includes(category),
           ),

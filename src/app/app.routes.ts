@@ -156,6 +156,42 @@ export const routes: Routes = [
     children: [{ path: '**', loadComponent: unavailable }],
   },
   {
+    path: 'ai-safety',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD15' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'ai-safety/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD16' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'ai-safety/:id/review',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD16' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'moderation/chat-live',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD17' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
     path: 'service-unavailable',
     loadComponent: unavailable,
     title: 'Service unavailable | Andril Admin',

@@ -117,3 +117,17 @@ test('rejects Admin review presentation markers and synthetic identities', () =>
     );
   }
 });
+
+test('rejects AI/communication fixtures and distinctive restricted evidence markers', () => {
+  for (const marker of [
+    'ISOLATED_AI_COMMUNICATION_PRESENTATION_ONLY',
+    'I-FIX01-PRIVATE-TOKENS',
+    'TEST-AI-001',
+    'TEST-INCIDENT-001',
+  ])
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
+        .status,
+      0,
+    );
+});

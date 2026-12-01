@@ -39,8 +39,13 @@ export const ADMIN_REVIEW_PROVIDER = new InjectionToken<AdminReviewProvider>(
 export const ADMIN_REVIEW_REQUIREMENTS = new InjectionToken<
   Readonly<Record<string, AdminReviewRequirement>>
 >('Verified Admin review requirements', { providedIn: 'root', factory: () => Object.freeze({}) });
+export const ADMIN_REVIEW_MINIMIZER = new InjectionToken<typeof minimizeReview>(
+  'Admin review response minimizer',
+  { providedIn: 'root', factory: () => minimizeReview },
+);
 @Injectable()
 export class AdminReviewBoundary {
+  private readonly minimize = inject(ADMIN_REVIEW_MINIMIZER);
   private readonly session = inject(SessionBoundary);
   private readonly provider = inject(ADMIN_REVIEW_PROVIDER);
   private readonly requirements = inject(ADMIN_REVIEW_REQUIREMENTS);
@@ -48,8 +53,11 @@ export class AdminReviewBoundary {
   readonly state = this.current.asReadonly();
   private generation = 0;
   constructor() {
+    let observed = this.session.state();
     effect(() => {
-      this.session.state();
+      const next = this.session.state();
+      if (next === observed) return;
+      observed = next;
       untracked(() => this.clear());
     });
     inject(DestroyRef).onDestroy(() => {
@@ -93,7 +101,7 @@ export class AdminReviewBoundary {
         return;
       }
       // A global registration view is never authority to load module data or evidence.
-      this.current.set(minimizeReview(view, requirement.module ? [requirement.module] : []));
+      this.current.set(this.minimize(view, requirement.module ? [requirement.module] : []));
     } catch {
       if (epoch === this.generation) this.current.set(Object.freeze({ status: 'error' }));
     }

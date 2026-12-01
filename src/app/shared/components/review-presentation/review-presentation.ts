@@ -23,13 +23,14 @@ export abstract class ReviewPresentation {
         '/groups/zones',
         '/map-contributions',
         '/reports',
+        '/ai-safety',
       ].includes(path) ||
       !this.resourceMatches() ||
       !this.filteredRows().some((row) => row.id === id)
     )
       return;
     this.navigationRequested.emit({ path, resourceId: id });
-    if (path === '/reports') void this.router?.navigate([path, id]);
+    if (path === '/reports' || path === '/ai-safety') void this.router?.navigate([path, id]);
     else void this.router?.navigate([path], { queryParams: { case: id } });
   }
   readonly requiredModule: ModuleScope | null = null;
