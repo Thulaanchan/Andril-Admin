@@ -12,7 +12,17 @@ describe('Fail-closed authentication foundation', () => {
     await f.whenStable();
     expect(f.nativeElement.querySelector('router-outlet')).toBeTruthy();
   });
-  for (const url of ['/', '/auth/login', '/dashboard', '/users', '/unknown']) {
+  for (const url of [
+    '/',
+    '/auth/login',
+    '/dashboard',
+    '/users',
+    '/settings/roles-permissions',
+    '/settings/system',
+    '/security/audit-logs',
+    '/security/profile',
+    '/unknown',
+  ]) {
     it(`keeps ${url} non-operational without authentication`, async () => {
       TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
       const h = await RouterTestingHarness.create(url);

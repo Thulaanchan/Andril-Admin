@@ -5,6 +5,8 @@ export interface NavigationItem {
   readonly group: 'Core Operations' | 'Finance & Rewards' | 'Governance';
   readonly visible: boolean;
   readonly badge?: string;
+  readonly route?: string;
+  readonly icon?: string;
 }
 export const ADMIN_NAVIGATION: readonly NavigationItem[] = [
   { id: 'dashboard', label: 'Dashboard', group: 'Core Operations', visible: true },
@@ -21,9 +23,35 @@ export const ADMIN_NAVIGATION: readonly NavigationItem[] = [
   { id: 'rewards', label: 'XP & Flight Points', group: 'Finance & Rewards', visible: true },
   { id: 'notifications', label: 'Notifications', group: 'Governance', visible: true },
   { id: 'analytics', label: 'Analytics & Reports', group: 'Governance', visible: true },
-  { id: 'audit', label: 'Audit Log', group: 'Governance', visible: true },
-  { id: 'roles', label: 'Roles & Permissions', group: 'Governance', visible: true },
-  { id: 'settings', label: 'System Settings', group: 'Governance', visible: true },
+  {
+    id: 'audit',
+    label: 'Audit Log',
+    group: 'Governance',
+    visible: true,
+    route: '/security/audit-logs',
+  },
+  {
+    id: 'roles',
+    label: 'Roles & Permissions',
+    group: 'Governance',
+    visible: true,
+    route: '/settings/roles-permissions',
+  },
+  {
+    id: 'settings',
+    label: 'System Settings',
+    group: 'Governance',
+    visible: true,
+    route: '/settings/system',
+  },
+  {
+    id: 'admin-profile',
+    label: 'Admin Profile',
+    group: 'Governance',
+    visible: true,
+    route: '/security/profile',
+    icon: 'security',
+  },
 ];
 @Component({
   selector: 'app-admin-sidebar',

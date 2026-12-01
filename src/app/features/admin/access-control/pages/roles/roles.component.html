@@ -1,0 +1,136 @@
+<app-admin-shell activeNavigation="roles">
+  <section class="review-screen access-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><span>Security &amp; Access</span
+          ><span aria-hidden="true">›</span><span>Roles and Permissions</span>
+        </nav>
+        <div class="page-title">
+          <h1>Admin Roles &amp; Permissions Matrix Console</h1>
+          <span class="screen-badge">AD25 · Canonical</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="button-secondary"
+          (click)="openCatalogDetails()"
+          aria-haspopup="dialog"
+        >
+          Inspect role catalog
+        </button>
+        <button type="button" class="button-primary" disabled (click)="requestPermissionChange()">
+          Request permission change
+        </button>
+      </div>
+    </div>
+
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Access governance:</strong> grants require an approved role catalog, exact module
+        scope and independent server authorization. No role or permission change is available from
+        this screen.</span
+      >
+      <span class="status-pill">Catalog unavailable</span>
+    </div>
+
+    <div class="kpi-grid" aria-label="Role and permission summary">
+      @for (
+        metric of ['Role definitions', 'Authorized accounts', 'Finance grants', 'Pending reviews'];
+        track metric
+      ) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span
+          ><span class="kpi-value">Unavailable</span><span class="kpi-note">No value inferred</span>
+        </article>
+      }
+    </div>
+
+    <section class="table-card" aria-labelledby="roles-matrix-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="roles-matrix-heading">System role capabilities matrix</h2>
+          <p class="muted">No role definitions or grants have been loaded.</p>
+        </div>
+        <span class="status-pill">Read-only · default deny</span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <label
+            ><span class="visually-hidden">Search role definitions</span
+            ><input
+              class="filter-control"
+              type="search"
+              placeholder="Search role definitions…"
+              disabled
+          /></label>
+          <label
+            ><span class="visually-hidden">Filter by module scope</span
+            ><select class="filter-control" disabled>
+              <option>Module scope unavailable</option>
+            </select></label
+          >
+          <label
+            ><span class="visually-hidden">Filter by grant status</span
+            ><select class="filter-control" disabled>
+              <option>Grant status unavailable</option>
+            </select></label
+          >
+        </div>
+        <span class="muted">No role rows loaded</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Module-scoped role permission matrix
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Role definition</th>
+              <th scope="col">Learning</th>
+              <th scope="col">Hobbies</th>
+              <th scope="col">Social</th>
+              <th scope="col">Finance / economy</th>
+              <th scope="col">Moderation &amp; safety</th>
+              <th scope="col">Audit &amp; security</th>
+              <th scope="col">Review</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="8">
+                <div class="empty-state" id="roles-state" role="status" aria-live="polite">
+                  <h3>Role catalog unavailable</h3>
+                  <p>{{ stateMessage() }}</p>
+                  <p class="state-description">
+                    No administrator identities, synthetic roles, wildcard grants or capability
+                    claims are displayed.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="access-safeguards">
+        <span>Module scope is evaluated independently.</span
+        ><span>Finance access is not inherited.</span
+        ><span>Self-assignment and privilege escalation are unavailable.</span>
+      </div>
+    </section>
+  </section>
+  <app-modal
+    [open]="detailsOpen()"
+    layout="drawer"
+    heading="Role catalog unavailable"
+    (closed)="closeCatalogDetails()"
+  >
+    <p>No exact, independently authorized role resource is available to inspect.</p>
+    <p>
+      Role names, permission identifiers, assignments and audit history are withheld until the
+      backend contract and grant source are verified.
+    </p>
+    <button type="button" class="button-secondary" (click)="closeCatalogDetails()">Close</button>
+  </app-modal>
+</app-admin-shell>

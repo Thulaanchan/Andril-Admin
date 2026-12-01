@@ -42,6 +42,14 @@ import { SupportScreen } from '../../support/components/support-workspace/suppor
 import { SupportConsoleComponent } from '../../support/pages/console/support-console.component';
 import { KnowledgeBaseComponent } from '../../support/pages/knowledge-base/knowledge-base.component';
 import { UserFeedbackComponent } from '../../support/pages/feedback/user-feedback.component';
+import { RolesComponent } from '../../access-control/pages/roles/roles.component';
+import { projectRolesReview } from '../../access-control/services/roles-review-policy';
+import { SystemHealthComponent } from '../../monitoring/pages/system-health/system-health.component';
+import { projectSettingsReview } from '../../monitoring/services/settings-review-policy';
+import { AuditLogListComponent } from '../../audit-logs/pages/audit-log-list/audit-log-list.component';
+import { projectAuditReview } from '../../audit-logs/services/audit-review-policy';
+import { AdminProfileComponent } from '../../security/pages/admin-profile/admin-profile.component';
+import { projectProfileReview } from '../../security/services/profile-review-policy';
 @Component({
   selector: 'app-admin-review-route',
   standalone: true,
@@ -68,7 +76,15 @@ import { UserFeedbackComponent } from '../../support/pages/feedback/user-feedbac
                       ? projectAi
                       : screen === 'AD17'
                         ? projectCommunication
-                        : minimizeReview;
+                        : screen === 'AD25'
+                          ? projectRolesReview
+                          : screen === 'AD26'
+                            ? projectSettingsReview
+                            : screen === 'AD27'
+                              ? projectAuditReview
+                              : screen === 'AD28'
+                                ? projectProfileReview
+                                : minimizeReview;
       },
     },
   ],
@@ -108,6 +124,10 @@ export class AdminReviewRouteComponent {
       AD40: SupportConsoleComponent,
       AD42: KnowledgeBaseComponent,
       AD43: UserFeedbackComponent,
+      AD25: RolesComponent,
+      AD26: SystemHealthComponent,
+      AD27: AuditLogListComponent,
+      AD28: AdminProfileComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
   constructor() {

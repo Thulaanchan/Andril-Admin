@@ -1,0 +1,90 @@
+@use '../../../review-page' as review;
+
+@include review.page;
+
+.settings-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.settings-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.settings-fields {
+  display: grid;
+  gap: 13px;
+  padding: 16px;
+}
+.settings-fields label {
+  display: grid;
+  gap: 6px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+.settings-fields input {
+  width: 100%;
+  background: #f8fafc;
+}
+.settings-note {
+  margin: 0 16px 14px;
+  padding: 11px 13px;
+  border: 1px solid #d9e9e8;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.safeguard-list {
+  display: grid;
+  gap: 8px;
+  padding: 0 16px 15px;
+}
+.safeguard-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid #e2eceb;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 11px;
+}
+.safeguard-row strong {
+  color: #64748b;
+  font-size: 10px;
+}
+.safeguard-row button {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #64748b;
+  font: inherit;
+  font-size: 10px;
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 0 16px 16px;
+}
+@media (max-width: 900px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .safeguard-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .safeguard-row button {
+    grid-column: 1 / -1;
+  }
+}

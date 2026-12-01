@@ -5,33 +5,68 @@
         <h2 class="section-label">{{ group }}</h2>
         @for (item of items(); track item.id) {
           @if (item.group === group && item.visible) {
-            <button
-              type="button"
-              class="nav-item"
-              [attr.aria-label]="item.label"
-              [class.active]="active() === item.id"
-              [attr.aria-current]="active() === item.id ? 'page' : null"
-              disabled
-            >
-              <span class="nav-label-box"
-                ><svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <use [attr.href]="'icons/navigation/admin-navigation.svg#' + item.id" /></svg
-                ><span>{{ item.label }}</span></span
+            @if (item.route) {
+              <a
+                class="nav-item"
+                [attr.href]="item.route"
+                [attr.aria-label]="item.label"
+                [class.active]="active() === item.id"
+                [attr.aria-current]="active() === item.id ? 'page' : null"
               >
-              @if (item.badge) {
-                <span class="nav-count" [class.alert]="item.id === 'moderation'">{{
-                  item.badge
-                }}</span>
-              }
-            </button>
+                <span class="nav-label-box"
+                  ><svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <use
+                      [attr.href]="
+                        'icons/navigation/admin-navigation.svg#' + (item.icon ?? item.id)
+                      "
+                    /></svg
+                  ><span>{{ item.label }}</span></span
+                >
+                @if (item.badge) {
+                  <span class="nav-count">{{ item.badge }}</span>
+                }
+              </a>
+            } @else {
+              <button
+                type="button"
+                class="nav-item"
+                [attr.aria-label]="item.label"
+                [class.active]="active() === item.id"
+                [attr.aria-current]="active() === item.id ? 'page' : null"
+                disabled
+              >
+                <span class="nav-label-box"
+                  ><svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <use
+                      [attr.href]="
+                        'icons/navigation/admin-navigation.svg#' + (item.icon ?? item.id)
+                      "
+                    /></svg
+                  ><span>{{ item.label }}</span></span
+                >
+                @if (item.badge) {
+                  <span class="nav-count" [class.alert]="item.id === 'moderation'">{{
+                    item.badge
+                  }}</span>
+                }
+              </button>
+            }
           }
         }
       </section>

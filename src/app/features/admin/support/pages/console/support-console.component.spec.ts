@@ -67,13 +67,14 @@ describe('AD40, AD42 and AD43 support page identity and privacy', () => {
     }
   });
 
-  it.each(pages)('$id does not enable shell navigation without authorization', (page) => {
+  it.each(pages)('$id links only to the four fail-closed security reviews', (page) => {
     const fixture = TestBed.createComponent(page.type);
     fixture.detectChanges();
     expect(
-      [...fixture.nativeElement.querySelectorAll('.nav-item')].every(
+      [...fixture.nativeElement.querySelectorAll('button.nav-item')].every(
         (item: HTMLButtonElement) => item.disabled,
       ),
     ).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('a.nav-item[href]')).toHaveLength(4);
   });
 });

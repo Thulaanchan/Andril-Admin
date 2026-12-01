@@ -1,0 +1,163 @@
+<app-admin-shell activeNavigation="admin-profile">
+  <section class="review-screen profile-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><span>Admin &amp; Settings</span
+          ><span aria-hidden="true">›</span><span>Personal Profile &amp; Account Security</span>
+        </nav>
+        <div class="page-title">
+          <h1>Admin Profile &amp; Security Console</h1>
+          <span class="screen-badge">AD28 · Self-service</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="button-secondary"
+          (click)="openSessionDetails()"
+          aria-haspopup="dialog"
+        >
+          Inspect session information</button
+        ><button type="button" class="button-primary" disabled (click)="requestPasswordChange()">
+          Change password
+        </button>
+      </div>
+    </div>
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Self-service security boundary:</strong> role assignment is read-only and cannot be
+        elevated here. Password, MFA and remote-session changes need verified provider contracts. No
+        credentials are collected.</span
+      ><span class="status-pill">Account details unavailable</span>
+    </div>
+    <div class="kpi-grid" aria-label="Administrator security summary">
+      @for (
+        metric of ['Administrator identity', 'Assigned role', 'MFA status', 'Active sessions'];
+        track metric
+      ) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span
+          ><span class="kpi-value">Unavailable</span
+          ><span class="kpi-note">No account state inferred</span>
+        </article>
+      }
+    </div>
+    <section class="profile-layout" aria-label="Administrator profile and security">
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <h2>Administrator identity</h2>
+            <p class="muted">Only the existing authenticated session is available to the shell.</p>
+          </div>
+          <span class="status-pill">Unavailable</span>
+        </div>
+        <dl class="profile-fields">
+          <div>
+            <dt>Account identity</dt>
+            <dd>Unavailable</dd>
+          </div>
+          <div>
+            <dt>Email address</dt>
+            <dd>Unavailable</dd>
+          </div>
+          <div>
+            <dt>Staff identifier</dt>
+            <dd>Unavailable</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd>Unavailable</dd>
+          </div>
+          <div>
+            <dt>Assigned role</dt>
+            <dd>Unavailable · read-only</dd>
+          </div>
+        </dl>
+        <div class="profile-note">
+          Role governance is separate from this screen. No self-assignment or privilege change is
+          available.
+        </div>
+      </article>
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <h2>Authentication &amp; MFA</h2>
+            <p class="muted">Provider security details are not exposed.</p>
+          </div>
+          <span class="status-pill">Unavailable</span>
+        </div>
+        <div class="security-rows">
+          <div>
+            <span>Password management</span><strong>Unavailable</strong
+            ><button type="button" disabled (click)="requestPasswordChange()">
+              Change password
+            </button>
+          </div>
+          <div>
+            <span>MFA enrollment and status</span><strong>Unavailable</strong
+            ><button type="button" disabled (click)="requestMfaChange()">Manage MFA</button>
+          </div>
+          <div>
+            <span>Recovery methods</span><strong>Unavailable</strong
+            ><button type="button" disabled (click)="requestMfaChange()">Review recovery</button>
+          </div>
+        </div>
+        <div class="profile-note">
+          No password, verification code, recovery secret or authenticator detail is requested.
+        </div>
+      </article>
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <h2>Active sessions</h2>
+            <p class="muted">Session metadata and server revocation state are unavailable.</p>
+          </div>
+          <span class="status-pill">Unavailable</span>
+        </div>
+        <div class="session-placeholder">
+          <strong>Session list unavailable</strong
+          ><span>No device, location, IP address, token or session identifier is displayed.</span
+          ><button type="button" class="button-secondary" (click)="openSessionDetails()">
+            Inspect unavailable session data
+          </button>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="button-secondary" disabled (click)="revokeOtherSessions()">
+            Revoke other sessions</button
+          ><button type="button" class="button-primary" (click)="signOutLocally()">
+            Sign out of this browser
+          </button>
+        </div>
+        <p class="profile-note">
+          Local sign-out clears the existing Admin session state. It does not claim server-side
+          token revocation.
+        </p>
+      </article>
+    </section>
+  </section>
+  <app-modal
+    [open]="sessionsOpen()"
+    layout="drawer"
+    heading="Session details unavailable"
+    (closed)="closeSessionDetails()"
+  >
+    <p>No session list is available from the verified session boundary.</p>
+    <p>
+      Remote revocation cannot be claimed without backend token invalidation. This panel does not
+      expose session identifiers or device metadata.
+    </p>
+    <button type="button" class="button-secondary" (click)="closeSessionDetails()">Close</button>
+  </app-modal>
+  <app-modal
+    [open]="securityNoticeOpen()"
+    heading="Security action unavailable"
+    (closed)="closeSecurityNotice()"
+  >
+    <p>
+      Password changes, MFA changes and recovery actions require a configured security provider.
+    </p>
+    <p>No credentials were requested or stored.</p>
+    <button type="button" class="button-secondary" (click)="closeSecurityNotice()">Close</button>
+  </app-modal>
+</app-admin-shell>

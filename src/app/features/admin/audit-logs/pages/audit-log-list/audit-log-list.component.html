@@ -1,0 +1,150 @@
+<app-admin-shell activeNavigation="audit">
+  <section class="review-screen audit-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><span>Security &amp; Compliance</span
+          ><span aria-hidden="true">›</span><span>System Audit Logs</span>
+        </nav>
+        <div class="page-title">
+          <h1>System Audit Log &amp; Activity Journal</h1>
+          <span class="screen-badge">AD27 · Canonical</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="button-secondary"
+          (click)="openRegistryDetails()"
+          aria-haspopup="dialog"
+        >
+          Review access boundary</button
+        ><button type="button" class="button-primary" disabled (click)="exportEvidence()">
+          Export audit trail
+        </button>
+      </div>
+    </div>
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Audit privacy boundary:</strong> event retrieval requires independent
+        authorization, exact resource identity and minimal evidence. Credentials, raw request
+        bodies, private conversations and unrestricted device details are excluded.</span
+      ><span class="status-pill">Registry unavailable</span>
+    </div>
+    <div class="kpi-grid" aria-label="Audit summary">
+      @for (
+        metric of [
+          'Audit entries',
+          'Security and access events',
+          'Administrative actors',
+          'High-severity actions',
+        ];
+        track metric
+      ) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span
+          ><span class="kpi-value">Unavailable</span
+          ><span class="kpi-note">No event total inferred</span>
+        </article>
+      }
+    </div>
+    <section class="table-card" aria-labelledby="audit-registry-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="audit-registry-heading">Audit event registry</h2>
+          <p class="muted">Event identity and time are server-authoritative.</p>
+        </div>
+        <span class="status-pill">Read-only review</span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <label
+            ><span class="visually-hidden">Search audit registry</span
+            ><input
+              class="filter-control"
+              type="search"
+              placeholder="Search by authorized event identity…"
+              disabled
+          /></label>
+          <label
+            ><span class="visually-hidden">Filter audit module scope</span
+            ><select class="filter-control" disabled>
+              <option>Module scope unavailable</option>
+            </select></label
+          >
+          <label
+            ><span class="visually-hidden">Filter audit event category</span
+            ><select class="filter-control" disabled>
+              <option>Event category unavailable</option>
+            </select></label
+          >
+          <label
+            ><span class="visually-hidden">Filter audit severity</span
+            ><select class="filter-control" disabled>
+              <option>Severity unavailable</option>
+            </select></label
+          >
+          <label
+            ><span class="visually-hidden">Start date</span
+            ><input class="filter-control" type="date" disabled
+          /></label>
+          <label
+            ><span class="visually-hidden">End date</span
+            ><input class="filter-control" type="date" disabled
+          /></label>
+        </div>
+        <span class="muted">No audit rows loaded</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Authorized audit events
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Event identity &amp; timestamp</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Action</th>
+              <th scope="col">Exact resource</th>
+              <th scope="col">Minimal evidence</th>
+              <th scope="col">Severity &amp; outcome</th>
+              <th scope="col">Review</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="7">
+                <div class="empty-state" id="audit-state" role="status" aria-live="polite">
+                  <h3>Audit history unavailable</h3>
+                  <p>{{ stateMessage() }}</p>
+                  <p class="state-description">
+                    No sample event, identifier, timestamp, actor, client address, export result or
+                    retention period is fabricated.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="audit-footer">
+        <span>Export policy: <strong>Unavailable</strong></span
+        ><span>Retention policy: <strong>Unavailable</strong></span
+        ><span>Audit records cannot be modified or deleted here.</span>
+      </div>
+    </section>
+  </section>
+  <app-modal
+    [open]="detailOpen()"
+    layout="drawer"
+    heading="Audit details unavailable"
+    (closed)="closeRegistryDetails()"
+  >
+    <p>No exact authorized audit resource is available to inspect.</p>
+    <p>
+      Event IDs, timestamps and evidence are not created in the browser. Export and retention policy
+      are pending verified contracts.
+    </p>
+    <button type="button" class="button-secondary" (click)="closeRegistryDetails()">Close</button>
+  </app-modal>
+</app-admin-shell>

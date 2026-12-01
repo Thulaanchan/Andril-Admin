@@ -41,6 +41,43 @@ export const routes: Routes = [
         (m) => m.DashboardRouteComponent,
       ),
   },
+  // M6-FE-003L security and governance reviews. Their AdminReviewBoundary defaults to deny.
+  {
+    path: 'settings/roles-permissions',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD25' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'settings/system',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD26' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'security/audit-logs',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD27' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'security/profile',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD28' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
   // M6-FE-003H routes
   {
     path: 'groups/classrooms',

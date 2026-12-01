@@ -1,0 +1,118 @@
+@use '../../../review-page' as review;
+
+@include review.page;
+
+.profile-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.profile-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  align-items: stretch;
+}
+.profile-fields {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 7px 16px;
+}
+.profile-fields div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px dashed #dfe8ee;
+  font-size: 11px;
+}
+.profile-fields dt {
+  color: #64748b;
+}
+.profile-fields dd {
+  margin: 0;
+  color: #334155;
+  font-weight: 700;
+  text-align: right;
+}
+.profile-note {
+  margin: 10px 16px 15px;
+  padding: 11px 12px;
+  border: 1px solid #d9e9e8;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.security-rows {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+.security-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px 12px;
+  padding: 12px;
+  border: 1px solid #e2eceb;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 11px;
+}
+.security-rows strong {
+  color: #64748b;
+  font-size: 10px;
+}
+.security-rows button {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 29px;
+  padding: 5px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #64748b;
+  font: inherit;
+}
+.session-placeholder {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  min-height: 170px;
+  margin: 16px;
+  padding: 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.session-placeholder strong {
+  color: #334155;
+  font-size: 13px;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 16px 5px;
+}
+@media (max-width: 1150px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .profile-fields div {
+    display: grid;
+    gap: 5px;
+  }
+  .profile-fields dd {
+    text-align: left;
+  }
+}

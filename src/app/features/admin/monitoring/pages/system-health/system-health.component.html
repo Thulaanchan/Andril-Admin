@@ -1,0 +1,141 @@
+<app-admin-shell activeNavigation="settings">
+  <section class="review-screen settings-screen">
+    <div class="page-header-row">
+      <div>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><span>Admin &amp; Settings</span
+          ><span aria-hidden="true">›</span><span>System Settings</span>
+        </nav>
+        <div class="page-title">
+          <h1>System Settings &amp; Platform Safeguards Console</h1>
+          <span class="screen-badge">AD26 · Canonical</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="button-secondary"
+          (click)="openConfigurationReview()"
+          aria-haspopup="dialog"
+        >
+          Review configuration source</button
+        ><button type="button" class="button-primary" disabled (click)="publishConfiguration()">
+          Publish changes
+        </button>
+      </div>
+    </div>
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Configuration authority:</strong> operational health and configuration controls
+        have separate sources. No live health status or approved configuration authority is
+        available in this Admin build.</span
+      ><span class="status-pill">Values unavailable</span>
+    </div>
+    <div class="kpi-grid" aria-label="System settings summary">
+      @for (
+        metric of [
+          'Health signals',
+          'Configuration values',
+          'Integration status',
+          'Deployment controls',
+        ];
+        track metric
+      ) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span
+          ><span class="kpi-value">Unavailable</span
+          ><span class="kpi-note">No operational status inferred</span>
+        </article>
+      }
+    </div>
+    <section class="settings-layout" aria-label="Monitoring and configuration">
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <h2>Platform monitoring</h2>
+            <p class="muted">Live health data is not connected.</p>
+          </div>
+          <span class="status-pill">Unavailable</span>
+        </div>
+        <div class="settings-fields">
+          <label
+            >Service health <input class="filter-control" value="Unavailable" disabled
+          /></label>
+          <label
+            >Rate-limit telemetry <input class="filter-control" value="Unavailable" disabled
+          /></label>
+          <label
+            >Integration checks <input class="filter-control" value="Unavailable" disabled
+          /></label>
+        </div>
+        <div class="settings-note">
+          <strong>No health claim:</strong> no metric is shown as zero, healthy or operational
+          without an authorized monitoring source.
+        </div>
+        <div class="settings-actions">
+          <button type="button" class="button-secondary" disabled (click)="runHealthProbe()">
+            Run diagnostic
+          </button>
+        </div>
+      </article>
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <h2>System configuration</h2>
+            <p class="muted">Configuration values remain read-only.</p>
+          </div>
+          <span class="status-pill">Hard locked</span>
+        </div>
+        <div class="settings-fields">
+          <label>Platform name <input class="filter-control" value="Unavailable" disabled /></label>
+          <label
+            >Support contact <input class="filter-control" value="Unavailable" disabled
+          /></label>
+          <label>Timezone <input class="filter-control" value="Unavailable" disabled /></label>
+        </div>
+        <div class="safeguard-list" aria-label="Configuration safeguards">
+          @for (
+            control of [
+              'Maintenance mode',
+              'Feature controls',
+              'Authentication policy',
+              'Retention policy',
+            ];
+            track control
+          ) {
+            <div class="safeguard-row">
+              <span>{{ control }}</span
+              ><strong>Unavailable</strong
+              ><button type="button" disabled [attr.aria-label]="control + ' unavailable'">
+                Unavailable
+              </button>
+            </div>
+          }
+        </div>
+        <p class="settings-note">
+          Save, activation, emergency override, deployment and configuration publication are blocked
+          by the action boundary.
+        </p>
+        <div class="settings-actions">
+          <button type="button" class="button-secondary" disabled (click)="saveConfiguration()">
+            Save settings</button
+          ><button type="button" class="button-primary" disabled (click)="setMaintenanceMode(true)">
+            Activate maintenance
+          </button>
+        </div>
+      </article>
+    </section>
+  </section>
+  <app-modal
+    [open]="reviewOpen()"
+    layout="drawer"
+    heading="Configuration source unavailable"
+    (closed)="closeConfigurationReview()"
+  >
+    <p>No verified configuration reader or authorized configuration resource is available.</p>
+    <p>Opening this panel has not changed or published platform settings.</p>
+    <button type="button" class="button-secondary" (click)="closeConfigurationReview()">
+      Close
+    </button>
+  </app-modal>
+</app-admin-shell>

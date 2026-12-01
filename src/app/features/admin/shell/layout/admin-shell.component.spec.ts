@@ -19,13 +19,22 @@ describe('Canonical shell presentation', () => {
     expect(f.nativeElement.querySelector('header')).toBeTruthy();
     expect(f.nativeElement.querySelector('aside')).toBeTruthy();
   });
-  it('keeps all unsupported navigation disabled without granting authority', () => {
+  it('links the four verified read-only destinations and keeps unsupported navigation disabled', () => {
     const f = setup();
-    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(17);
-    expect([...f.nativeElement.querySelectorAll('.nav-item')].every((n: any) => n.disabled)).toBe(
-      true,
-    );
-    expect(f.nativeElement.querySelectorAll('.nav-item[href]')).toHaveLength(0);
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(18);
+    expect(
+      [...f.nativeElement.querySelectorAll('button.nav-item')].every((n: any) => n.disabled),
+    ).toBe(true);
+    expect(
+      [...f.nativeElement.querySelectorAll('a.nav-item[href]')].map((n: HTMLAnchorElement) =>
+        n.getAttribute('href'),
+      ),
+    ).toEqual([
+      '/security/audit-logs',
+      '/settings/roles-permissions',
+      '/settings/system',
+      '/security/profile',
+    ]);
     expect(f.nativeElement.querySelector('[aria-current=page]')).toBeTruthy();
   });
   it('honors presentation visibility without inventing permissions', () => {
@@ -35,7 +44,8 @@ describe('Canonical shell presentation', () => {
       ADMIN_NAVIGATION.map((item) => ({ ...item, visible: item.id !== 'users' })),
     );
     f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(16);
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(17);
+    expect(f.nativeElement.querySelectorAll('a.nav-item[href]')).toHaveLength(4);
     expect(
       [...f.nativeElement.querySelectorAll('.nav-item')].some((n: any) =>
         n.textContent.includes('Users'),

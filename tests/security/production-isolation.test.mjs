@@ -170,3 +170,31 @@ test('rejects notification, analytics and support presentation canaries in produ
     0,
   );
 });
+
+test('rejects access-control, settings, audit and profile presentation canaries in production', () => {
+  for (const marker of [
+    'ISOLATED_ACCESS_CONTROL_SETTINGS_AUDIT_PROFILE_PRESENTATION_ONLY',
+    'L-FIX-PRIVATE-ROLE-GRANT',
+    'L-FIX-PRIVATE-SETTINGS-VALUE',
+    'L-FIX-PRIVATE-AUDIT-EVIDENCE',
+    'L-FIX-PRIVATE-PROFILE-SESSION',
+    'TEST-L-ROLE-001',
+    'TEST-L-SETTING-001',
+    'TEST-L-AUDIT-001',
+    'TEST-L-PROFILE-001',
+  ])
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
+        .status,
+      0,
+    );
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(
+        join(root, 'src/unexpected.ts'),
+        "import { data } from '../tests/fixtures/access-control-settings-audit-profile.fixture';",
+      ),
+    ).status,
+    0,
+  );
+});
