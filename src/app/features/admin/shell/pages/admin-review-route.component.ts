@@ -10,6 +10,7 @@ import { ModuleOverviewComponent } from '../../modules/pages/overview/module-ove
 import { ClassroomsComponent } from '../../groups/pages/classrooms/classrooms.component';
 import { ClubsComponent } from '../../groups/pages/clubs/clubs.component';
 import { ZonesComponent } from '../../groups/pages/zones/zones.component';
+import { MapReviewQueueComponent } from '../../map-contributions/pages/review-queue/map-review-queue.component';
 @Component({
   selector: 'app-admin-review-route',
   standalone: true,
@@ -34,6 +35,7 @@ export class AdminReviewRouteComponent {
       AD08: ClassroomsComponent,
       AD09: ClubsComponent,
       AD11: ZonesComponent,
+      AD10: MapReviewQueueComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
   constructor() {

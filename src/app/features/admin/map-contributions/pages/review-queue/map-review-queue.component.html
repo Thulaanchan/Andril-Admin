@@ -1,0 +1,869 @@
+<app-admin-shell activeNavigation="modules"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad10">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-nav">
+            <button type="button" disabled>Admin</button> <span>{{ text('f0') }}</span>
+            <button type="button" disabled>Hobbies Module</button> <span>{{ text('f1') }}</span>
+            <span>{{ text('f2') }}</span>
+          </div>
+          <div class="page-title">
+            <h1 style="font: inherit; margin: 0">Andril Map POI & Photo Approvals</h1>
+            <span class="module-tag"
+              ><svg
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                <line x1="9" x2="9" y1="3" y2="18"></line>
+                <line x1="15" x2="15" y1="6" y2="21"></line>
+              </svg>
+              {{ text('f4') }}</span
+            >
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-secondary" type="button" disabled>
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            Export POI Audit Log
+          </button>
+          <button
+            class="btn-primary"
+            type="button"
+            (click)="openReview(&#x27;Start Next Review&#x27;)"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Start Next Review
+          </button>
+        </div>
+      </div>
+      <div class="rules-banner">
+        <div class="rules-title">
+          <svg
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          Approved Location &amp; Flight Points Governance Rules
+        </div>
+        <div class="rules-grid">
+          <div>
+            <strong>{{ text('f5') }}</strong> {{ text('f6') }}
+            <span class="rule-pill">{{ text('f7') }}</span> {{ text('f8') }}
+            <span class="rule-pill">{{ text('f9') }}</span> {{ text('f10') }}
+            <span class="rule-pill">{{ text('f11') }}</span> {{ text('f12') }}
+            <em>{{ text('f13') }}</em>
+          </div>
+          <div>
+            <strong>{{ text('f14') }}</strong> {{ text('f15') }}
+            <span class="rule-pill">{{ text('f16') }}</span> {{ text('f17') }}
+            <span class="rule-pill">{{ text('f18') }}</span> {{ text('f19') }}
+            <span class="rule-pill">{{ text('f20') }}</span> {{ text('f21') }}
+            <em>{{ text('f22') }}</em>
+          </div>
+        </div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon-box icon-amber">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f23') }}</div>
+            <div class="metric-lbl">Pending Review</div>
+            <div class="metric-sub" style="color: #d97706">{{ text('f24') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-teal">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="m4.93 4.93 4.24 4.24"></path>
+              <path d="m14.83 9.17 4.24-4.24"></path>
+              <path d="m14.83 14.83 4.24 4.24"></path>
+              <path d="m9.17 14.83-4.24 4.24"></path>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f25') }}</div>
+            <div class="metric-lbl">Avg Geofence Distance</div>
+            <div class="metric-sub">{{ text('f26') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-blue">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="2"></circle>
+              <path d="M12 2v4"></path>
+              <path d="M12 18v4"></path>
+              <path d="m4.93 4.93 2.83 2.83"></path>
+              <path d="m16.24 16.24 2.83 2.83"></path>
+              <path d="M2 12h4"></path>
+              <path d="M18 12h4"></path>
+              <path d="m4.93 19.07 2.83-2.83"></path>
+              <path d="m16.24 7.76 2.83-2.83"></path>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f27') }}</div>
+            <div class="metric-lbl">Avg GPS Accuracy</div>
+            <div class="metric-sub">{{ text('f28') }}</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon-box icon-purple">
+            <svg
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              ></polygon>
+            </svg>
+          </div>
+          <div class="metric-data">
+            <div class="metric-val">{{ text('f29') }}</div>
+            <div class="metric-lbl">{{ text('f30') }}</div>
+            <div class="metric-sub">{{ text('f31') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="queue-toolbar">
+        <div class="filter-group">
+          <button
+            class="pill-tab active"
+            type="button"
+            (click)="selectedTab.set(&#x27;Pending Review&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Pending Review&#x27;"
+            [class.active]="selectedTab() === &#x27;Pending Review&#x27;"
+          >
+            {{ text('f32') }}
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;First Explorer Candidates&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;First Explorer Candidates&#x27;"
+            [class.active]="selectedTab() === &#x27;First Explorer Candidates&#x27;"
+          >
+            First Explorer Candidates (4)
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;Approved Submissions&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Approved Submissions&#x27;"
+            [class.active]="selectedTab() === &#x27;Approved Submissions&#x27;"
+          >
+            {{ text('f33') }}
+          </button>
+          <button
+            class="pill-tab"
+            type="button"
+            (click)="selectedTab.set(&#x27;Rejected&#x27;)"
+            [attr.aria-pressed]="selectedTab() === &#x27;Rejected&#x27;"
+            [class.active]="selectedTab() === &#x27;Rejected&#x27;"
+          >
+            {{ text('f34') }}
+          </button>
+        </div>
+        <div class="filter-group">
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+          <select class="select-box" disabled aria-label="Policy configuration unavailable">
+            <option>Policy contract unavailable</option>
+          </select>
+        </div>
+      </div>
+      <div
+        class="table-container"
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable contribution table"
+      >
+        <table class="map-table">
+          <thead>
+            <tr>
+              <th style="width: 110px">Case ID</th>
+              <th style="width: 220px">Attraction &amp; Coordinates</th>
+              <th style="width: 140px">Contributor (FP)</th>
+              <th style="width: 200px">Photo &amp; Camera Metadata</th>
+              <th style="width: 190px">GPS &amp; Geofence Evidence</th>
+              <th style="width: 170px">Reward Preview [PRE-COMMIT]</th>
+              <th style="width: 110px">Status</th>
+              <th style="width: 150px; text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.id) {
+              @switch (row.variant) {
+                @case (0) {
+                  <tr>
+                    <td>
+                      <div class="sub-id-cell">
+                        <span>{{ text('f35', row) }}</span>
+                        <span class="sub-time">{{ text('f36', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="loc-title">Old Clock Tower Landmark</div>
+                      <div class="loc-coords">{{ text('f37', row) }}</div>
+                      <div
+                        style="font-size: 11px; color: #059669; font-weight: 700; margin-top: 2px"
+                      >
+                        {{ text('f38', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: #1e293b">{{ text('f39', row) }}</div>
+                      <div style="font-size: 11px; color: #01999a; font-weight: 700">
+                        {{ text('f40', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="photo-cell">
+                        <div class="photo-thumb" style="background: #e0f2fe; color: #0284c7">
+                          <span role="img" aria-label="Protected photo unavailable">📷</span>
+                        </div>
+                        <div class="photo-meta">
+                          <span class="camera-tag">{{ text('f42', row) }}</span>
+                          <span class="camera-time">{{ text('f43', row) }}</span>
+                          <span style="font-size: 10.5px; color: #64748b">{{
+                            text('f44', row)
+                          }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="gps-cell">
+                        <span class="gps-metric metric-pass">{{ text('f45', row) }}</span>
+                        <span class="gps-metric metric-pass">{{ text('f46', row) }}</span>
+                        <span class="spoof-badge spoof-low">{{ text('f47', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="reward-pill reward-explorer">{{ text('f48', row) }}</span>
+                      <div style="font-size: 11px; color: #b45309; margin-top: 2px">
+                        {{ text('f49', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        style="
+                          background: #fffbeb;
+                          color: #b45309;
+                          font-size: 11px;
+                          font-weight: 700;
+                          padding: 3px 8px;
+                          border-radius: 6px;
+                          border: 1px solid #fde68a;
+                        "
+                        >{{ text('f50', row) }}</span
+                      >
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review-poi"
+                          type="button"
+                          (click)="openReview(&#x27;Review &amp; Verify&#x27;, row.id)"
+                        >
+                          Review &amp; Verify
+                        </button>
+                        <button
+                          class="btn-reject-quick"
+                          type="button"
+                          (click)="openReview(&#x27;Reject&#x27;, row.id)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (1) {
+                  <tr>
+                    <td>
+                      <div class="sub-id-cell">
+                        <span>{{ text('f51', row) }}</span>
+                        <span class="sub-time">{{ text('f52', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="loc-title">Botanical Conservatory Dome</div>
+                      <div class="loc-coords">{{ text('f53', row) }}</div>
+                      <div style="font-size: 11px; color: #64748b; margin-top: 2px">
+                        {{ text('f54', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: #1e293b">{{ text('f55', row) }}</div>
+                      <div style="font-size: 11px; color: #01999a; font-weight: 700">
+                        {{ text('f56', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="photo-cell">
+                        <div class="photo-thumb" style="background: #dcfce7; color: #15803d">
+                          <span role="img" aria-label="Protected photo unavailable">📷</span>
+                        </div>
+                        <div class="photo-meta">
+                          <span class="camera-tag">{{ text('f58', row) }}</span>
+                          <span class="camera-time">{{ text('f59', row) }}</span>
+                          <span style="font-size: 10.5px; color: #64748b">{{
+                            text('f60', row)
+                          }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="gps-cell">
+                        <span class="gps-metric metric-pass">{{ text('f61', row) }}</span>
+                        <span class="gps-metric metric-pass">{{ text('f62', row) }}</span>
+                        <span class="spoof-badge spoof-low">{{ text('f63', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="reward-pill reward-standard">{{ text('f64', row) }}</span>
+                      <div style="font-size: 11px; color: #059669; margin-top: 2px">
+                        {{ text('f65', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        style="
+                          background: #fffbeb;
+                          color: #b45309;
+                          font-size: 11px;
+                          font-weight: 700;
+                          padding: 3px 8px;
+                          border-radius: 6px;
+                          border: 1px solid #fde68a;
+                        "
+                        >{{ text('f66', row) }}</span
+                      >
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review-poi"
+                          type="button"
+                          (click)="openReview(&#x27;Review &amp; Verify&#x27;, row.id)"
+                        >
+                          Review &amp; Verify
+                        </button>
+                        <button
+                          class="btn-reject-quick"
+                          type="button"
+                          (click)="openReview(&#x27;Reject&#x27;, row.id)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (2) {
+                  <tr>
+                    <td>
+                      <div class="sub-id-cell">
+                        <span>{{ text('f67', row) }}</span>
+                        <span class="sub-time">{{ text('f68', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="loc-title">Campus Observatory Deck</div>
+                      <div class="loc-coords">{{ text('f69', row) }}</div>
+                      <div style="font-size: 11px; color: #64748b; margin-top: 2px">
+                        {{ text('f70', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: #1e293b">{{ text('f71', row) }}</div>
+                      <div style="font-size: 11px; color: #01999a; font-weight: 700">
+                        {{ text('f72', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="photo-cell">
+                        <div class="photo-thumb" style="background: #f1f5f9; color: #475569">
+                          <span role="img" aria-label="Protected photo unavailable">📷</span>
+                        </div>
+                        <div class="photo-meta">
+                          <span class="camera-tag">{{ text('f74', row) }}</span>
+                          <span class="camera-time">{{ text('f75', row) }}</span>
+                          <span style="font-size: 10.5px; color: #64748b">{{
+                            text('f76', row)
+                          }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="gps-cell">
+                        <span class="gps-metric metric-pass">{{ text('f77', row) }}</span>
+                        <span class="gps-metric metric-pass">{{ text('f78', row) }}</span>
+                        <span class="spoof-badge spoof-low">{{ text('f79', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="reward-pill reward-zero">{{ text('f80', row) }}</span>
+                      <div style="font-size: 11px; color: #64748b; margin-top: 2px">
+                        {{ text('f81', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        style="
+                          background: #fffbeb;
+                          color: #b45309;
+                          font-size: 11px;
+                          font-weight: 700;
+                          padding: 3px 8px;
+                          border-radius: 6px;
+                          border: 1px solid #fde68a;
+                        "
+                        >{{ text('f82', row) }}</span
+                      >
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review-poi"
+                          type="button"
+                          (click)="openReview(&#x27;Review &amp; Verify&#x27;, row.id)"
+                        >
+                          Review &amp; Verify
+                        </button>
+                        <button
+                          class="btn-reject-quick"
+                          type="button"
+                          (click)="openReview(&#x27;Reject&#x27;, row.id)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (3) {
+                  <tr>
+                    <td>
+                      <div class="sub-id-cell">
+                        <span>{{ text('f83', row) }}</span>
+                        <span class="sub-time">{{ text('f84', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="loc-title">Heritage Amphitheater Arch</div>
+                      <div class="loc-coords">{{ text('f85', row) }}</div>
+                      <div
+                        style="font-size: 11px; color: #dc2626; font-weight: 700; margin-top: 2px"
+                      >
+                        {{ text('f86', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: #1e293b">{{ text('f87', row) }}</div>
+                      <div style="font-size: 11px; color: #01999a; font-weight: 700">
+                        {{ text('f88', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="photo-cell">
+                        <div class="photo-thumb" style="background: #fee2e2; color: #dc2626">
+                          <span role="img" aria-label="Protected photo unavailable">📷</span>
+                        </div>
+                        <div class="photo-meta">
+                          <span class="camera-tag">{{ text('f90', row) }}</span>
+                          <span class="camera-time">{{ text('f91', row) }}</span>
+                          <span style="font-size: 10.5px; color: #64748b">{{
+                            text('f92', row)
+                          }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="gps-cell">
+                        <span class="gps-metric metric-fail">{{ text('f93', row) }}</span>
+                        <span class="gps-metric metric-pass">{{ text('f94', row) }}</span>
+                        <span class="spoof-badge spoof-suspect">{{ text('f95', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="reward-pill reward-zero">{{ text('f96', row) }}</span>
+                      <div style="font-size: 11px; color: #dc2626; margin-top: 2px">
+                        {{ text('f97', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        style="
+                          background: #fef2f2;
+                          color: #dc2626;
+                          font-size: 11px;
+                          font-weight: 700;
+                          padding: 3px 8px;
+                          border-radius: 6px;
+                          border: 1px solid #fecaca;
+                        "
+                        >{{ text('f98', row) }}</span
+                      >
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review-poi"
+                          type="button"
+                          (click)="openReview(&#x27;Review &amp; Verify&#x27;, row.id)"
+                        >
+                          Review &amp; Verify
+                        </button>
+                        <button
+                          class="btn-reject-quick"
+                          style="color: #dc2626; font-weight: 700"
+                          type="button"
+                          (click)="openReview(&#x27;Reject&#x27;, row.id)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (4) {
+                  <tr>
+                    <td>
+                      <div class="sub-id-cell">
+                        <span>{{ text('f99', row) }}</span>
+                        <span class="sub-time">{{ text('f100', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="loc-title">Historic Library Portal</div>
+                      <div class="loc-coords">{{ text('f101', row) }}</div>
+                      <div
+                        style="font-size: 11px; color: #dc2626; font-weight: 700; margin-top: 2px"
+                      >
+                        {{ text('f102', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: #1e293b">{{ text('f103', row) }}</div>
+                      <div style="font-size: 11px; color: #01999a; font-weight: 700">
+                        {{ text('f104', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="photo-cell">
+                        <div class="photo-thumb" style="background: #fef3c7; color: #b45309">
+                          <span role="img" aria-label="Protected photo unavailable">📷</span>
+                        </div>
+                        <div class="photo-meta">
+                          <span class="camera-tag">{{ text('f106', row) }}</span>
+                          <span class="camera-time">{{ text('f107', row) }}</span>
+                          <span style="font-size: 10.5px; color: #64748b">{{
+                            text('f108', row)
+                          }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="gps-cell">
+                        <span class="gps-metric metric-pass">{{ text('f109', row) }}</span>
+                        <span class="gps-metric metric-fail">{{ text('f110', row) }}</span>
+                        <span class="spoof-badge spoof-suspect">{{ text('f111', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="reward-pill reward-zero">{{ text('f112', row) }}</span>
+                      <div style="font-size: 11px; color: #dc2626; margin-top: 2px">
+                        {{ text('f113', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        style="
+                          background: #fef2f2;
+                          color: #dc2626;
+                          font-size: 11px;
+                          font-weight: 700;
+                          padding: 3px 8px;
+                          border-radius: 6px;
+                          border: 1px solid #fecaca;
+                        "
+                        >{{ text('f114', row) }}</span
+                      >
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review-poi"
+                          type="button"
+                          (click)="openReview(&#x27;Review &amp; Verify&#x27;, row.id)"
+                        >
+                          Review &amp; Verify
+                        </button>
+                        <button
+                          class="btn-reject-quick"
+                          style="color: #dc2626; font-weight: 700"
+                          type="button"
+                          (click)="openReview(&#x27;Reject&#x27;, row.id)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @case (5) {
+                  <tr>
+                    <td>
+                      <div class="sub-id-cell">
+                        <span>{{ text('f115', row) }}</span>
+                        <span class="sub-time">{{ text('f116', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="loc-title">Founders Memorial Sundial</div>
+                      <div class="loc-coords">{{ text('f117', row) }}</div>
+                      <div
+                        style="font-size: 11px; color: #059669; font-weight: 700; margin-top: 2px"
+                      >
+                        {{ text('f118', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: #1e293b">{{ text('f119', row) }}</div>
+                      <div style="font-size: 11px; color: #01999a; font-weight: 700">
+                        {{ text('f120', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="photo-cell">
+                        <div class="photo-thumb" style="background: #e0f2fe; color: #0284c7">
+                          <span role="img" aria-label="Protected photo unavailable">📷</span>
+                        </div>
+                        <div class="photo-meta">
+                          <span class="camera-tag">{{ text('f122', row) }}</span>
+                          <span class="camera-time">{{ text('f123', row) }}</span>
+                          <span style="font-size: 10.5px; color: #64748b">{{
+                            text('f124', row)
+                          }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="gps-cell">
+                        <span class="gps-metric metric-pass">{{ text('f125', row) }}</span>
+                        <span class="gps-metric metric-pass">{{ text('f126', row) }}</span>
+                        <span class="spoof-badge spoof-low">{{ text('f127', row) }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="reward-pill reward-explorer">{{ text('f128', row) }}</span>
+                      <div style="font-size: 11px; color: #b45309; margin-top: 2px">
+                        {{ text('f129', row) }}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        style="
+                          background: #fffbeb;
+                          color: #b45309;
+                          font-size: 11px;
+                          font-weight: 700;
+                          padding: 3px 8px;
+                          border-radius: 6px;
+                          border: 1px solid #fde68a;
+                        "
+                        >{{ text('f130', row) }}</span
+                      >
+                    </td>
+                    <td style="text-align: right">
+                      <div class="action-cell" style="justify-content: flex-end">
+                        <button
+                          class="btn-review-poi"
+                          type="button"
+                          (click)="openReview(&#x27;Review &amp; Verify&#x27;, row.id)"
+                        >
+                          Review &amp; Verify
+                        </button>
+                        <button
+                          class="btn-reject-quick"
+                          type="button"
+                          (click)="openReview(&#x27;Reject&#x27;, row.id)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            }
+            @if (filteredRows().length === 0) {
+              <tr>
+                <td colspan="12">
+                  <app-empty-state
+                    heading="No matching records"
+                    description="Adjust the search or filters."
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination
+          [total]="filteredRows().length"
+          [page]="page()"
+          [size]="pageSize()"
+          (pageChanged)="page.set($event)"
+          (sizeChanged)="pageSize.set($event); page.set(1)"
+        />
+      </div>
+    </section>
+  } @else {
+    <h1>Andril Map POI &amp; Photo Approvals</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No administrative action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><div class="map-review-grid">
+      <div>
+        <div class="protected-photo" role="img" aria-label="Contribution photo unavailable">
+          One protected contribution photo<br />Resource authorization unavailable
+        </div>
+        <dl class="map-evidence">
+          <div>
+            <dt>In-app camera source</dt>
+            <dd>Unverified</dd>
+          </div>
+          <div>
+            <dt>Capture time and hardware signature</dt>
+            <dd>Unavailable</dd>
+          </div>
+          <div>
+            <dt>Gallery substitution</dt>
+            <dd>Not permitted</dd>
+          </div>
+        </dl>
+      </div>
+      <div>
+        <h3>Contribution: {{ reviewResource() || 'No record selected' }}</h3>
+        <ul class="map-checklist">
+          <li>Exactly one fresh in-app camera photo; no gallery substitute.</li>
+          <li>Distance to attraction: at most {{ policy.maxDistanceMetres }}m.</li>
+          <li>GPS accuracy: at most {{ policy.maxAccuracyMetres }}m.</li>
+          <li>Capture session: at most two minutes.</li>
+          <li>Backend eligibility and integrity verification required. GPS is not spoof-proof.</li>
+        </ul>
+        <section class="reward-preview">
+          <h3>Reward rules · pre-commit only</h3>
+          <p>First eligible approved user/place contribution: +5 Flight Points.</p>
+          <p>
+            First Explorer: additional +10 Flight Points; combined eligible reward: +15 Flight
+            Points.
+          </p>
+          <p>
+            Pending, rejected and repeated submissions earn zero extra points. No points have been
+            granted by this review.
+          </p>
+          <p>Committed ledger result: Unavailable.</p>
+        </section>
+      </div>
+    </div>
+    <label
+      >Rejection reason
+      <select disabled>
+        <option>Verified rejection contract unavailable</option>
+      </select></label
+    ><label
+      >Audit notes <textarea disabled aria-label="Map audit notes unavailable"></textarea>
+    </label>
+    <p>
+      Approval precedes public display and eligible reward. Atomic, auditable, idempotent reward
+      processing belongs to the backend. Flight Points remain separate from coins and module XP.
+    </p>
+    <button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>

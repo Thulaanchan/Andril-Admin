@@ -70,6 +70,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'map-contributions',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD10' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
     path: 'modules',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
     data: { screen: 'AD07' },
