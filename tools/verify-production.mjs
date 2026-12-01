@@ -9,7 +9,7 @@ async function files(dir) {
   ).flat();
 }
 const forbidden =
-  /andril_mock_session|mock_session_token_|ephemeral_jwt_challenge_|MOCK SIMULATION|MOCK-MAP-|MOCK-REF-ADJ-|ISOLATED_AUTH_PRESENTATION_ONLY|ISOLATED_DASHBOARD_PRESENTATION_ONLY|ISOLATED_ADMIN_REVIEW_PRESENTATION_ONLY|TEST-AD\d|TEST-USER-|TEST-CASE-|account@example\.invalid|ISOLATED_AI_COMMUNICATION_PRESENTATION_ONLY|I-FIX01-PRIVATE-|TEST-AI-|TEST-INCIDENT-|DESIGN-ONLY-AD03|test\.module\.read|isolated-test-subject|review@example\.invalid|Password123!/i;
+  /andril_mock_session|mock_session_token_|ephemeral_jwt_challenge_|MOCK SIMULATION|MOCK-MAP-|MOCK-REF-ADJ-|ISOLATED_AUTH_PRESENTATION_ONLY|ISOLATED_DASHBOARD_PRESENTATION_ONLY|ISOLATED_ADMIN_REVIEW_PRESENTATION_ONLY|TEST-AD\d|TEST-USER-|TEST-CASE-|account@example\.invalid|ISOLATED_FINANCE_REWARDS_PRESENTATION_ONLY|J-FIX-PRIVATE-|TEST-FIN-|ISOLATED_AI_COMMUNICATION_PRESENTATION_ONLY|I-FIX01-PRIVATE-|TEST-AI-|TEST-INCIDENT-|DESIGN-ONLY-AD03|test\.module\.read|isolated-test-subject|review@example\.invalid|Password123!/i;
 for (const file of await files('dist/andril-admin/browser')) {
   if (!/\.(js|html|css)$/.test(file)) continue;
   const text = await readFile(file, 'utf8');

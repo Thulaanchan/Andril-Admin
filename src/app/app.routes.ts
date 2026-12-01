@@ -192,6 +192,78 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'finance/transactions',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD18' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'finance/transactions/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD18' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'finance/refunds',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD29' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'finance/refunds/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD29' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'rewards/xp-rules',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD19' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'rewards/xp-rules/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD19' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'gamification/flight-points',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD20' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'gamification/flight-points/:id',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD20' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
     path: 'service-unavailable',
     loadComponent: unavailable,
     title: 'Service unavailable | Andril Admin',

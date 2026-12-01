@@ -1,3 +1,10 @@
+import { PaymentsComponent } from '../../finance/pages/payments/payments.component';
+import { XpRulesComponent } from '../../xp/pages/rules/xp-rules.component';
+import { RewardLedgerComponent } from '../../flight-points/pages/reward-ledger/reward-ledger.component';
+import { RefundReviewComponent } from '../../finance/refunds/pages/refund-review/refund-review.component';
+import { projectReview as projectFinance } from '../../finance/models/review-policy';
+import { projectReview as projectXp } from '../../xp/models/review-policy';
+import { projectReview as projectFlight } from '../../flight-points/models/review-policy';
 import { IncidentQueueComponent } from '../../live-streams/pages/incident-queue/incident-queue.component';
 import { FlagDetailsComponent } from '../../ai-safety/pages/flag-details/flag-details.component';
 import { FlagQueueComponent } from '../../ai-safety/pages/flag-queue/flag-queue.component';
@@ -33,11 +40,17 @@ import { ReportDetailsComponent } from '../../safety/pages/report-details/report
       provide: ADMIN_REVIEW_MINIMIZER,
       useFactory: () => {
         const screen = inject(ActivatedRoute).snapshot.data['screen'];
-        return screen === 'AD15' || screen === 'AD16'
-          ? projectAi
-          : screen === 'AD17'
-            ? projectCommunication
-            : minimizeReview;
+        return screen === 'AD18' || screen === 'AD29'
+          ? projectFinance
+          : screen === 'AD19'
+            ? projectXp
+            : screen === 'AD20'
+              ? projectFlight
+              : screen === 'AD15' || screen === 'AD16'
+                ? projectAi
+                : screen === 'AD17'
+                  ? projectCommunication
+                  : minimizeReview;
       },
     },
   ],
@@ -67,6 +80,10 @@ export class AdminReviewRouteComponent {
       AD14: ReportDetailsComponent,
       AD17: IncidentQueueComponent,
       AD16: FlagDetailsComponent,
+      AD18: PaymentsComponent,
+      AD19: XpRulesComponent,
+      AD20: RewardLedgerComponent,
+      AD29: RefundReviewComponent,
       AD15: FlagQueueComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];

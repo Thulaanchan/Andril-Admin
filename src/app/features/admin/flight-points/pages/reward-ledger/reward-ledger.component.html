@@ -1,0 +1,669 @@
+<app-admin-shell activeNavigation="xp"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad20">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-nav">
+            <button type="button" disabled>Admin</button> <span>/</span>
+            <span>Gamification &amp; Rewards</span> <span>/</span>
+            <span>Flight Points Management</span>
+          </div>
+          <div class="page-title">
+            <h1 class="page-heading">Flight Points Ledger &amp; Map Reward Governance</h1>
+            <span class="status-badge-hob"
+              ><svg
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                <line x1="9" x2="9" y1="3" y2="18"></line>
+                <line x1="15" x2="15" y1="6" y2="21"></line>
+              </svg>
+              Hobbies Module Scope • Approved Rule: +5 FP User/Place | +10 FP First Explorer</span
+            >
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-secondary" type="button" disabled>
+            <svg
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+            </svg>
+            <span>AD10 Map POI Approvals</span>
+          </button>
+          <button class="btn-secondary" type="button" disabled>Export FP Ledger</button>
+          <button
+            class="btn-primary-action"
+            type="button"
+            (click)="openReview(&#x27;Inspect Award Drawer →&#x27;)"
+          >
+            <span>Inspect Award Drawer</span> <span>→</span>
+          </button>
+        </div>
+      </div>
+      <div class="governance-banner">
+        <div class="gov-left">
+          <span class="gov-tag">Approved Map Reward Rules</span>
+          <span
+            ><strong>Approved Map and Flight Points rules:</strong> Flight Points belong strictly to
+            Hobbies. +5 FP (first approved user/place), +10 FP (First Explorer for unmarked
+            attractions). Both: 15 FP total. Repeated awards: 0 FP. Pending/rejected: 0 FP. First
+            Explorer is determined strictly by the
+            <strong>earliest eligible submission ultimately approved</strong> . Flight Points CANNOT
+            be purchased.</span
+          >
+        </div>
+        <div style="font-size: 11px; font-weight: 700; color: #854d0e; white-space: nowrap">
+          Audit Standard • Section 05
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Valid FP Awarded</span>
+            <div
+              style="
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                background: #f0fdf4;
+                color: #15803d;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              <svg
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-val-row">
+            <span class="kpi-val">{{ text('f15') }}</span>
+            <span class="kpi-badge" style="background: #dcfce7; color: #15803d">{{
+              text('f16')
+            }}</span>
+          </div>
+          <span class="kpi-subtext">Hobbies Map exploration rewards only</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Standard Awards (+5 FP)</span>
+            <div
+              style="
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                background: #eff6ff;
+                color: #1d4ed8;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              <svg
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-val-row">
+            <span class="kpi-val">{{ text('f18') }}</span>
+            <span class="kpi-badge" style="background: #dbeafe; color: #1e40af">{{
+              text('f19')
+            }}</span>
+          </div>
+          <span class="kpi-subtext">First approved upload per user per attraction</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">First Explorer Awards (+10 FP)</span>
+            <div
+              style="
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                background: #fefce8;
+                color: #ca8a04;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              <svg
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <polygon
+                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                ></polygon>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-val-row">
+            <span class="kpi-val">{{ text('f22') }}</span>
+            <span class="kpi-badge" style="background: #fef9c3; color: #854d0e">{{
+              text('f23')
+            }}</span>
+          </div>
+          <span class="kpi-subtext">Earliest eligible submission priority</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Pending POI Review Queue</span>
+            <div
+              style="
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                background: #fef2f2;
+                color: #dc2626;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              <svg
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-val-row">
+            <span class="kpi-val">{{ text('f25') }}</span>
+            <span class="kpi-badge" style="background: #fee2e2; color: #991b1b"
+              >0 FP until AD10 pass</span
+            >
+          </div>
+          <span class="kpi-subtext">Unapproved uploads grant zero Flight Points</span>
+        </div>
+      </div>
+      <div class="logic-panel">
+        <div class="logic-item-list">
+          <div class="logic-box">
+            <div class="logic-pts">+5 FP</div>
+            <div class="logic-cond">
+              <strong>Standard User/Place Award</strong> <br />
+              Exactly one fresh in-app camera photo. No gallery substitute. Within 100m, GPS
+              accuracy at most 30m, capture session within two minutes.
+            </div>
+          </div>
+          <div class="logic-box">
+            <div class="logic-pts">+10 FP</div>
+            <div class="logic-cond">
+              <strong>First Explorer Bonus</strong> <br />
+              Earliest eligible submission ultimately approved for a previously unmarked attraction.
+            </div>
+          </div>
+          <div class="logic-box" style="background: #f0fdfa; border-color: #99f6e4">
+            <div class="logic-pts" style="color: #0f766e">15 FP Total</div>
+            <div class="logic-cond">
+              <strong>Combined Maximum</strong> <br />
+              Both eligible conditions: +15 total. Pending, rejected and repeated submissions: zero
+              additional points.
+            </div>
+          </div>
+        </div>
+        <div
+          style="
+            font-size: 11px;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            line-height: 1.4;
+          "
+        >
+          <strong>Backend authority required:</strong> First Explorer follows the earliest eligible
+          submission ultimately approved. <code></code> Admin approval precedes public display and
+          eligible rewards. Client telemetry cannot guarantee prevention of GPS spoofing.
+        </div>
+      </div>
+      <div class="table-panel">
+        <div class="filter-toolbar">
+          <div class="filter-group-left">
+            <input
+              type="text"
+              class="filter-select"
+              style="width: 220px"
+              aria-label="Search record ID"
+              placeholder="Search record ID"
+              [value]="query()"
+              (input)="setQuery($any($event.target).value)"
+            />
+            <select class="filter-select" aria-label="All Award Types" disabled>
+              <option>Unavailable — resource scope required</option>
+            </select>
+            <select class="filter-select" aria-label="Ledger Status: All" disabled>
+              <option>Unavailable — resource scope required</option>
+            </select>
+          </div>
+          <div style="font-size: 11.5px; font-weight: 700; color: #64748b">
+            Displaying authorized records
+            <strong>{{ filteredRows().length }} supplied</strong> Flight Points records
+          </div>
+        </div>
+        <table
+          aria-label="Flight Points Ledger & Map Reward Governance records"
+          class="custom-table"
+        >
+          <thead>
+            <tr>
+              <th>Ledger Ref &amp; Submission</th>
+              <th>Related Attraction &amp; POI ID</th>
+              <th>Scoped Hobbies Persona</th>
+              <th>Submission Priority &amp; Eligibility</th>
+              <th>Flight Points Granted</th>
+              <th>Ledger Commit Status</th>
+              <th style="text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.id) {
+              @switch (row.variant) {
+                @case (0) {
+                  <tr>
+                    <td>
+                      <strong style="color: #0f172a">{{ text('f44', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f45', row) }}</div>
+                    </td>
+                    <td>
+                      <strong>{{ text('f46', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">
+                        {{ text('f47', row) }} <code>{{ text('f48', row) }}</code>
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="table-action-btn"
+                        type="button"
+                        (click)="openReview(&#x27;Inspect Award&#x27;, row.id)"
+                      >
+                        Inspect Award
+                      </button>
+                      <button
+                        class="table-action-btn"
+                        style="background: #01999a; color: #ffffff; border: none; margin-left: 4px"
+                        type="button"
+                        (click)="openReview('Review reversal', row.id)"
+                      >
+                        Review reversal
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (1) {
+                  <tr>
+                    <td>
+                      <strong style="color: #0f172a">{{ text('f49', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f50', row) }}</div>
+                    </td>
+                    <td>
+                      <strong>{{ text('f51', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">
+                        {{ text('f52', row) }} <code>{{ text('f53', row) }}</code>
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="table-action-btn"
+                        type="button"
+                        (click)="openReview(&#x27;Inspect Award&#x27;, row.id)"
+                      >
+                        Inspect Award
+                      </button>
+                      <button
+                        class="table-action-btn"
+                        style="background: #01999a; color: #ffffff; border: none; margin-left: 4px"
+                        type="button"
+                        (click)="openReview('Review reversal', row.id)"
+                      >
+                        Review reversal
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (2) {
+                  <tr>
+                    <td>
+                      <strong style="color: #0f172a">{{ text('f54', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f55', row) }}</div>
+                    </td>
+                    <td>
+                      <strong>{{ text('f56', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">
+                        {{ text('f57', row) }} <code>{{ text('f58', row) }}</code>
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="table-action-btn"
+                        type="button"
+                        (click)="openReview(&#x27;Inspect Award&#x27;, row.id)"
+                      >
+                        Inspect Award
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (3) {
+                  <tr>
+                    <td>
+                      <strong style="color: #0f172a">{{ text('f59', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f60', row) }}</div>
+                    </td>
+                    <td>
+                      <strong>{{ text('f61', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">
+                        {{ text('f62', row) }} <code>{{ text('f63', row) }}</code>
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="table-action-btn"
+                        type="button"
+                        (click)="openReview(&#x27;Inspect Award&#x27;, row.id)"
+                      >
+                        Inspect Award
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @case (4) {
+                  <tr>
+                    <td>
+                      <strong style="color: #0f172a">{{ text('f64', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">{{ text('f65', row) }}</div>
+                    </td>
+                    <td>
+                      <strong>{{ text('f66', row) }}</strong>
+                      <div style="font-size: 11px; color: #64748b">
+                        {{ text('f67', row) }} <code>{{ text('f68', row) }}</code>
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        class="restricted-finance"
+                        aria-label="Financial resource information unavailable"
+                      >
+                        Unavailable
+                      </div>
+                    </td>
+                    <td style="text-align: right">
+                      <button
+                        class="table-action-btn"
+                        type="button"
+                        (click)="openReview(&#x27;Inspect Award&#x27;, row.id)"
+                      >
+                        Inspect Award
+                      </button>
+                      <button
+                        class="table-action-btn"
+                        style="background: #01999a; color: #ffffff; border: none; margin-left: 4px"
+                        type="button"
+                        (click)="openReview('Review reversal', row.id)"
+                      >
+                        Review reversal
+                      </button>
+                    </td>
+                  </tr>
+                }
+              }
+            }
+            @if (filteredRows().length === 0) {
+              <tr>
+                <td colspan="12">
+                  <app-empty-state
+                    heading="No matching records"
+                    description="Adjust the search or filters."
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <h1>Flight Points Ledger &amp; Map Reward Governance</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No financial or reward action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p>Review context: {{ reviewResource() || resourceId() || 'No resource selected' }}</p>
+    <p>
+      Independent finance or reward authority and exact resource authorization are unavailable. No
+      balance, entitlement, refund or reward has changed.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Amount and currency</dt>
+        <dd>Unavailable</dd>
+      </div>
+      <div>
+        <dt>Account and resource authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Audit and reversal reference</dt>
+        <dd>Unavailable</dd>
+      </div>
+    </dl>
+    <label
+      >Review justification<textarea
+        disabled
+        aria-label="Review justification unavailable"
+      ></textarea>
+    </label>
+    <p>
+      No settlement, refund, gift, transfer, XP award or Flight Point adjustment has been performed.
+    </p>
+    <button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>

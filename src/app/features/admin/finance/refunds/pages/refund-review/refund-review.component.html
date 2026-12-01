@@ -1,0 +1,577 @@
+<app-admin-shell activeNavigation="finance"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad29">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-wrap">
+            <span>Home</span> <span>&gt;</span> <span>Payments &amp; Wallet</span> <span>&gt;</span>
+            <span style="color: #0f172a; font-weight: 600">Refund Management</span>
+          </div>
+          <h1 class="page-title">Refund &amp; Dispute Management</h1>
+        </div>
+        <div class="header-actions">
+          <button
+            class="btn-secondary"
+            type="button"
+            (click)="openReview(&#x27;Inspect Selected Request&#x27;)"
+          >
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Inspect Selected Request</span>
+          </button>
+          <button class="btn-primary-action" type="button" disabled>
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Review refund decision</span>
+          </button>
+        </div>
+      </div>
+      <div class="gov-notice">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="font-size: 16px">💳</span>
+          <div>
+            <strong>Financial review boundary:</strong> Independent finance and exact transaction
+            authorization are required. Review or approval does not prove settlement. Refund
+            amounts, partial eligibility, provider workflows and reversals remain unavailable.
+            Coins, XP and Flight Points are separate.
+          </div>
+        </div>
+        <span
+          style="
+            font-size: 11.5px;
+            font-weight: 700;
+            background: #ffffff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #fcd34d;
+          "
+          >Finance authority unavailable</span
+        >
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Total Refund Requests</span>
+            <span style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px"
+              >Review metrics unavailable</span
+            >
+          </div>
+          <div class="metric-val">
+            <span>{{ text('f13') }}</span> <span class="metric-trend">{{ text('f14') }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">Authorized refund requests only</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Pending Review</span>
+            <span
+              style="
+                font-size: 11px;
+                background: #fffbeb;
+                color: #b45309;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >Authority required</span
+            >
+          </div>
+          <div class="metric-val">
+            <span style="color: #d97706">{{ text('f18') }}</span>
+            <span style="font-size: 11.5px; font-weight: 700; color: #d97706">{{
+              text('f19')
+            }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">Awaiting verified finance workflow</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Approved Refunds</span>
+            <span
+              style="
+                font-size: 11px;
+                background: #ecfdf5;
+                color: #059669;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >{{ text('f22') }}</span
+            >
+          </div>
+          <div class="metric-val">
+            <span style="color: #059669">{{ text('f23') }}</span>
+            <span class="metric-trend">{{ text('f24') }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">{{ text('f25') }}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span>Rejected Disputes</span>
+            <span
+              style="
+                font-size: 11px;
+                background: #fef2f2;
+                color: #dc2626;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >{{ text('f27') }}</span
+            >
+          </div>
+          <div class="metric-val">
+            <span style="color: #dc2626">{{ text('f28') }}</span>
+            <span style="font-size: 11.5px; font-weight: 700; color: #dc2626">{{
+              text('f29')
+            }}</span>
+          </div>
+          <div style="font-size: 11.5px; color: #64748b">Verified resource access required</div>
+        </div>
+      </div>
+      <div class="workspace-grid">
+        <div class="table-panel">
+          <div class="filter-toolbar">
+            <div class="filter-group-left">
+              <input
+                type="text"
+                class="filter-select"
+                style="width: 190px"
+                aria-label="Search record ID"
+                placeholder="Search record ID"
+                [value]="query()"
+                (input)="setQuery($any($event.target).value)"
+              />
+              <select class="filter-select" aria-label="All Refund Types" disabled>
+                <option>Unavailable — resource scope required</option>
+              </select>
+              <select class="filter-select" aria-label="All Statuses" disabled>
+                <option>Unavailable — resource scope required</option>
+              </select>
+            </div>
+            <span style="font-size: 11.5px; color: #64748b">Showing authorized records</span>
+          </div>
+          <table aria-label="Refund & Dispute Management records" class="custom-table">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Customer / Persona</th>
+                <th>Purchased Item</th>
+                <th>Amount</th>
+                <th>Reason Claimed</th>
+                <th>Date &amp; Time</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleRows(); track row.id) {
+                @switch (row.variant) {
+                  @case (0) {
+                    <tr class="selected">
+                      <td>
+                        <strong>{{ text('f32', row) }}</strong>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>{{ text('f33', row) }}</td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (1) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f34', row) }}</strong>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>{{ text('f35', row) }}</td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (2) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f36', row) }}</strong>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>{{ text('f37', row) }}</td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (3) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f38', row) }}</strong>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>{{ text('f39', row) }}</td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (4) {
+                    <tr>
+                      <td>
+                        <strong>{{ text('f40', row) }}</strong>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>{{ text('f41', row) }}</td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect&#x27;, row.id)"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+              @if (filteredRows().length === 0) {
+                <tr>
+                  <td colspan="12">
+                    <app-empty-state
+                      heading="No matching records"
+                      description="Adjust the search or filters."
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <section class="adjudication-panel">
+          <h2>Refund review</h2>
+          <p>Independent finance and exact transaction authorization are unavailable.</p>
+          <dl class="review-summary">
+            <div>
+              <dt>Transaction identity</dt>
+              <dd>Unavailable</dd>
+            </div>
+            <div>
+              <dt>Amount and currency</dt>
+              <dd>Unavailable</dd>
+            </div>
+            <div>
+              <dt>Eligibility and reversal status</dt>
+              <dd>Unavailable</dd>
+            </div>
+          </dl>
+          <label
+            >Review findings<textarea
+              class="form-textarea"
+              disabled
+              aria-label="Refund review findings unavailable"
+            ></textarea>
+          </label>
+          <p>No financial settlement has been performed.</p>
+          <button
+            type="button"
+            class="btn-primary-action"
+            (click)="openReview('Review refund decision')"
+          >
+            Review refund decision</button
+          ><button type="button" disabled>Partial refund unavailable</button
+          ><button
+            type="button"
+            class="btn-outline"
+            (click)="openReview('Review refund rejection')"
+          >
+            Review rejection
+          </button>
+        </section>
+      </div>
+    </section>
+  } @else {
+    <h1>Refund &amp; Dispute Management</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No financial or reward action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p>Review context: {{ reviewResource() || resourceId() || 'No resource selected' }}</p>
+    <p>
+      Independent finance or reward authority and exact resource authorization are unavailable. No
+      balance, entitlement, refund or reward has changed.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Amount and currency</dt>
+        <dd>Unavailable</dd>
+      </div>
+      <div>
+        <dt>Account and resource authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Audit and reversal reference</dt>
+        <dd>Unavailable</dd>
+      </div>
+    </dl>
+    <label
+      >Review justification<textarea
+        disabled
+        aria-label="Review justification unavailable"
+      ></textarea>
+    </label>
+    <p>
+      No settlement, refund, gift, transfer, XP award or Flight Point adjustment has been performed.
+    </p>
+    <button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>

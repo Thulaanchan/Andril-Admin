@@ -1,0 +1,625 @@
+<app-admin-shell activeNavigation="xp"
+  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+    {{ stateMessage() }}
+  </div>
+  @if (view().status === 'ready' && resourceMatches()) {
+    <section class="h-screen screen-ad19">
+      <div class="page-header-row">
+        <div>
+          <div class="breadcrumb-nav">
+            <button type="button" disabled>Admin</button> <span>/</span>
+            <span>Gamification &amp; Rewards</span> <span>/</span> <span>XP &amp; Level Rules</span>
+          </div>
+          <div class="page-title">
+            <h1 class="page-heading">XP &amp; Level Reward Rules Governance</h1>
+            <span class="status-badge-part"
+              ><svg
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              3 Distinct Module Ledgers • Zero Cross-Module Mixing</span
+            >
+          </div>
+        </div>
+        <div class="header-actions">
+          <button
+            class="btn-primary-action"
+            type="button"
+            (click)="openReview(&#x27;Inspect Rule Details →&#x27;)"
+          >
+            <span>Inspect Rule Details</span> <span>→</span>
+          </button>
+        </div>
+      </div>
+      <div class="governance-banner">
+        <div class="gov-left">
+          <span class="gov-tag">Module-Separated XP Principles</span>
+          <span
+            ><strong>Strict Three-Module Separation:</strong> Learning, Hobbies and Social have
+            independent XP and achievement systems. No unified XP balance, coin or Flight Point
+            conversion. Earning conditions, amounts and versioned rules require approval.</span
+          >
+        </div>
+        <div style="font-size: 11px; font-weight: 700; color: #0f766e; white-space: nowrap">
+          Policy configuration unavailable
+        </div>
+      </div>
+      <div class="module-xp-grid">
+        @if (moduleAllowed('learning')) {
+          <div class="module-card card-lrn">
+            <div class="card-top">
+              <div class="card-title" style="color: #1d4ed8">
+                <svg
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                  <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                </svg>
+                <span>Learning XP Governance</span>
+              </div>
+              <span class="badge-version" style="background: #dbeafe; color: #1e40af"
+                >Unconfigured / Pending Approval</span
+              >
+            </div>
+            <div class="card-desc">
+              Replacement Learning earning conditions and XP amounts remain pending. Excluded quiz
+              and mission earning rules are superseded.
+              <strong>No public Learning leaderboard in this batch.</strong>
+            </div>
+            <div class="card-stats">
+              <span style="color: #64748b">XP Value Scale: <strong>Unavailable</strong></span>
+              <span style="color: #1d4ed8; font-weight: 700">Learning scope only</span>
+            </div>
+          </div>
+        }
+        @if (moduleAllowed('hobbies')) {
+          <div class="module-card card-hob">
+            <div class="card-top">
+              <div class="card-title" style="color: #0f766e">
+                <svg
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+                  ></path>
+                  <circle cx="12" cy="13" r="3"></circle>
+                </svg>
+                <span>Hobbies XP Governance</span>
+              </div>
+              <span
+                class="badge-version"
+                style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d"
+                >Unconfigured / Pending Approval</span
+              >
+            </div>
+            <div class="card-desc">
+              Approved earning conditions and numerical XP amounts remain pending. Server-validated
+              eligible actions required.
+              <strong>Completely separate from Map Flight Points</strong> Map rewards are reviewed
+              in AD20.
+            </div>
+            <div class="card-stats">
+              <span style="color: #64748b">XP Value Scale: <strong>Unavailable</strong></span>
+              <span style="color: #0f766e; font-weight: 700">Hobbies scope only</span>
+            </div>
+          </div>
+        }
+        @if (moduleAllowed('social')) {
+          <div
+            class="module-card card-soc"
+            style="border: 1.5px dashed #c4b5fd; background: #faf5ff"
+          >
+            <div class="card-top">
+              <div class="card-title" style="color: #6d28d9">
+                <svg
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+                  ></path>
+                </svg>
+                <span>Social XP Governance</span>
+              </div>
+              <span
+                class="badge-version"
+                style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d"
+                >Unconfigured / Pending Approval</span
+              >
+            </div>
+            <div class="card-desc">
+              No automatic Social XP for likes, matches, message volume, spam, gifts or purchases.
+              <strong>Pending explicit rule approval.</strong>
+            </div>
+            <div class="card-stats">
+              <span style="color: #64748b"
+                >XP Value Scale: <strong style="color: #92400e">Unavailable</strong></span
+              >
+              <span style="color: #6d28d9; font-weight: 700">Rule Specification Required</span>
+            </div>
+          </div>
+        }
+      </div>
+      @if (!policyStatusOnly()) {
+        <section class="unconfigured-panel" role="status">
+          <h2>Module Reward Rules Unconfigured</h2>
+          <p>
+            Awaiting approved versioned earning conditions and amounts. No client-side awards or
+            rule edits.
+          </p>
+        </section>
+      }
+      @if (policyStatusOnly()) {
+        <section class="unconfigured-panel full-policy-status" role="status">
+          <div class="policy-status-icon" aria-hidden="true">!</div>
+          <h2>Module Reward Rules Unconfigured · Awaiting Policy Definition</h2>
+          <p>
+            Exact XP amounts, versioned earning conditions, levels and achievements remain
+            unavailable pending explicit approval.
+          </p>
+          <p>
+            Learning, Hobbies and Social retain independent XP systems. No client-side awards,
+            conversions or public Learning leaderboard.
+          </p>
+          <button type="button" disabled>Rule configuration unavailable</button>
+        </section>
+      } @else {
+        <div class="table-panel">
+          <div class="filter-toolbar">
+            <div class="filter-group-left">
+              <input
+                type="text"
+                class="filter-select"
+                style="width: 200px"
+                aria-label="Search record ID"
+                placeholder="Search record ID"
+                [value]="query()"
+                (input)="setQuery($any($event.target).value)"
+              />
+              <select
+                class="filter-select"
+                aria-label="All Modules (3)"
+                [value]="moduleFilter()"
+                (change)="setModule($any($event.target).value)"
+              >
+                <option value="">All Modules</option>
+                <option value="learning">Learning</option>
+                <option value="hobbies">Hobbies</option>
+                <option value="social">Social</option>
+              </select>
+              <select class="filter-select" aria-label="All Source Categories" disabled>
+                <option>Unavailable — resource scope required</option>
+              </select>
+              <select class="filter-select" aria-label="Reward Status: All" disabled>
+                <option>Unavailable — resource scope required</option>
+              </select>
+            </div>
+            <div style="font-size: 11.5px; font-weight: 700; color: #64748b">
+              Displaying authorized records <strong>{{ filteredRows().length }} supplied</strong> XP
+              Events
+            </div>
+          </div>
+          <table aria-label="XP & Level Reward Rules Governance records" class="custom-table">
+            <thead>
+              <tr>
+                <th>Event ID &amp; Timestamp</th>
+                <th>Target Module</th>
+                <th>Source Trigger &amp; Rule Version</th>
+                <th>XP award</th>
+                <th>Scoped Persona ID</th>
+                <th>Ledger Integrity Status</th>
+                <th style="text-align: right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleRows(); track row.id) {
+                @switch (row.variant) {
+                  @case (0) {
+                    <tr>
+                      <td>
+                        <strong style="color: #0f172a">{{ text('f37', row) }}</strong>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f38', row) }}</div>
+                      </td>
+                      <td>
+                        <span
+                          class="badge-tag"
+                          style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe"
+                          >{{ text('f39', row) }}</span
+                        >
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td style="text-align: right">
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect Event&#x27;, row.id)"
+                        >
+                          Inspect Event
+                        </button>
+                        <button
+                          class="table-action-btn"
+                          style="
+                            background: #01999a;
+                            color: #ffffff;
+                            border: none;
+                            margin-left: 4px;
+                          "
+                          type="button"
+                          (click)="openReview('Review correction', row.id)"
+                        >
+                          Review correction
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (1) {
+                    <tr>
+                      <td>
+                        <strong style="color: #0f172a">{{ text('f40', row) }}</strong>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f41', row) }}</div>
+                      </td>
+                      <td>
+                        <span
+                          class="badge-tag"
+                          style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4"
+                          >{{ text('f42', row) }}</span
+                        >
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td style="text-align: right">
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect Event&#x27;, row.id)"
+                        >
+                          Inspect Event
+                        </button>
+                        <button
+                          class="table-action-btn"
+                          style="
+                            background: #01999a;
+                            color: #ffffff;
+                            border: none;
+                            margin-left: 4px;
+                          "
+                          type="button"
+                          (click)="openReview('Review correction', row.id)"
+                        >
+                          Review correction
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (2) {
+                    <tr>
+                      <td>
+                        <strong style="color: #0f172a">{{ text('f43', row) }}</strong>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f44', row) }}</div>
+                      </td>
+                      <td>
+                        <span
+                          class="badge-tag"
+                          style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe"
+                          >{{ text('f45', row) }}</span
+                        >
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td style="text-align: right">
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect Event&#x27;, row.id)"
+                        >
+                          Inspect Event
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (3) {
+                    <tr>
+                      <td>
+                        <strong style="color: #0f172a">{{ text('f46', row) }}</strong>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f47', row) }}</div>
+                      </td>
+                      <td>
+                        <span
+                          class="badge-tag"
+                          style="background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe"
+                          >{{ text('f48', row) }}</span
+                        >
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td style="text-align: right">
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect Event&#x27;, row.id)"
+                        >
+                          Inspect Event
+                        </button>
+                        <button
+                          class="table-action-btn"
+                          style="
+                            background: #01999a;
+                            color: #ffffff;
+                            border: none;
+                            margin-left: 4px;
+                          "
+                          type="button"
+                          (click)="openReview('Review correction', row.id)"
+                        >
+                          Review correction
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @case (4) {
+                    <tr>
+                      <td>
+                        <strong style="color: #0f172a">{{ text('f49', row) }}</strong>
+                        <div style="font-size: 11px; color: #64748b">{{ text('f50', row) }}</div>
+                      </td>
+                      <td>
+                        <span
+                          class="badge-tag"
+                          style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe"
+                          >{{ text('f51', row) }}</span
+                        >
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          class="restricted-finance"
+                          aria-label="Financial resource information unavailable"
+                        >
+                          Unavailable
+                        </div>
+                      </td>
+                      <td style="text-align: right">
+                        <button
+                          class="table-action-btn"
+                          type="button"
+                          (click)="openReview(&#x27;Inspect Event&#x27;, row.id)"
+                        >
+                          Inspect Event
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+              @if (filteredRows().length === 0) {
+                <tr>
+                  <td colspan="12">
+                    <app-empty-state
+                      heading="No matching records"
+                      description="Adjust the search or filters."
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  } @else {
+    <h1>XP &amp; Level Reward Rules Governance</h1>
+    @if (view().status === 'loading') {
+      <app-loading-skeleton height="140px" />
+    } @else {
+      <app-empty-state
+        [heading]="stateMessage()"
+        description="No financial or reward action has been performed."
+      />
+    }
+  }
+  <app-modal
+    [layout]="reviewLayout()"
+    [open]="reviewOpen()"
+    [heading]="reviewHeading()"
+    (closed)="reviewOpen.set(false)"
+    ><p>Review context: {{ reviewResource() || resourceId() || 'No resource selected' }}</p>
+    <p>
+      Independent finance or reward authority and exact resource authorization are unavailable. No
+      balance, entitlement, refund or reward has changed.
+    </p>
+    <dl class="review-summary">
+      <div>
+        <dt>Amount and currency</dt>
+        <dd>Unavailable</dd>
+      </div>
+      <div>
+        <dt>Account and resource authority</dt>
+        <dd>Unavailable independently</dd>
+      </div>
+      <div>
+        <dt>Audit and reversal reference</dt>
+        <dd>Unavailable</dd>
+      </div>
+    </dl>
+    <label
+      >Review justification<textarea
+        disabled
+        aria-label="Review justification unavailable"
+      ></textarea>
+    </label>
+    <p>
+      No settlement, refund, gift, transfer, XP award or Flight Point adjustment has been performed.
+    </p>
+    <button type="button" disabled>Confirm unavailable</button></app-modal
+  ></app-admin-shell
+>

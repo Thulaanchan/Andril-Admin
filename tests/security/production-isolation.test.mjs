@@ -131,3 +131,16 @@ test('rejects AI/communication fixtures and distinctive restricted evidence mark
       0,
     );
 });
+
+test('rejects finance and reward fixtures and private financial markers', () => {
+  for (const marker of [
+    'ISOLATED_FINANCE_REWARDS_PRESENTATION_ONLY',
+    'J-FIX-PRIVATE-PAYMENT',
+    'TEST-FIN-AD18-001',
+  ])
+    assert.notEqual(
+      check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
+        .status,
+      0,
+    );
+});
