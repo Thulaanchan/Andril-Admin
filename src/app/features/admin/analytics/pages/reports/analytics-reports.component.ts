@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
 import { ReviewView } from '../../../../../shared/components/review-presentation/review-view';
 import { projectReview } from '../../services/analytics-review-policy';
@@ -6,7 +7,7 @@ import { projectReview } from '../../services/analytics-review-policy';
 @Component({
   selector: 'app-analytics-reports',
   standalone: true,
-  imports: [AdminShellComponent],
+  imports: [AdminShellComponent, RouterLink],
   templateUrl: './analytics-reports.component.html',
   styleUrl: './analytics-reports.component.scss',
 })

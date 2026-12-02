@@ -211,3 +211,12 @@ test('rejects the R2-B restricted presentation canary in the production bundle',
     0,
   );
 });
+
+test('rejects R2-C restricted activity evidence in the production bundle', () => {
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), 'R2C-TEST-PRIVATE-EVIDENCE'),
+    ).status,
+    0,
+  );
+});

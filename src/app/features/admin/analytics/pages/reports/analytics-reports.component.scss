@@ -11,3 +11,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.analytics-review-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 16px 0;
+  a {
+    color: #075e63;
+    font-weight: 650;
+  }
+}

@@ -1,7 +1,19 @@
 export interface ReviewPanel {
   readonly title: string;
   readonly columns?: readonly string[];
-  readonly kind?: 'chart' | 'device' | 'diff' | 'fields' | 'steps';
+  readonly kind?:
+    | 'chart'
+    | 'device'
+    | 'diff'
+    | 'fields'
+    | 'steps'
+    | 'distribution'
+    | 'composition'
+    | 'trend'
+    | 'funnel'
+    | 'timeline'
+    | 'cohort'
+    | 'control';
   readonly labels?: readonly string[];
   readonly wide?: boolean;
   readonly span?: number;

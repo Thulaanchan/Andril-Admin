@@ -1,0 +1,72 @@
+import { CanonicalReview } from '../../../../../shared/components/canonical-review/canonical-review.model';
+
+export const activityEscalation: CanonicalReview = {
+  id: 'AD68',
+  title: 'Administrative Action Escalation & Incident Resolution',
+  navigation: 'audit',
+  section: 'Security & Audit',
+  policyNote: 'AI signals are advisory. Major sanctions require authorized human review.',
+  panels: [
+    {
+      title: 'Case Overview',
+      kind: 'fields',
+      labels: ['Case reference', 'Escalation reason', 'Module scope', 'Investigation status'],
+      span: 7,
+      minHeight: 205,
+    },
+    {
+      title: 'Resolution & Sanction Configuration',
+      kind: 'control',
+      labels: ['Review assignment', 'Resolution decision', 'Sanction duration', 'Resolution notes'],
+      span: 5,
+      rowSpan: 3,
+      minHeight: 205,
+    },
+    {
+      title: 'Evidence & Prior Sanction History',
+      kind: 'fields',
+      labels: ['Evidence availability', 'Prior review history', 'Scope authorization'],
+      span: 7,
+      minHeight: 205,
+    },
+    {
+      title: 'Investigation & Escalation Timeline',
+      kind: 'timeline',
+      labels: ['Investigation opened', 'Escalation reviewed', 'Resolution status'],
+      span: 7,
+      minHeight: 330,
+    },
+    {
+      title: 'Compliance & Audit Requirements',
+      kind: 'fields',
+      labels: ['Verified human reviewer', 'Resource authority', 'Audit requirements'],
+      span: 12,
+      minHeight: 205,
+    },
+  ],
+  overlays: [
+    {
+      source: 'AD68_Case_EvidenceDrawer',
+      trigger: 'Inspect submitted evidence',
+      title: 'Case Evidence',
+      layout: 'drawer',
+      width: 560,
+      presentation: 'diagnostic',
+      detailTitle: 'Case Evidence',
+      labels: ['Evidence scope', 'Consent and authority', 'Prior review context'],
+      note: 'Raw communications and identifying evidence are restricted.',
+    },
+    {
+      source: 'AD68_Resolution_ConfirmModal',
+      trigger: 'Review a final resolution',
+      title: 'Confirm Resolution',
+      layout: 'dialog',
+      width: 620,
+      presentation: 'policy',
+      detailTitle: 'Confirm Resolution',
+      labels: ['Resolution decision', 'Reviewer authority', 'Audit record'],
+      note: 'Major sanctions require an authorized human decision and a verified case contract.',
+      action: 'Confirm resolution',
+    },
+  ],
+};

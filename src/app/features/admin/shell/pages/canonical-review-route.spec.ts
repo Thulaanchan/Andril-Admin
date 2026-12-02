@@ -7,7 +7,10 @@ import { CanonicalReviewComponent } from '../../../../shared/components/canonica
 import { CanonicalReview } from '../../../../shared/components/canonical-review/canonical-review.model';
 import { reviewResourceId, reviewSegmentTab } from './canonical-review-route.component';
 
-const presentations = routes.flatMap((route) => {
+const r2bRoutes = routes.filter(
+  (entry) => entry.data?.['review'] && !/^AD6[2-8]$/.test(entry.data['review'].id),
+);
+const presentations = r2bRoutes.flatMap((route) => {
   const review = route.data?.['review'] as CanonicalReview | undefined;
   const tabs = route.data?.['segmentTabs'] as Record<string, CanonicalReview> | undefined;
   return review ? [review, ...Object.values(tabs ?? {})] : [];
@@ -110,7 +113,7 @@ it('resolves the retained segment tabs within their resource route', async () =>
 }, 15000);
 
 it('registers exactly the 18 R2-B routes and excludes merged IDs', () => {
-  const batch = routes.filter((entry) => entry.data?.['review']);
+  const batch = r2bRoutes;
   expect(batch).toHaveLength(18);
   expect(presentations).toHaveLength(20);
   expect(new Set(presentations.map((entry) => entry.id)).size).toBe(20);

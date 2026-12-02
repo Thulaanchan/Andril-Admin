@@ -126,6 +126,82 @@
                   </tbody>
                 </table>
               </div>
+            } @else if (panel.kind === 'composition' || panel.kind === 'distribution') {
+              <div
+                class="analytics-distribution"
+                [class.composition]="panel.kind === 'composition'"
+              >
+                <dl class="distribution-tracks" aria-label="Module distribution">
+                  @for (label of panel.labels ?? []; track label) {
+                    <div>
+                      <dt>{{ label }}</dt>
+                      <dd>Unavailable</dd>
+                    </div>
+                  }
+                </dl>
+                @if (panel.kind === 'composition') {
+                  <figure
+                    class="analytics-plot distribution"
+                    aria-label="Composition by user level"
+                  >
+                    <div class="plot-grid"><span>Unavailable</span></div>
+                    <figcaption>User level</figcaption>
+                  </figure>
+                }
+              </div>
+            } @else if (panel.kind === 'trend') {
+              <figure class="analytics-plot">
+                <div class="plot-grid"><span>Unavailable</span></div>
+                <figcaption>
+                  @for (label of panel.labels ?? []; track label) {
+                    <span>{{ label }}</span>
+                  }
+                </figcaption>
+              </figure>
+            } @else if (panel.kind === 'funnel' || panel.kind === 'timeline') {
+              <ol class="analytics-stages" [class.timeline]="panel.kind === 'timeline'">
+                @for (label of panel.labels ?? []; track label) {
+                  <li>
+                    <strong>{{ label }}</strong
+                    ><span>Unavailable</span>
+                  </li>
+                }
+              </ol>
+            } @else if (panel.kind === 'cohort') {
+              <div class="table-scroll">
+                <table class="cohort-matrix" [attr.aria-label]="panel.title">
+                  <thead>
+                    <tr>
+                      <th scope="col">Cohort</th>
+                      <th scope="col">Cohort size</th>
+                      @for (interval of panel.labels ?? []; track interval) {
+                        <th scope="col">{{ interval }}</th>
+                      }
+                      <th scope="col">Maturity status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Unavailable</th>
+                      <td>Unavailable</td>
+                      @for (interval of panel.labels ?? []; track interval) {
+                        <td><span class="cohort-cell">Unavailable</span></td>
+                      }
+                      <td>Unavailable</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            } @else if (panel.kind === 'control') {
+              <fieldset disabled class="review-controls">
+                <legend>Authorized human review</legend>
+                @for (label of panel.labels ?? []; track label) {
+                  <label>{{ label }} <input value="Unavailable" /></label>
+                }
+                <button type="button" class="review-button" disabled (click)="rejectAction()">
+                  Submit resolution
+                </button>
+              </fieldset>
             } @else if (panel.kind === 'chart') {
               <div class="chart" role="img" [attr.aria-label]="panel.title + ': data unavailable'">
                 <span>Unavailable</span>

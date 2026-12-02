@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, it, expect } from 'vitest';
 import { AnalyticsReportsComponent } from './analytics-reports.component';
 import { AD24_PRIVATE_VIEW } from '../../../../../../../tests/fixtures/notifications-analytics-support.fixture';
 
 describe('AD24 analytics review presentation', () => {
   function setup(view: any = { status: 'unavailable' }) {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(AnalyticsReportsComponent);
     fixture.componentRef.setInput('view', view);
     fixture.detectChanges();
