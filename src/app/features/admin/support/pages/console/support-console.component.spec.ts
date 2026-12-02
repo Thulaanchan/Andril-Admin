@@ -67,7 +67,7 @@ describe('AD40, AD42 and AD43 support page identity and privacy', () => {
     }
   });
 
-  it.each(pages)('$id links only to the four fail-closed security reviews', (page) => {
+  it.each(pages)('$id retains the guarded admin destinations', (page) => {
     const fixture = TestBed.createComponent(page.type);
     fixture.detectChanges();
     expect(
@@ -75,6 +75,6 @@ describe('AD40, AD42 and AD43 support page identity and privacy', () => {
         (item: HTMLButtonElement) => item.disabled,
       ),
     ).toBe(true);
-    expect(fixture.nativeElement.querySelectorAll('a.nav-item[href]')).toHaveLength(4);
+    expect(fixture.nativeElement.querySelectorAll('a.nav-item[href]')).toHaveLength(9);
   });
 });

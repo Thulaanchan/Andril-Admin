@@ -109,12 +109,24 @@ describe('Admin review authority and request lifecycle', () => {
     await boundary.load({ screen: 'AD05' });
     expect(boundary.state()).toEqual({ status: 'error' });
   });
-  it.each(['AD23', 'AD24', 'AD25', 'AD26', 'AD27', 'AD28', 'AD40', 'AD42', 'AD43'])(
-    'keeps %s default-deny until an exact verified requirement is registered',
-    async (screen) => {
-      await boundary.load({ screen });
-      expect(provider.load).not.toHaveBeenCalled();
-      expect(boundary.state()).toEqual({ status: 'denied' });
-    },
-  );
+  it.each([
+    'AD23',
+    'AD24',
+    'AD25',
+    'AD26',
+    'AD27',
+    'AD28',
+    'AD34',
+    'AD35',
+    'AD36',
+    'AD37',
+    'AD39',
+    'AD40',
+    'AD42',
+    'AD43',
+  ])('keeps %s default-deny until an exact verified requirement is registered', async (screen) => {
+    await boundary.load({ screen });
+    expect(provider.load).not.toHaveBeenCalled();
+    expect(boundary.state()).toEqual({ status: 'denied' });
+  });
 });

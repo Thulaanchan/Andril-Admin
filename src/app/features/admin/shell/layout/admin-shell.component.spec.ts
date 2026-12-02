@@ -19,9 +19,9 @@ describe('Canonical shell presentation', () => {
     expect(f.nativeElement.querySelector('header')).toBeTruthy();
     expect(f.nativeElement.querySelector('aside')).toBeTruthy();
   });
-  it('links the four verified read-only destinations and keeps unsupported navigation disabled', () => {
+  it('links the verified read-only destinations and keeps unsupported navigation disabled', () => {
     const f = setup();
-    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(18);
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(23);
     expect(
       [...f.nativeElement.querySelectorAll('button.nav-item')].every((n: any) => n.disabled),
     ).toBe(true);
@@ -30,9 +30,14 @@ describe('Canonical shell presentation', () => {
         n.getAttribute('href'),
       ),
     ).toEqual([
+      '/security/threat-monitoring',
+      '/security/incidents',
       '/security/audit-logs',
       '/settings/roles-permissions',
       '/settings/system',
+      '/admin/system/health-monitoring',
+      '/settings/backups',
+      '/settings/integrations',
       '/security/profile',
     ]);
     expect(f.nativeElement.querySelector('[aria-current=page]')).toBeTruthy();
@@ -44,8 +49,8 @@ describe('Canonical shell presentation', () => {
       ADMIN_NAVIGATION.map((item) => ({ ...item, visible: item.id !== 'users' })),
     );
     f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(17);
-    expect(f.nativeElement.querySelectorAll('a.nav-item[href]')).toHaveLength(4);
+    expect(f.nativeElement.querySelectorAll('.nav-item')).toHaveLength(22);
+    expect(f.nativeElement.querySelectorAll('a.nav-item[href]')).toHaveLength(9);
     expect(
       [...f.nativeElement.querySelectorAll('.nav-item')].some((n: any) =>
         n.textContent.includes('Users'),

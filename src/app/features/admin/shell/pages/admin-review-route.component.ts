@@ -45,6 +45,12 @@ import { UserFeedbackComponent } from '../../support/pages/feedback/user-feedbac
 import { RolesComponent } from '../../access-control/pages/roles/roles.component';
 import { projectRolesReview } from '../../access-control/services/roles-review-policy';
 import { SystemHealthComponent } from '../../monitoring/pages/system-health/system-health.component';
+import { HealthMonitoringComponent } from '../../monitoring/pages/health-monitoring/health-monitoring.component';
+import { BackupRecoveryComponent } from '../../monitoring/pages/backup-recovery/backup-recovery.component';
+import { IntegrationManagementComponent } from '../../monitoring/pages/integration-management/integration-management.component';
+import { ThreatMonitoringComponent } from '../../security/pages/threat-monitoring/threat-monitoring.component';
+import { IncidentInvestigationComponent } from '../../security/pages/incident-investigation/incident-investigation.component';
+import { projectSecurityObservabilityReview } from '../../security/services/security-observability-review-policy';
 import { projectSettingsReview } from '../../monitoring/services/settings-review-policy';
 import { AuditLogListComponent } from '../../audit-logs/pages/audit-log-list/audit-log-list.component';
 import { projectAuditReview } from '../../audit-logs/services/audit-review-policy';
@@ -78,13 +84,18 @@ import { projectProfileReview } from '../../security/services/profile-review-pol
                         ? projectCommunication
                         : screen === 'AD25'
                           ? projectRolesReview
-                          : screen === 'AD26'
+                          : screen === 'AD26' ||
+                              screen === 'AD34' ||
+                              screen === 'AD35' ||
+                              screen === 'AD39'
                             ? projectSettingsReview
-                            : screen === 'AD27'
-                              ? projectAuditReview
-                              : screen === 'AD28'
-                                ? projectProfileReview
-                                : minimizeReview;
+                            : screen === 'AD36' || screen === 'AD37'
+                              ? projectSecurityObservabilityReview
+                              : screen === 'AD27'
+                                ? projectAuditReview
+                                : screen === 'AD28'
+                                  ? projectProfileReview
+                                  : minimizeReview;
       },
     },
   ],
@@ -128,6 +139,11 @@ export class AdminReviewRouteComponent {
       AD26: SystemHealthComponent,
       AD27: AuditLogListComponent,
       AD28: AdminProfileComponent,
+      AD34: HealthMonitoringComponent,
+      AD35: BackupRecoveryComponent,
+      AD36: ThreatMonitoringComponent,
+      AD37: IncidentInvestigationComponent,
+      AD39: IntegrationManagementComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
   constructor() {

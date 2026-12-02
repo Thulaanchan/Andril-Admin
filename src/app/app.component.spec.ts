@@ -21,6 +21,12 @@ describe('Fail-closed authentication foundation', () => {
     '/settings/system',
     '/security/audit-logs',
     '/security/profile',
+    '/admin/system/health-monitoring',
+    '/settings/backups',
+    '/security/threat-monitoring',
+    '/security/incidents',
+    '/security/incidents/INC-2026-0017',
+    '/settings/integrations',
     '/unknown',
   ]) {
     it(`keeps ${url} non-operational without authentication`, async () => {

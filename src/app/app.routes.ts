@@ -78,6 +78,67 @@ export const routes: Routes = [
         (m) => m.AdminReviewRouteComponent,
       ),
   },
+  // M6-FE-003L-R2-A observability screens. AdminReviewBoundary remains default-deny.
+  {
+    path: 'admin/system/health-monitoring',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD34' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'System Health & Infrastructure Monitoring | Andril Admin',
+  },
+  {
+    path: 'settings/backups',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD35' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Backup & Recovery | Andril Admin',
+  },
+  {
+    path: 'security/threat-monitoring',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD36' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Security & Threat Monitoring | Andril Admin',
+  },
+  {
+    path: 'security/incidents',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD37' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Security Incident Investigation | Andril Admin',
+  },
+  {
+    path: 'security/incidents/:id',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD37' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Security Incident Investigation | Andril Admin',
+  },
+  {
+    path: 'settings/integrations',
+    canActivate: [authenticatedGuard],
+    data: { screen: 'AD39' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Integration & API Management | Andril Admin',
+  },
   // M6-FE-003H routes
   {
     path: 'groups/classrooms',

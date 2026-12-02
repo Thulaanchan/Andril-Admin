@@ -1,0 +1,130 @@
+<app-admin-shell [activeNavigation]="config().activeNavigation">
+  <section class="review-screen operational-screen" [attr.data-screen]="config().screenId">
+    <div class="page-header-row">
+      <div class="heading-copy">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          @for (crumb of config().breadcrumbs; track $index) {
+            @if (!$first) {
+              <span aria-hidden="true">›</span>
+            }
+            <span>{{ crumb }}</span>
+          }
+        </nav>
+        <div class="page-title">
+          <h1>{{ config().title }}</h1>
+          <span class="screen-badge">{{ config().screenId }} · Canonical</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="button-secondary"
+          (click)="openDetails()"
+          aria-haspopup="dialog"
+        >
+          {{ config().detailActionLabel }}
+        </button>
+      </div>
+    </div>
+
+    <div class="governance-banner" role="note">
+      <span
+        ><strong>Read-only review:</strong> no approved operational data source or action authority
+        is registered for this screen.</span
+      >
+      <span class="status-pill">Values unavailable</span>
+    </div>
+
+    <app-operational-review-state id="review-status" [view]="view()" />
+
+    <div
+      class="kpi-grid"
+      [style.--metric-count]="config().metrics.length"
+      [attr.aria-label]="config().screenId + ' summary'"
+    >
+      @for (metric of config().metrics; track metric) {
+        <article class="kpi-card">
+          <span class="kpi-label">{{ metric }}</span>
+          <span class="kpi-value">Unavailable</span>
+          <span class="kpi-note">No value inferred</span>
+        </article>
+      }
+    </div>
+
+    <section class="operational-grid" [attr.aria-label]="config().screenId + ' review panels'">
+      @for (panel of config().panels; track panel.title) {
+        <article class="panel-card operational-panel" [attr.data-span]="panel.span ?? 'normal'">
+          <div class="panel-heading">
+            <div>
+              <h2>{{ panel.title }}</h2>
+              <p class="muted">{{ panel.description }}</p>
+            </div>
+            <span class="status-pill">Unavailable</span>
+          </div>
+          @if (panel.columns?.length) {
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    @for (column of panel.columns; track column) {
+                      <th scope="col">{{ column }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="unavailable-row">
+                    <td [attr.colspan]="panel.columns?.length">
+                      No verified records are available.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="panel-placeholder">
+              <span class="placeholder-glyph" aria-hidden="true"></span>
+              <strong>Unavailable</strong>
+              <span>No approved source is connected.</span>
+            </div>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="action-boundary panel-card" aria-labelledby="action-boundary-title">
+      <div>
+        <h2 id="action-boundary-title">Operational controls</h2>
+        <p class="muted">
+          Actions stay disabled until an approved contract, permission, and audit policy are
+          available.
+        </p>
+      </div>
+      <div class="operation-actions">
+        @for (action of config().actions; track action.key) {
+          <button
+            type="button"
+            class="button-secondary"
+            disabled
+            aria-describedby="review-status"
+            (click)="rejectAction(action.key)"
+          >
+            {{ action.label }}
+          </button>
+        }
+      </div>
+    </section>
+  </section>
+
+  <app-modal
+    [open]="detailsOpen()"
+    layout="drawer"
+    [heading]="config().dialogHeading"
+    (closed)="closeDetails()"
+  >
+    <p>{{ config().dialogMessage }}</p>
+    <p>
+      No operational value, account identifier, credential, or audit event is loaded by this panel.
+    </p>
+    <button type="button" class="button-secondary" (click)="closeDetails()">Close</button>
+  </app-modal>
+</app-admin-shell>

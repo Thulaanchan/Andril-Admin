@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+.availability-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #b9e6e1;
+  border-radius: 10px;
+  background: #f0fdfa;
+  color: #164e53;
+}
+.availability-mark {
+  display: grid;
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border: 1px solid #85cfca;
+  border-radius: 50%;
+  color: #0f7275;
+  font-size: 13px;
+  font-weight: 800;
+}
+h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+p {
+  margin: 4px 0 0;
+  color: #526c71;
+  font-size: 11px;
+  line-height: 1.45;
+}

@@ -182,6 +182,10 @@ test('rejects access-control, settings, audit and profile presentation canaries 
     'TEST-L-SETTING-001',
     'TEST-L-AUDIT-001',
     'TEST-L-PROFILE-001',
+    'BK-1078',
+    'THR-2026-089',
+    'INC-2026-0017',
+    'social-webrtc-signaling',
   ])
     assert.notEqual(
       check((root) => writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), marker))
