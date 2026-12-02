@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, input, signal } from '@angular/core';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
 import { ModalComponent } from '../../../../../shared/components/modal/modal.component';
@@ -7,7 +8,7 @@ import { projectReview } from '../../services/notifications-review-policy';
 @Component({
   selector: 'app-notifications-console',
   standalone: true,
-  imports: [AdminShellComponent, ModalComponent],
+  imports: [AdminShellComponent, ModalComponent, RouterLink],
   templateUrl: './notifications-console.component.html',
   styleUrl: './notifications-console.component.scss',
 })

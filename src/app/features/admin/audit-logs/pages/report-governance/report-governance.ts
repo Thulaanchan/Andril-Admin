@@ -1,0 +1,246 @@
+import { CanonicalReview } from '../../../../../shared/components/canonical-review/canonical-review.model';
+
+const area = { navigation: 'audit', section: 'Security & Audit Reporting' } as const;
+
+export const retryReport: CanonicalReview = {
+  ...area,
+  id: 'AD80',
+  title: 'Notification Retry Performance Executive Audit Report',
+  metrics: ['Evaluated dispatches', 'Final delivered', 'Retried volume', 'Terminal unsuccessful'],
+  filters: ['Date range', 'Product module', 'Channel', 'Format'],
+  panels: [
+    {
+      title: 'Retry performance by module',
+      labels: ['Learning', 'Hobbies', 'Social'],
+      span: 4,
+      minHeight: 235,
+    },
+    { title: 'Delivery outcomes', kind: 'chart', span: 4, minHeight: 235 },
+    {
+      title: 'Failure category summary',
+      kind: 'fields',
+      labels: ['Category', 'Share', 'Severity'],
+      span: 4,
+      minHeight: 235,
+    },
+    {
+      title: 'Export & report history',
+      columns: [
+        'Generated at',
+        'Report name',
+        'Module scope',
+        'Channels',
+        'Total dispatches',
+        'Delivered',
+        'Failed',
+        'Success rate',
+        'Format',
+        'Actions',
+      ],
+      span: 12,
+      minHeight: 280,
+    },
+  ],
+  overlays: [
+    {
+      source: 'AD80_Filter_Drawer',
+      presentation: 'form',
+      detailTitle: 'Advanced report filters',
+      note: 'Report filters must use a verified report scope and approved channels.',
+      width: 520,
+      trigger: 'Review report filters',
+      title: 'Report Filters',
+      layout: 'drawer',
+      labels: ['Date range', 'Module scope', 'Channels', 'Outcome'],
+    },
+    {
+      source: 'AD80_Generate_ReportModal',
+      presentation: 'export',
+      detailTitle: 'Generate a performance report',
+      note: 'A verified report source and generation grant are required.',
+      width: 580,
+      trigger: 'Review report generation',
+      title: 'Generate Report',
+      layout: 'dialog',
+      labels: ['Report scope', 'File format', 'Authorization'],
+      action: 'Generate report',
+    },
+  ],
+  links: [
+    {
+      label: 'Export access and history',
+      path: '/security/audit-reports/export-access',
+    },
+  ],
+};
+
+export const executionDetails: CanonicalReview = {
+  ...area,
+  id: 'AD81',
+  title: 'Report Execution Details & Longitudinal Historical Audit',
+  metrics: ['Total dispatches', 'Delivered', 'Retried', 'Failed'],
+  panels: [
+    {
+      title: 'Report execution summary',
+      kind: 'fields',
+      labels: ['Run status', 'Report period', 'Generated at', 'Artifact availability'],
+      span: 12,
+      minHeight: 150,
+    },
+    {
+      title: 'Module breakdown',
+      columns: ['Module scope', 'Total', 'Delivered', 'Retried', 'Failed', 'Share', 'Success rate'],
+      span: 7,
+      minHeight: 240,
+    },
+    {
+      title: 'Administrative audit trail',
+      kind: 'fields',
+      labels: ['Run creation', 'Generation outcome', 'Artifact access'],
+      span: 5,
+      minHeight: 240,
+    },
+    {
+      title: 'Notification sample ledger',
+      columns: [
+        'Notification ID',
+        'Module scope',
+        'Channel',
+        'Attempts',
+        'Failure reason / response',
+        'Final status',
+        'Actions',
+      ],
+      span: 12,
+      minHeight: 280,
+    },
+  ],
+  overlays: [
+    {
+      source: 'AD81_Notification_DrilldownDrawer',
+      presentation: 'diagnostic',
+      detailTitle: 'Sanitized dispatch summary',
+      note: 'Raw payloads and recipient details are restricted.',
+      width: 540,
+      trigger: 'Review notification drilldown',
+      title: 'Notification Drilldown',
+      layout: 'drawer',
+      labels: ['Delivery result', 'Retry summary', 'Sanitized diagnostic'],
+    },
+    {
+      source: 'AD81_Download_ArtifactModal',
+      presentation: 'export',
+      detailTitle: 'Artifact format',
+      note: 'Artifact access requires a verified report, file, and download grant.',
+      width: 560,
+      trigger: 'Review artifact download',
+      title: 'Download Report Artifact',
+      layout: 'dialog',
+      labels: ['Artifact format', 'Availability', 'Access authorization'],
+      action: 'Download artifact',
+    },
+  ],
+  links: [
+    {
+      label: 'Retry performance reports',
+      path: '/security/audit-reports/retry-performance',
+    },
+    {
+      label: 'Export access and history',
+      path: '/security/audit-reports/export-access',
+    },
+  ],
+};
+
+export const exportAccess: CanonicalReview = {
+  ...area,
+  id: 'AD82',
+  title: 'Report Export Download Governance & Access History',
+
+  filters: ['Date range', 'Module scope', 'Export status'],
+  panels: [
+    {
+      title: 'Effective export permissions (read-only)',
+      kind: 'fields',
+      labels: ['View history', 'Generate export', 'Download artifact', 'Manage access'],
+      span: 4,
+      minHeight: 245,
+    },
+    {
+      title: 'Export activity summary',
+      labels: ['Total exports', 'Successful', 'In progress', 'Failed'],
+      span: 4,
+      minHeight: 245,
+    },
+    {
+      title: 'Quick export dispatch',
+      kind: 'fields',
+      labels: ['Report', 'Format', 'Module scope'],
+      span: 4,
+      minHeight: 245,
+    },
+    {
+      title: 'Export by module scope',
+      kind: 'fields',
+      labels: ['Learning', 'Hobbies', 'Social'],
+      span: 4,
+      minHeight: 210,
+    },
+    { title: 'Seven-day export activity trend', kind: 'chart', span: 4, minHeight: 210 },
+    {
+      title: 'Security & infrastructure insights',
+      labels: ['Scope', 'Access policy', 'Authorization'],
+      span: 4,
+      minHeight: 210,
+    },
+    {
+      title: 'Administrative export download history',
+      columns: [
+        'Download ID',
+        'Report ID',
+        'Report name',
+        'Module scope',
+        'Format',
+        'Requested by',
+        'Timestamp',
+        'Status',
+        'Size',
+        'Actions',
+      ],
+      span: 12,
+      minHeight: 290,
+    },
+  ],
+  overlays: [
+    {
+      source: 'AD82_Role_PermissionDrawer',
+      presentation: 'form',
+      detailTitle: 'Effective export access',
+      note: 'The trusted grant source determines export authority.',
+      width: 540,
+      trigger: 'Review role permissions',
+      title: 'Export Role Permissions',
+      layout: 'drawer',
+      labels: ['Export capability', 'Scope', 'Grant source'],
+      action: 'Save permissions',
+    },
+    {
+      source: 'AD82_Quick_ExportModal',
+      presentation: 'policy',
+      detailTitle: 'Export scope and audit review',
+      note: 'Quick export requires verified report scope, authority, and audit attribution.',
+      width: 560,
+      trigger: 'Review quick export',
+      title: 'Quick Export',
+      layout: 'dialog',
+      labels: ['Report', 'Module scope', 'Format', 'Audit requirements'],
+      action: 'Start export',
+    },
+  ],
+  links: [
+    {
+      label: 'Retry performance reports',
+      path: '/security/audit-reports/retry-performance',
+    },
+  ],
+};

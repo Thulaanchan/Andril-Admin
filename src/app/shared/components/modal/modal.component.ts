@@ -31,7 +31,7 @@ let nextDialogId = 0;
         position: fixed;
         inset: 0;
         margin: auto;
-        width: min(680px, calc(100vw - 40px));
+        width: min(var(--andril-dialog-width, 680px), calc(100vw - 40px));
         max-height: calc(100dvh - 48px);
         padding: 40px;
         border: 1.5px solid #d9e9e8;
@@ -40,7 +40,15 @@ let nextDialogId = 0;
         background: #fff;
         box-shadow: 0 30px 70px -15px #075e6333;
       }
-      dialog.drawer { inset: 70px 0 0 auto; margin: 0; width: min(540px, calc(100vw - 24px)); height: calc(100dvh - 70px); max-height: none; border-radius: 0; padding: 28px; }
+      dialog.drawer {
+        inset: var(--andril-drawer-top, 70px) 0 0 auto;
+        margin: 0;
+        width: min(var(--andril-dialog-width, 540px), calc(100vw - 24px));
+        height: calc(100dvh - var(--andril-drawer-top, 70px));
+        max-height: none;
+        border-radius: 0;
+        padding: 28px;
+      }
       dialog::backdrop {
         background: #16323899;
         backdrop-filter: blur(10px);

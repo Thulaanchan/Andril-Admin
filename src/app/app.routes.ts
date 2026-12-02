@@ -1,3 +1,6 @@
+import { reportReviewRoutes } from './features/admin/audit-logs/report-review.routes';
+import { audienceReviewRoutes } from './features/admin/analytics/audience-review.routes';
+import { notificationsReviewRoutes } from './features/admin/notifications/notifications-review.routes';
 import { Routes } from '@angular/router';
 import {
   authenticatedGuard,
@@ -371,6 +374,9 @@ export const routes: Routes = [
       ),
     title: 'Notifications | Andril Admin',
   },
+  ...notificationsReviewRoutes,
+  ...audienceReviewRoutes,
+  ...reportReviewRoutes,
   {
     path: 'analytics/reports',
     canActivate: [authenticatedGuard, businessUnavailableGuard],

@@ -202,3 +202,12 @@ test('rejects access-control, settings, audit and profile presentation canaries 
     0,
   );
 });
+
+test('rejects the R2-B restricted presentation canary in the production bundle', () => {
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), 'R2B-TEST-PRIVATE-ROW'),
+    ).status,
+    0,
+  );
+});

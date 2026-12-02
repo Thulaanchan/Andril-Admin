@@ -5,3 +5,14 @@
 .notification-screen .filter-group {
   align-items: stretch;
 }
+
+.notification-review-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 0 0 16px;
+  a {
+    color: #075e63;
+    font-weight: 650;
+  }
+}

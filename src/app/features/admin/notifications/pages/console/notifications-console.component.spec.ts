@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, it, expect } from 'vitest';
 import { NotificationsConsoleComponent } from './notifications-console.component';
 import { AD23_PRIVATE_VIEW } from '../../../../../../../tests/fixtures/notifications-analytics-support.fixture';
 
 describe('AD23 notification review presentation', () => {
   function setup(view: any = { status: 'unavailable' }) {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(NotificationsConsoleComponent);
     fixture.componentRef.setInput('view', view);
     fixture.detectChanges();

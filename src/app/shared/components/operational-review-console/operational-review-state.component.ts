@@ -34,7 +34,7 @@ const messages: Readonly<
 
 export function projectSafeReviewStatus(view: ReviewView | null | undefined): ReviewView {
   if (!view || view.status === 'ready') return Object.freeze({ status: 'unavailable' });
-  if (!(view.status in messages)) return Object.freeze({ status: 'unavailable' });
+  if (!Object.hasOwn(messages, view.status)) return Object.freeze({ status: 'unavailable' });
   return Object.freeze({ status: view.status });
 }
 

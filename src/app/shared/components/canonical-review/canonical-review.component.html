@@ -1,0 +1,332 @@
+<app-admin-shell [activeNavigation]="config().navigation">
+  <div class="review" [attr.data-screen]="config().id">
+    <nav class="review-breadcrumbs" aria-label="Breadcrumb">
+      Home › {{ config().section }} › {{ config().title }}
+    </nav>
+    <header class="review-heading">
+      <div>
+        <h1>{{ config().title }}</h1>
+        <span class="screen-badge">{{ config().id }}</span>
+      </div>
+      <div class="heading-actions">
+        @for (overlay of config().overlays; track overlay.source) {
+          <button
+            type="button"
+            class="review-button"
+            aria-haspopup="dialog"
+            (click)="openOverlay(overlay)"
+          >
+            {{ overlay.trigger }}
+          </button>
+        }
+        @for (action of config().actions ?? []; track action) {
+          <button type="button" class="review-button" disabled (click)="rejectAction()">
+            {{ action }}
+          </button>
+        }
+      </div>
+    </header>
+    @if (segmentTabs()) {
+      <nav class="review-tabs" aria-label="Audience segment views">
+        <a
+          [routerLink]="[]"
+          [queryParams]="{}"
+          [attr.aria-current]="activeTab() === 'overview' ? 'page' : null"
+          >Overview &amp; Reach</a
+        >
+        <a
+          [routerLink]="[]"
+          [queryParams]="{ tab: 'usage' }"
+          [attr.aria-current]="activeTab() === 'usage' ? 'page' : null"
+          >Usage History</a
+        >
+        <a
+          [routerLink]="[]"
+          [queryParams]="{ tab: 'history' }"
+          [attr.aria-current]="activeTab() === 'history' ? 'page' : null"
+          >Change History &amp; Version Diff</a
+        >
+      </nav>
+    }
+    @if (config().navigationTabs; as tabs) {
+      <nav class="review-tabs" aria-label="Review views">
+        @for (tab of tabs; track tab) {
+          <button
+            type="button"
+            [attr.aria-pressed]="selectedView() === $index"
+            (click)="selectedView.set($index)"
+          >
+            {{ tab }}
+          </button>
+        }
+      </nav>
+    }
+    @if (config().summary; as summary) {
+      <dl class="summary-strip" aria-label="Record overview">
+        @for (field of summary; track field) {
+          <div>
+            <dt>{{ field }}</dt>
+            <dd>Unavailable</dd>
+          </div>
+        }
+      </dl>
+    }
+    @if (config().policyNote; as note) {
+      <p class="overlay-note overlay-warning" role="note">{{ note }}</p>
+    }
+    @if (config().metrics?.length) {
+      <div class="metrics" aria-label="Summary metrics">
+        @for (metric of config().metrics; track metric) {
+          <dl>
+            <dt>{{ metric }}</dt>
+            <dd>Unavailable</dd>
+          </dl>
+        }
+      </div>
+    }
+    @if (config().filters?.length) {
+      <div class="filters" aria-label="Review filters">
+        @for (filter of config().filters; track filter) {
+          <label
+            >{{ filter }}
+            <select disabled>
+              <option>Unavailable</option>
+            </select></label
+          >
+        }
+      </div>
+    }
+    <app-operational-review-state [view]="view()" />
+    <div class="panels">
+      @for (panel of config().panels; track panel.title) {
+        @if (panel.viewIndex === undefined || panel.viewIndex === selectedView()) {
+          <section
+            class="panel"
+            [class.wide]="panel.wide"
+            [class.table-panel]="panel.columns !== undefined"
+            [style.--panel-span]="panel.span ?? ($even ? 8 : 4)"
+            [style.--row-span]="panel.rowSpan ?? 1"
+            [style.--panel-height.px]="panel.minHeight"
+          >
+            <h2>{{ panel.title }}</h2>
+            @if (panel.columns; as columns) {
+              <div class="table-scroll">
+                <table [attr.aria-label]="panel.title">
+                  <thead>
+                    <tr>
+                      @for (column of columns; track column) {
+                        <th scope="col">{{ column }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td [attr.colspan]="columns.length">Unavailable</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            } @else if (panel.kind === 'chart') {
+              <div class="chart" role="img" [attr.aria-label]="panel.title + ': data unavailable'">
+                <span>Unavailable</span>
+              </div>
+            } @else if (panel.kind === 'diff') {
+              <div class="overlay-compare">
+                <section>
+                  <h3>Previous revision</h3>
+                  <p>Unavailable</p>
+                </section>
+                <section>
+                  <h3>Current revision</h3>
+                  <p>Unavailable</p>
+                </section>
+              </div>
+              <p>Rule changes and reach variance are unavailable.</p>
+            } @else if (panel.kind === 'device') {
+              <div class="device-preview" aria-label="Device message preview unavailable">
+                <div class="device-notice">
+                  <strong>Notification preview</strong><span>Unavailable</span>
+                </div>
+              </div>
+              <dl class="field-list">
+                @for (label of panel.labels ?? []; track label) {
+                  <div>
+                    <dt>{{ label }}</dt>
+                    <dd>Unavailable</dd>
+                  </div>
+                }
+              </dl>
+            } @else if (panel.kind === 'steps') {
+              <ol class="steps">
+                @for (label of panel.labels ?? []; track label) {
+                  <li>
+                    @if (config().wizard) {
+                      <button
+                        type="button"
+                        class="review-button"
+                        (click)="selectedStep.set($index)"
+                        [attr.aria-current]="selectedStep() === $index ? 'step' : null"
+                      >
+                        {{ label }}
+                      </button>
+                    } @else {
+                      {{ label }}
+                    }
+                  </li>
+                }
+              </ol>
+              @if (config().wizard) {
+                <section class="wizard-stage" aria-label="Current wizard step">
+                  <h3>{{ panel.labels?.[selectedStep()] }}</h3>
+                  <div class="wizard-fields">
+                    @for (field of config().wizard?.[selectedStep()] ?? []; track field) {
+                      <label>{{ field }} <input value="Unavailable" disabled /></label>
+                    }
+                  </div>
+                </section>
+              }
+            } @else if (panel.labels; as labels) {
+              <dl class="field-list">
+                @for (label of labels; track label) {
+                  <div>
+                    <dt>{{ label }}</dt>
+                    <dd>Unavailable</dd>
+                  </div>
+                }
+              </dl>
+            } @else {
+              <p>Unavailable</p>
+            }
+          </section>
+        }
+      }
+    </div>
+    @if (config().links?.length) {
+      <nav class="related" aria-label="Related views">
+        @for (link of config().links; track link.path) {
+          <a [routerLink]="link.path">{{ link.label }}</a>
+        }
+      </nav>
+    }
+  </div>
+</app-admin-shell>
+<app-modal
+  [open]="overlay() !== null"
+  [layout]="overlay()?.layout ?? 'dialog'"
+  [style.--andril-dialog-width.px]="overlay()?.width"
+  [style.--andril-drawer-top.px]="0"
+  [heading]="overlay()?.title ?? ''"
+  (closed)="closeOverlay()"
+>
+  @if (overlay(); as current) {
+    <div
+      class="review-overlay"
+      [class.review-drawer]="current.layout === 'drawer'"
+      [attr.data-reference]="current.source"
+    >
+      <section class="overlay-content">
+        <h3>{{ current.detailTitle }}</h3>
+        @switch (current.presentation) {
+          @case ('form') {
+            <div class="overlay-fields">
+              @for (label of current.labels; track label) {
+                <label>{{ label }} <input value="Unavailable" disabled /></label>
+              }
+            </div>
+          }
+          @case ('metrics') {
+            <dl class="overlay-metrics">
+              @for (label of current.labels; track label) {
+                <div>
+                  <dt>{{ label }}</dt>
+                  <dd>Unavailable</dd>
+                </div>
+              }
+            </dl>
+          }
+          @case ('diff') {
+            <div class="overlay-compare">
+              <section>
+                <h4>Before</h4>
+                <p>Unavailable</p>
+              </section>
+              <section>
+                <h4>After</h4>
+                <p>Unavailable</p>
+              </section>
+            </div>
+            <ng-container
+              [ngTemplateOutlet]="overview"
+              [ngTemplateOutletContext]="{ $implicit: current.labels }"
+            />
+          }
+          @case ('diagnostic') {
+            <ng-container
+              [ngTemplateOutlet]="overview"
+              [ngTemplateOutletContext]="{ $implicit: current.labels }"
+            />
+            <p class="restricted-trace">Sanitized details unavailable</p>
+          }
+          @case ('export') {
+            <div class="overlay-fields">
+              @for (label of current.labels; track label) {
+                <label
+                  >{{ label }}
+                  <select disabled>
+                    <option>Unavailable</option>
+                  </select></label
+                >
+              }
+            </div>
+          }
+          @case ('table') {
+            <table class="overlay-grid">
+              <thead>
+                <tr>
+                  @for (label of current.labels; track label) {
+                    <th scope="col">{{ label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td [attr.colspan]="current.labels.length">Unavailable</td>
+                </tr>
+              </tbody>
+            </table>
+          }
+          @default {
+            <ng-container
+              [ngTemplateOutlet]="overview"
+              [ngTemplateOutletContext]="{ $implicit: current.labels }"
+            />
+          }
+        }
+        <p class="overlay-note" [class.overlay-warning]="current.presentation === 'policy'">
+          {{ current.note }}
+        </p>
+      </section>
+      <footer class="overlay-footer">
+        <button type="button" class="review-button" (click)="closeOverlay()">
+          {{ current.action ? 'Cancel' : 'Close' }}
+        </button>
+        @if (current.action; as action) {
+          <button type="button" class="review-button" disabled (click)="rejectAction()">
+            {{ action }}
+          </button>
+        }
+      </footer>
+    </div>
+  }
+</app-modal>
+
+<ng-template #overview let-labels>
+  <dl class="field-list">
+    @for (label of labels; track label) {
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>Unavailable</dd>
+      </div>
+    }
+  </dl>
+</ng-template>
