@@ -6,7 +6,11 @@ export interface ReviewPanel {
     | 'device'
     | 'diff'
     | 'fields'
+    | 'form'
+    | 'diagnostic'
     | 'steps'
+    | 'summary'
+    | 'lifecycle'
     | 'distribution'
     | 'composition'
     | 'trend'
@@ -46,6 +50,7 @@ export interface CanonicalReview {
   readonly wizard?: readonly (readonly string[])[];
   readonly metrics?: readonly string[];
   readonly filters?: readonly string[];
+  readonly filtersBeforeMetrics?: boolean;
   readonly panels: readonly ReviewPanel[];
   readonly overlays: readonly [ReviewOverlay, ReviewOverlay];
   readonly actions?: readonly string[];

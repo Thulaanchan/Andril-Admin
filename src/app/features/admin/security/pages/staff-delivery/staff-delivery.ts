@@ -77,7 +77,10 @@ export const staffDeliveryFailure: CanonicalReview = {
       action: 'Retry delivery',
     },
   ],
-  actions: ['Delivery history (AD76)'],
+  links: [
+    { label: 'Scheduled reports', path: '/security/audit-reports/schedules' },
+    { label: 'Delivery history', path: '/security/audit-reports/delivery-history' },
+  ],
 };
 
 export const retryRules: CanonicalReview = {
@@ -145,8 +148,8 @@ export const retryRules: CanonicalReview = {
       label: 'Retry monitoring',
       path: '/security/audit-reports/retry-analytics',
     },
+    { label: 'Scheduled reports', path: '/security/audit-reports/schedules' },
   ],
-  actions: ['Scheduled reports (AD72)'],
 };
 
 export const retryAnalytics: CanonicalReview = {
@@ -226,6 +229,6 @@ export const retryAnalytics: CanonicalReview = {
       label: 'Performance report',
       path: '/security/audit-reports/retry-performance',
     },
+    { label: 'Scheduled reports', path: '/security/audit-reports/schedules' },
   ],
-  actions: ['Scheduled reports (AD72)'],
 };

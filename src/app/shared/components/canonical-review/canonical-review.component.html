@@ -74,6 +74,23 @@
     @if (config().policyNote; as note) {
       <p class="overlay-note overlay-warning" role="note">{{ note }}</p>
     }
+    <ng-template #reviewFilters>
+      @if (config().filters?.length) {
+        <div class="filters" aria-label="Review filters">
+          @for (filter of config().filters; track filter) {
+            <label
+              >{{ filter }}
+              <select disabled>
+                <option>Unavailable</option>
+              </select></label
+            >
+          }
+        </div>
+      }
+    </ng-template>
+    @if (config().filtersBeforeMetrics) {
+      <ng-container [ngTemplateOutlet]="reviewFilters" />
+    }
     @if (config().metrics?.length) {
       <div class="metrics" aria-label="Summary metrics">
         @for (metric of config().metrics; track metric) {
@@ -84,17 +101,8 @@
         }
       </div>
     }
-    @if (config().filters?.length) {
-      <div class="filters" aria-label="Review filters">
-        @for (filter of config().filters; track filter) {
-          <label
-            >{{ filter }}
-            <select disabled>
-              <option>Unavailable</option>
-            </select></label
-          >
-        }
-      </div>
+    @if (!config().filtersBeforeMetrics) {
+      <ng-container [ngTemplateOutlet]="reviewFilters" />
     }
     <app-operational-review-state [view]="view()" />
     <div class="panels">
@@ -192,6 +200,18 @@
                   </tbody>
                 </table>
               </div>
+            } @else if (panel.kind === 'form') {
+              <fieldset
+                disabled
+                class="review-controls review-configuration"
+                [attr.aria-label]="panel.title"
+              >
+                @for (label of panel.labels ?? []; track label) {
+                  <label>{{ label }} <input value="Unavailable" /></label>
+                }
+              </fieldset>
+            } @else if (panel.kind === 'diagnostic') {
+              <div class="review-diagnostic">Unavailable</div>
             } @else if (panel.kind === 'control') {
               <fieldset disabled class="review-controls">
                 <legend>Authorized human review</legend>
@@ -232,6 +252,24 @@
                   </div>
                 }
               </dl>
+            } @else if (panel.kind === 'summary') {
+              <dl class="summary-strip panel-summary">
+                @for (label of panel.labels ?? []; track label) {
+                  <div>
+                    <dt>{{ label }}</dt>
+                    <dd>Unavailable</dd>
+                  </div>
+                }
+              </dl>
+            } @else if (panel.kind === 'lifecycle') {
+              <ol class="review-lifecycle">
+                @for (label of panel.labels ?? []; track label) {
+                  <li>
+                    <span>{{ label }}</span>
+                    <small>Unavailable</small>
+                  </li>
+                }
+              </ol>
             } @else if (panel.kind === 'steps') {
               <ol class="steps">
                 @for (label of panel.labels ?? []; track label) {

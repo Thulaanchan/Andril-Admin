@@ -67,6 +67,7 @@ export const retryReport: CanonicalReview = {
     },
   ],
   links: [
+    { label: 'Delivery history', path: '/security/audit-reports/delivery-history' },
     {
       label: 'Export access and history',
       path: '/security/audit-reports/export-access',
@@ -141,6 +142,7 @@ export const executionDetails: CanonicalReview = {
     },
   ],
   links: [
+    { label: 'Delivery history', path: '/security/audit-reports/delivery-history' },
     {
       label: 'Retry performance reports',
       path: '/security/audit-reports/retry-performance',
@@ -238,6 +240,7 @@ export const exportAccess: CanonicalReview = {
     },
   ],
   links: [
+    { label: 'Delivery history', path: '/security/audit-reports/delivery-history' },
     {
       label: 'Retry performance reports',
       path: '/security/audit-reports/retry-performance',
