@@ -692,6 +692,8 @@ export const exportPermissionAudit: CanonicalReview = {
       label: 'Back to Export Governance',
       path: '/security/audit-reports/export-access',
     },
+    { label: 'Permission change requests', path: '/settings/roles/permission-requests' },
+    { label: 'Permission audit history', path: '/settings/roles/audit-trail' },
     {
       label: 'Retry performance reports',
       path: '/security/audit-reports/retry-performance',

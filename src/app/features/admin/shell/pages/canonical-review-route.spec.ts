@@ -8,7 +8,8 @@ import { CanonicalReview } from '../../../../shared/components/canonical-review/
 import { reviewResourceId, reviewSegmentTab } from './canonical-review-route.component';
 
 const r2bRoutes = routes.filter(
-  (entry) => entry.data?.['review'] && !/^AD(?:6[2-8]|7[0-6]|83)$/.test(entry.data['review'].id),
+  (entry) =>
+    entry.data?.['review'] && !/^AD(?:6[2-8]|7[0-6]|8[3-9]|9[0-2])$/.test(entry.data['review'].id),
 );
 const presentations = r2bRoutes.flatMap((route) => {
   const review = route.data?.['review'] as CanonicalReview | undefined;

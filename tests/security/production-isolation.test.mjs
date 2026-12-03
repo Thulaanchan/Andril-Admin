@@ -229,3 +229,12 @@ test('rejects R2-D restricted report evidence in the production bundle', () => {
     0,
   );
 });
+
+test('rejects R2-E private access reviews in the production bundle', () => {
+  assert.notEqual(
+    check((root) =>
+      writeFileSync(join(root, 'dist/andril-admin/browser/main.js'), 'R2E-TEST-PRIVATE-PERMISSION'),
+    ).status,
+    0,
+  );
+});

@@ -1,4 +1,5 @@
 import { Component, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
 import { ModalComponent } from '../../../../../shared/components/modal/modal.component';
 import { ReviewView } from '../../../../../shared/components/review-presentation/review-view';
@@ -7,7 +8,7 @@ import { projectRolesReview } from '../../services/roles-review-policy';
 @Component({
   selector: 'app-admin-roles',
   standalone: true,
-  imports: [AdminShellComponent, ModalComponent],
+  imports: [AdminShellComponent, ModalComponent, RouterLink],
   templateUrl: './roles.component.html',
   styleUrl: './roles.component.scss',
 })

@@ -468,7 +468,8 @@ td {
   display: grid;
   gap: 5px;
 }
-.review-controls input {
+.review-controls input,
+.review-controls textarea {
   width: 100%;
   border: 1px solid #d8e8e6;
   border-radius: 7px;
@@ -561,4 +562,14 @@ td {
 .review-lifecycle small {
   color: #526873;
   font-weight: 400;
+}
+
+.panel .filters {
+  margin-block-end: 12px;
+  padding: 8px;
+  justify-content: flex-end;
+}
+
+.review-notes {
+  grid-column: 1 / -1;
 }

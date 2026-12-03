@@ -74,10 +74,10 @@
     @if (config().policyNote; as note) {
       <p class="overlay-note overlay-warning" role="note">{{ note }}</p>
     }
-    <ng-template #reviewFilters>
-      @if (config().filters?.length) {
+    <ng-template #reviewFilters let-filters>
+      @if (filters?.length) {
         <div class="filters" aria-label="Review filters">
-          @for (filter of config().filters; track filter) {
+          @for (filter of filters; track filter) {
             <label
               >{{ filter }}
               <select disabled>
@@ -89,7 +89,10 @@
       }
     </ng-template>
     @if (config().filtersBeforeMetrics) {
-      <ng-container [ngTemplateOutlet]="reviewFilters" />
+      <ng-container
+        [ngTemplateOutlet]="reviewFilters"
+        [ngTemplateOutletContext]="{ $implicit: config().filters }"
+      />
     }
     @if (config().metrics?.length) {
       <div class="metrics" aria-label="Summary metrics">
@@ -102,7 +105,10 @@
       </div>
     }
     @if (!config().filtersBeforeMetrics) {
-      <ng-container [ngTemplateOutlet]="reviewFilters" />
+      <ng-container
+        [ngTemplateOutlet]="reviewFilters"
+        [ngTemplateOutletContext]="{ $implicit: config().filters }"
+      />
     }
     <app-operational-review-state [view]="view()" />
     <div class="panels">
@@ -117,6 +123,12 @@
             [style.--panel-height.px]="panel.minHeight"
           >
             <h2>{{ panel.title }}</h2>
+            @if (panel.filters) {
+              <ng-container
+                [ngTemplateOutlet]="reviewFilters"
+                [ngTemplateOutletContext]="{ $implicit: panel.filters }"
+              />
+            }
             @if (panel.columns; as columns) {
               <div class="table-scroll">
                 <table [attr.aria-label]="panel.title">
@@ -208,6 +220,12 @@
               >
                 @for (label of panel.labels ?? []; track label) {
                   <label>{{ label }} <input value="Unavailable" /></label>
+                }
+                @if (panel.notesLabel; as notesLabel) {
+                  <label class="review-notes">
+                    {{ notesLabel }}
+                    <textarea rows="2" placeholder="Unavailable"></textarea>
+                  </label>
                 }
               </fieldset>
             } @else if (panel.kind === 'diagnostic') {

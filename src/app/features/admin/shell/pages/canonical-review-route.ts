@@ -7,6 +7,8 @@ export function canonicalReviewRoute(
   review: CanonicalReview,
   segmentTabs?: Readonly<Record<'usage' | 'history', CanonicalReview>>,
 ): Route {
+  const lastSegment = path.split('/').at(-1);
+  const resourceParameter = lastSegment?.startsWith(':') ? lastSegment.slice(1) : undefined;
   return {
     path,
     title: review.title,
@@ -16,6 +18,12 @@ export function canonicalReviewRoute(
       import('./canonical-review-route.component').then(
         (module) => module.CanonicalReviewRouteComponent,
       ),
-    data: { screen: review.id, review, resource: path.endsWith('/:id'), segmentTabs },
+    data: {
+      screen: review.id,
+      review,
+      resource: resourceParameter !== undefined,
+      resourceParameter,
+      segmentTabs,
+    },
   };
 }

@@ -1,3 +1,5 @@
+import { permissionReviewRoutes } from './features/admin/access-control/permission-review.routes';
+import { accessReviewRoutes } from './features/admin/security/access-review.routes';
 import { activityEscalationRoutes } from './features/admin/security/activity-escalation.routes';
 import { reportReviewRoutes } from './features/admin/audit-logs/report-review.routes';
 import { audienceReviewRoutes } from './features/admin/analytics/audience-review.routes';
@@ -378,6 +380,8 @@ export const routes: Routes = [
   ...notificationsReviewRoutes,
   ...audienceReviewRoutes,
   ...activityEscalationRoutes,
+  ...permissionReviewRoutes,
+  ...accessReviewRoutes,
   ...reportReviewRoutes,
   {
     path: 'analytics/reports',

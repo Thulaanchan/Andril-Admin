@@ -1,6 +1,8 @@
 export interface ReviewPanel {
   readonly title: string;
   readonly columns?: readonly string[];
+  readonly filters?: readonly string[];
+  readonly notesLabel?: string;
   readonly kind?:
     | 'chart'
     | 'device'
@@ -42,7 +44,7 @@ export interface ReviewOverlay {
 export interface CanonicalReview {
   readonly id: string;
   readonly title: string;
-  readonly navigation: 'notifications' | 'analytics' | 'audit';
+  readonly navigation: 'notifications' | 'analytics' | 'audit' | 'security' | 'roles';
   readonly section: string;
   readonly navigationTabs?: readonly string[];
   readonly summary?: readonly string[];

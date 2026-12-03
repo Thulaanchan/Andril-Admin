@@ -47,7 +47,9 @@ export class CanonicalReviewRouteComponent {
 
   readonly tabs = this.data['segmentTabs'] as
     Readonly<Record<'usage' | 'history', CanonicalReview>> | undefined;
-  readonly resourceId = computed(() => reviewResourceId(this.params().get('id')));
+  readonly resourceId = computed(() =>
+    reviewResourceId(this.params().get(this.data['resourceParameter'] ?? 'id')),
+  );
   readonly activeTab = computed(() => (this.tabs ? reviewSegmentTab(this.query()) : 'overview'));
   readonly config = computed(() => {
     const tab = this.activeTab();
