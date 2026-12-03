@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { routes } from '../../../../app.routes';
 import { CanonicalReviewComponent } from '../../../../shared/components/canonical-review/canonical-review.component';
 import { CanonicalReview } from '../../../../shared/components/canonical-review/canonical-review.model';
-import { reviewResourceId, reviewSegmentTab } from './canonical-review-route.component';
+import { reviewSegmentTab } from './canonical-review-route.component';
+import { reviewResourceId } from './review-resource-id';
 
 const r2bRoutes = routes.filter(
   (entry) =>

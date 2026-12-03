@@ -14,7 +14,17 @@ import {
 } from '../../../../shared/components/review-presentation/review-view';
 import { projectReview as projectAi } from '../../ai-safety/models/review-policy';
 import { projectReview as projectCommunication } from '../../live-streams/models/review-policy';
-import { Component, inject, Type } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  reflectComponentType,
+  Type,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { reviewResourceId } from './review-resource-id';
 import { NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -99,15 +109,16 @@ import { projectProfileReview } from '../../security/services/profile-review-pol
       },
     },
   ],
-  template: `<ng-container
-    *ngComponentOutlet="component; inputs: { view: boundary.state(), resourceId: resourceId }"
-  />`,
+  template: `<ng-container *ngComponentOutlet="component; inputs: outletInputs()" />`,
 })
 export class AdminReviewRouteComponent {
   readonly boundary = inject(AdminReviewBoundary);
   private readonly route = inject(ActivatedRoute);
-  readonly resourceId =
-    this.route.snapshot.paramMap.get('id') ?? this.route.snapshot.queryParamMap.get('case');
+  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
+  private readonly requiresResource =
+    this.route.snapshot.data['requiresResource'] === true ||
+    this.route.snapshot.routeConfig?.path?.includes('/:id');
+  private readonly resourceId = computed(() => reviewResourceId(this.params().get('id')));
   readonly screen = this.route.snapshot.data['screen'] as string;
   readonly component: Type<unknown> = (
     {
@@ -146,10 +157,27 @@ export class AdminReviewRouteComponent {
       AD39: IntegrationManagementComponent,
     } as Record<string, Type<unknown>>
   )[this.screen];
+  private readonly acceptsResource = reflectComponentType(this.component)?.inputs.some(
+    (entry) => entry.templateName === 'resourceId',
+  );
+  readonly outletInputs = computed(() => {
+    const resourceId = this.resourceId();
+    const view: ReviewView =
+      this.requiresResource && !resourceId ? { status: 'not-found' } : this.boundary.state();
+    return this.acceptsResource ? { view, resourceId } : { view };
+  });
+
   constructor() {
-    void this.boundary.load({
-      screen: this.screen,
-      ...(this.resourceId ? { resourceId: this.resourceId } : {}),
+    effect(() => {
+      const resourceId = this.resourceId();
+      untracked(() => {
+        this.boundary.clear();
+        if (this.requiresResource && !resourceId) return;
+        void this.boundary.load({
+          screen: this.screen,
+          ...(resourceId ? { resourceId } : {}),
+        });
+      });
     });
   }
 }

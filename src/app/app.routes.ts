@@ -5,6 +5,7 @@ import { reportReviewRoutes } from './features/admin/audit-logs/report-review.ro
 import { audienceReviewRoutes } from './features/admin/analytics/audience-review.routes';
 import { notificationsReviewRoutes } from './features/admin/notifications/notifications-review.routes';
 import { Routes } from '@angular/router';
+import { canonicalRouteAliases } from './canonical-route-aliases';
 import {
   authenticatedGuard,
   businessUnavailableGuard,
@@ -16,6 +17,7 @@ const unavailable = () =>
   );
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
+  ...canonicalRouteAliases,
   {
     path: 'auth/login',
     loadComponent: () =>
@@ -231,6 +233,15 @@ export const routes: Routes = [
     path: 'reports/:id',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
     data: { screen: 'AD14' },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+  },
+  {
+    path: 'users/restrictions',
+    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    data: { screen: 'AD06', requiresResource: true },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
         (m) => m.AdminReviewRouteComponent,

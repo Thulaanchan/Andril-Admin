@@ -10,9 +10,7 @@ import { CanonicalReview } from '../../../../shared/components/canonical-review/
 import { projectSafeReviewStatus } from '../../../../shared/components/operational-review-console/operational-review-state.component';
 import { ReviewView } from '../../../../shared/components/review-presentation/review-view';
 
-export function reviewResourceId(value: string | null): string | null {
-  return value && /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(value) ? value : null;
-}
+import { reviewResourceId } from './review-resource-id';
 
 export function reviewSegmentTab(params: ParamMap): 'overview' | 'usage' | 'history' {
   const [tab, extra] = params.getAll('tab');

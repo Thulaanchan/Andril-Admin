@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { SessionBoundary } from '../../../../core/state/session/session-boundary';
 import { describe, it, expect, vi } from 'vitest';
 import { AdminShellComponent } from './admin-shell.component';
 import { ADMIN_NAVIGATION } from '../components/sidebar/sidebar.component';
@@ -74,12 +76,17 @@ describe('Canonical shell presentation', () => {
     );
     expect(f.nativeElement.querySelector('input[type=search]').disabled).toBe(true);
   });
-  it('keeps account session cleanup as a local intent event', () => {
+  it('clears the shared session before notifying the page and returning to login', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const logout = vi.spyOn(TestBed.inject(SessionBoundary), 'logout');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const f = setup();
     const spy = vi.fn();
     f.componentInstance.logoutRequested.subscribe(spy);
     const menu = f.nativeElement.querySelector('app-admin-user-menu');
     menu.querySelector('.btn-outline').click();
+    expect(logout).toHaveBeenCalledOnce();
     expect(spy).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith('/auth/login', { replaceUrl: true });
   });
 });

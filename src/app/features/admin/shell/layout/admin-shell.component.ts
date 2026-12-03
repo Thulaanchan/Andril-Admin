@@ -1,4 +1,6 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { SessionBoundary } from '../../../../core/state/session/session-boundary';
 import { NavbarComponent } from '../components/navbar/navbar.component';
 import {
   ADMIN_NAVIGATION,
@@ -17,7 +19,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
       [incidents]="incidents()"
       [sessionLabel]="sessionLabel()"
       (helpRequested)="helpOpen.set(true)"
-      (logoutRequested)="logoutRequested.emit()"
+      (logoutRequested)="logout()"
     />
     <div class="layout-body">
       <app-admin-sidebar
@@ -47,4 +49,12 @@ export class AdminShellComponent {
   readonly sessionLabel = input('No verified session');
   readonly logoutRequested = output<void>();
   readonly helpOpen = signal(false);
+  private readonly session = inject(SessionBoundary);
+  private readonly router = inject(Router, { optional: true });
+
+  logout(): void {
+    this.session.logout();
+    this.logoutRequested.emit();
+    void this.router?.navigateByUrl('/auth/login', { replaceUrl: true });
+  }
 }
