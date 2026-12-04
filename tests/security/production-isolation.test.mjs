@@ -29,6 +29,29 @@ function check(change) {
   }
 }
 test('accepts the unavailable production provider', () => assert.equal(check().status, 0));
+test('accepts only the vetted public backend endpoint loader', () =>
+  assert.equal(
+    check((root) => {
+      mkdirSync(join(root, 'src/app/core/api'), { recursive: true });
+      writeFileSync(
+        join(root, 'src/app/core/api/backend-endpoint.ts'),
+        readFileSync(join(repository, 'src/app/core/api/backend-endpoint.ts')),
+      );
+    }).status,
+    0,
+  ));
+test('rejects an extra unreviewed fetch in the backend endpoint loader', () =>
+  assert.notEqual(
+    check((root) => {
+      mkdirSync(join(root, 'src/app/core/api'), { recursive: true });
+      writeFileSync(
+        join(root, 'src/app/core/api/backend-endpoint.ts'),
+        readFileSync(join(repository, 'src/app/core/api/backend-endpoint.ts'), 'utf8') +
+          '\nfetch("https://unexpected.example.test");\n',
+      );
+    }).status,
+    0,
+  ));
 test('rejects prototype authentication markers in production', () =>
   assert.notEqual(
     check((root) =>

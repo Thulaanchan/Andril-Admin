@@ -42,6 +42,19 @@ Commit reviewed changes directly on `Admin`, then publish with `git push origin 
 
 Current executable scope includes the Angular foundation, AD01 Login, AD02 Verification presentation, and fail-closed session/permission/module boundaries. Operational authentication and Admin business access remain unavailable pending verified backend contracts. Keep production mock isolation and all existing security gates intact. See `docs/architecture/M6-FE-003E.md` and `M6-FE-003F.md` for historical implementation evidence.
 
+### Backend endpoint configuration
+
+Copy `public/backend-config.example.json` to the ignored `public/backend-config.json`
+and replace the URL with the approved HTTPS API origin. Supply this file through
+the deployment configuration for hosted environments; the same Angular build can
+run against development, test, staging, or production without source edits. The
+loader rejects HTTP, credentials, paths, queries, fragments, and extra keys.
+The backend must allow the exact Admin web origin in `Cors:AllowedOrigins`.
+`BackendEndpoint.checkHealth()` probes the public `/health` endpoint without
+credentials. This endpoint configuration does not enable Admin authentication or
+grant access to protected APIs; those remain unavailable until the approved
+Admin identity and authorization contracts are connected and accepted.
+
 ## Basis
 - Basic Angular workspace screenshot supplied by the team lead: framework bootstrap, root component, routing, CLI/TypeScript configuration and editor folder. SSR files are present in the screenshot but are deferred for the proposed CSR Admin application.
 - Andril BRD v2.4-R1, 11 November 2026, sections 12â€“17 (review draft; retained approved rules and explicitly confirmed decisions apply).

@@ -19,10 +19,17 @@ for (const file of await files('dist/andril-admin/browser')) {
 const source = await files('src');
 for (const file of source.filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts'))) {
   const text = await readFile(file, 'utf8');
+  const approvedBackendEndpoint = file === 'src/app/core/api/backend-endpoint.ts';
+  const endpointFetches = approvedBackendEndpoint
+    ? [...text.matchAll(/fetch\([\s\S]*?\);/g)].map(([call]) => call)
+    : [];
   if (
-    /sessionStorage|localStorage|provideHttpClient|HttpClient|fetch\(|WebSocket|XMLHttpRequest/.test(
-      text,
-    )
+    /sessionStorage|localStorage|provideHttpClient|HttpClient|WebSocket|XMLHttpRequest/.test(text) ||
+    (/fetch\(/.test(text) && !approvedBackendEndpoint) ||
+    (approvedBackendEndpoint &&
+      (endpointFetches.length !== 2 ||
+        endpointFetches.some((call) =>
+          !call.includes("credentials: 'omit'") || !call.includes("redirect: 'error'"))))
   )
     throw new Error(`Unexpected identity storage or network client: ${file}`);
   if (
