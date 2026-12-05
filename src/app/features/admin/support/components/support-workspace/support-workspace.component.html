@@ -71,68 +71,85 @@
 
     @if (screen() === 'AD40') {
       <div class="support-layout">
-        <section class="table-card" aria-labelledby="ticket-queue-heading">
-          <div class="panel-heading">
-            <div>
-              <h2 id="ticket-queue-heading">Support tickets triage queue</h2>
-              <p class="muted">Exact-resource access required</p>
+        <div class="support-main">
+          <section class="table-card" aria-labelledby="ticket-queue-heading">
+            <div class="panel-heading">
+              <div>
+                <h2 id="ticket-queue-heading">Support tickets triage queue</h2>
+                <p class="muted">Exact-resource access required</p>
+              </div>
+              <span class="status-pill">Ticket details unavailable</span>
             </div>
-            <span class="status-pill">Ticket details unavailable</span>
-          </div>
-          <div class="filter-toolbar">
-            <div class="filter-group">
-              <label
-                ><span class="visually-hidden">Search tickets</span
-                ><input
-                  class="filter-control"
-                  type="search"
-                  placeholder="Search ticket reference…"
-                  disabled
-              /></label>
-              <label
-                ><span class="visually-hidden">Filter tickets by module</span
-                ><select class="filter-control" aria-label="Filter tickets by module" disabled>
-                  <option>All modules</option>
-                  @for (module of productModules; track module) {
-                    <option>{{ module }}</option>
-                  }
-                </select></label
-              >
+            <div class="filter-toolbar">
+              <div class="filter-group">
+                <label
+                  ><span class="visually-hidden">Search tickets</span
+                  ><input
+                    class="filter-control"
+                    type="search"
+                    placeholder="Search ticket reference…"
+                    disabled
+                /></label>
+                <label
+                  ><span class="visually-hidden">Filter tickets by module</span
+                  ><select class="filter-control" aria-label="Filter tickets by module" disabled>
+                    <option>All modules</option>
+                    @for (module of productModules; track module) {
+                      <option>{{ module }}</option>
+                    }
+                  </select></label
+                >
+              </div>
+              <span class="muted">Priority and status unavailable</span>
             </div>
-            <span class="muted">Priority and status unavailable</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <caption class="visually-hidden">
-                Support ticket queue
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Ticket</th>
-                  <th scope="col">Subject</th>
-                  <th scope="col">Module scope</th>
-                  <th scope="col">Priority</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td colspan="6">
-                    <div class="empty-state" role="status" aria-live="polite">
-                      <h3>No ticket data available</h3>
-                      <p>{{ stateMessage() }}</p>
-                      <p class="state-description">
-                        No requester, message, attachment, assignment or response appears in this
-                        view.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+            <div class="table-wrap">
+              <table>
+                <caption class="visually-hidden">
+                  Support ticket queue
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Ticket</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Module scope</th>
+                    <th scope="col">Priority</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state" role="status" aria-live="polite">
+                        <h3>No ticket data available</h3>
+                        <p>{{ stateMessage() }}</p>
+                        <p class="state-description">
+                          No requester, message, attachment, assignment or response appears in this
+                          view.
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel-card" aria-labelledby="resources-heading">
+            <div class="panel-heading">
+              <div>
+                <h2 id="resources-heading">Help center resources</h2>
+                <p class="muted">Public article content is unavailable.</p>
+              </div>
+              <a href="/support/knowledge-base">Open knowledge base</a>
+            </div>
+            <div class="panel-body">
+              <p class="muted">
+                No article previews are loaded. Internal administrative documentation is not shown here.
+              </p>
+            </div>
+          </section>
+        </div>
 
         <div class="support-aside">
           <section class="panel-card" aria-labelledby="ticket-detail-heading">
@@ -166,20 +183,6 @@
           </section>
         </div>
       </div>
-      <section class="panel-card" aria-labelledby="resources-heading">
-        <div class="panel-heading">
-          <div>
-            <h2 id="resources-heading">Help center resources</h2>
-            <p class="muted">Public article content is unavailable.</p>
-          </div>
-          <a href="/support/knowledge-base">Open knowledge base</a>
-        </div>
-        <div class="panel-body">
-          <p class="muted">
-            No article previews are loaded. Internal administrative documentation is not shown here.
-          </p>
-        </div>
-      </section>
     } @else if (screen() === 'AD42') {
       <div class="knowledge-layout">
         <section class="panel-card" aria-labelledby="category-heading">

@@ -32,6 +32,15 @@ describe('AD15 telemetry and safe case navigation', () => {
   it('never invents missing chart metrics', () => {
     const f = setup();
     expect(f.componentInstance.metric('missing')).toBeNull();
+    f.componentRef.setInput('view', {
+      ...AD15_FIXTURE,
+      data: { ...AD15_FIXTURE.data!, fields: { geometry14: { value: '0' } } },
+    });
+    f.detectChanges();
+    expect(f.componentInstance.metric('geometry14')).toBe(0);
+    expect(f.componentInstance.metric('geometry15')).toBeNull();
+    const gauges = [...f.nativeElement.querySelectorAll('.gauge-bar-fill')] as HTMLElement[];
+    expect(gauges.map((gauge) => gauge.style.width)).toEqual(['0%', '0%', '0%']);
     f.componentRef.setInput('view', { status: 'unavailable' });
     f.detectChanges();
     expect(f.nativeElement.querySelector('.bar-scam')).toBeNull();

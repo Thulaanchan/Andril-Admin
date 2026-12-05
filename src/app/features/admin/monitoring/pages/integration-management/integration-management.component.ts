@@ -27,14 +27,14 @@ export class IntegrationManagementComponent {
         columns: ['Connector', 'Purpose', 'Status', 'Request volume', 'Webhooks'],
       },
       {
-        title: 'API usage overview',
-        description: 'Request and error rates need an approved telemetry source.',
-        span: 'main',
-      },
-      {
         title: 'Rate limits and quotas',
         description: 'No approved quota or rate-limit configuration is available.',
         span: 'side',
+      },
+      {
+        title: 'API usage overview',
+        description: 'Request and error rates need an approved telemetry source.',
+        span: 'main',
       },
       {
         title: 'API keys and webhooks',

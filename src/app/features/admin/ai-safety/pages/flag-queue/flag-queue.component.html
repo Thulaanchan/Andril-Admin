@@ -340,7 +340,7 @@
                 <div
                   class="gauge-bar-fill"
                   style="background: #01999a"
-                  [style.width.%]="metric('geometry14')"
+                  [style.width.%]="metric('geometry14') ?? 0"
                 ></div>
               </div>
             </div>
@@ -352,7 +352,7 @@
                 <div
                   class="gauge-bar-fill"
                   style="background: #f59e0b"
-                  [style.width.%]="metric('geometry15')"
+                  [style.width.%]="metric('geometry15') ?? 0"
                 ></div>
               </div>
             </div>
@@ -364,7 +364,7 @@
                 <div
                   class="gauge-bar-fill"
                   style="background: #3b82f6"
-                  [style.width.%]="metric('geometry16')"
+                  [style.width.%]="metric('geometry16') ?? 0"
                 ></div>
               </div>
             </div>
