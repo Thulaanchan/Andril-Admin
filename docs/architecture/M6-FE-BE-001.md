@@ -94,3 +94,38 @@ Both frontend builds, 619 Angular tests, 20 production-isolation tests, the prod
 Live authenticated HTTP and browser acceptance remain pending the isolated configuration and accounts above. Backend source review found that the Admin MFA session validator consults the provider projection, while owner revocation updates the local owned session. The isolated backend correction candidate adds the restricted owned-session active check to the Admin validator. Four focused backend security tests passed, including a new regression requiring an active owned session even when the provider reports the session active. M2 and M5 own backend review and the isolated proof that a revoked bearer loses Admin access. The frontend logout check proves only what the current-session endpoint reports. No backend change was merged or deployed.
 
 Exact-SHA Foundation CI is tracked on the Admin commit carrying R2. Operational activation remains conditional on the isolated acceptance and backend revocation proof.
+
+## R3 · Isolated acceptance configuration
+
+Use this nonsecret template for the isolated environment's public backend-config.json. Replace every placeholder with a value approved for the same environment. Supply module only for an approved scoped permission and use the exact approved module. Repeat the route entry only for approved Angular route patterns. The landing path must have its own mapped admission grant. The placeholders are intentionally invalid and leave sign-in disabled.
+
+```json
+{
+  "apiBaseUrl": "<approved-isolated-https-backend-origin>",
+  "adminAuth": {
+    "projectUrl": "<verified-https-supabase-project-origin>",
+    "publishableKey": "<verified-sb_publishable-client-key>",
+    "enrollment": "<pre-enrolled-or-allow-totp-enrollment>",
+    "landingPath": "<approved-absolute-angular-landing-path>",
+    "routePermissions": {
+      "<approved-angular-route-pattern-without-leading-slash>": {
+        "permission": "<approved-permission-key>"
+      }
+    }
+  }
+}
+```
+
+- M2 provides the isolated HTTPS origin, exact Angular CORS allowlist, verified Supabase project and publishable key, TOTP policy, and a host with the consolidated migrations, confirmed-user and MFA evidence, provider projection, restricted Admin grant and owned-session readers, and owner-session writer.
+- M2 and M6 provide the landing and per-route permission matrix and authorize dedicated staff and ordinary-user test accounts with scoped and expirable test grants through the approved secure channel. Credentials and TOTP setup material belong in the secure channel.
+- Live acceptance requires a fresh browser sign-in and MFA run, session and route checks, and server logout verification against permission evaluation and an authorized read endpoint. Record only sanitized outcomes and the exact deployed backend SHA.
+
+### R3 · Backend publication and current verdict
+
+The correction was reconciled against Develop at c5ea6660d030f1ccf97afbb7e58807cd2d7f230a and published as [backend PR 886](https://github.com/Thulaanchan/Andril-Backend/pull/886) at a23524110e7633d6a3a3a41743802a75f60517b6. It connects the Admin validator to the canonical restricted owned-session revision reader in addition to the provider authority. M5 merge acceptance and independent review were requested. The PR remains open pending those approvals and CI closure.
+
+Twelve focused security tests passed, including the existing four-test Admin MFA suite. Twenty-one integration and PostgreSQL tests passed on a disposable loopback instance with zero skips. The new production-composition regression required active owned evidence and denied missing, expired, revoked, foreign, elevated-reader and unavailable evidence.
+
+[Exact-head backend CI](https://github.com/Thulaanchan/Andril-Backend/actions/runs/47508724440) built successfully and failed the same five test cases as [Develop baseline CI](https://github.com/Thulaanchan/Andril-Backend/actions/runs/47505988473). [Member-02 QA](https://github.com/Thulaanchan/Andril-Backend/actions/runs/47508724369) failed its report because the protected jobs skipped under the branch allowlist. M5 and the workflow owners must resolve the baseline failures and provide the approved CI path.
+
+**Integration acceptance remains conditional.** The isolated HTTPS origin, approved project and route values, and test accounts were unavailable. Live browser MFA, authenticated permission and navigation checks, and denial of previously issued bearer access to the permission endpoint and an authorized Admin read were not run. The local PostgreSQL result verifies the session authority boundary. The browser provider and transport are unchanged in R3.
