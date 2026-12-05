@@ -3,6 +3,8 @@ export interface ReviewPanel {
   readonly columns?: readonly string[];
   readonly filters?: readonly string[];
   readonly notesLabel?: string;
+  readonly note?: string;
+  readonly secondaryChartTitle?: string;
   readonly kind?:
     | 'chart'
     | 'device'

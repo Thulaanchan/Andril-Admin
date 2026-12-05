@@ -123,6 +123,9 @@
             [style.--panel-height.px]="panel.minHeight"
           >
             <h2>{{ panel.title }}</h2>
+            @if (panel.note; as note) {
+              <p class="overlay-note overlay-warning" role="note">{{ note }}</p>
+            }
             @if (panel.filters) {
               <ng-container
                 [ngTemplateOutlet]="reviewFilters"
@@ -241,9 +244,17 @@
                 </button>
               </fieldset>
             } @else if (panel.kind === 'chart') {
-              <div class="chart" role="img" [attr.aria-label]="panel.title + ': data unavailable'">
-                <span>Unavailable</span>
-              </div>
+              @if (panel.secondaryChartTitle; as trendTitle) {
+                <div class="chart-pair">
+                  <p class="chart-unavailable">Outcome data unavailable</p>
+                  <h3>{{ trendTitle }}</h3>
+                  <p class="chart-unavailable chart-trend">Trend data unavailable</p>
+                </div>
+              } @else {
+                <div class="chart" role="img" [attr.aria-label]="panel.title + ': data unavailable'">
+                  <span>Unavailable</span>
+                </div>
+              }
             } @else if (panel.kind === 'diff') {
               <div class="overlay-compare">
                 <section>

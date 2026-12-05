@@ -573,3 +573,62 @@ td {
 .review-notes {
   grid-column: 1 / -1;
 }
+
+.review[data-screen='AD77'] .review-lifecycle {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.review[data-screen='AD77'] .review-lifecycle li {
+  position: relative;
+  display: block;
+  padding: 0 0 14px 22px;
+  text-align: start;
+}
+
+.review[data-screen='AD77'] .review-lifecycle li::before {
+  position: absolute;
+  inset: 3px auto auto 0;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.review[data-screen='AD77'] .review-lifecycle li + li::after {
+  content: '';
+  position: absolute;
+  inset: -15px auto auto 5px;
+  height: 18px;
+  border-inline-start: 2px solid #d8e8e6;
+}
+
+.review[data-screen='AD77'] .review-lifecycle small {
+  display: block;
+}
+
+.chart-pair h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+}
+
+.chart-unavailable {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  margin: 0;
+  border: 1px solid #e0eceb;
+  color: #526873;
+  background: #f3f9f8;
+  font-size: 13px;
+}
+
+.chart-trend {
+  min-height: 84px;
+}
+
+@media (max-width: 1190px) {
+  .review[data-screen='AD47'] .panel {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    min-height: 0;
+  }
+}

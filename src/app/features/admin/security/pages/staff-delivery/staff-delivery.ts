@@ -11,10 +11,10 @@ export const staffDeliveryFailure: CanonicalReview = {
   panels: [
     {
       title: 'Failed notification overview',
-      kind: 'fields',
+      kind: 'summary',
       labels: ['Report', 'Channel', 'Recipient status', 'Failure category'],
+      note: 'Provider diagnostic unavailable. Recipient details require a verified staff delivery record.',
       span: 12,
-      minHeight: 245,
     },
     {
       title: 'Investigation & recipient remediation',
@@ -25,7 +25,7 @@ export const staffDeliveryFailure: CanonicalReview = {
     },
     {
       title: 'Delivery lifecycle stepper',
-      kind: 'steps',
+      kind: 'lifecycle',
       labels: ['Scheduled', 'Dispatched', 'Delivery result', 'Review'],
       span: 4,
       minHeight: 250,
@@ -47,6 +47,7 @@ export const staffDeliveryFailure: CanonicalReview = {
       title: 'Associated audit records',
       kind: 'fields',
       labels: ['Audit reference', 'Outcome', 'Timestamp'],
+      note: 'Recipient remediation and delivery retry require verified authorization.',
       span: 4,
       minHeight: 245,
     },
@@ -164,16 +165,19 @@ export const retryAnalytics: CanonicalReview = {
   ],
   filters: ['Date range', 'Product module', 'Channel'],
   panels: [
-    { title: 'Retry outcome resolution efficacy', kind: 'chart', span: 7, minHeight: 140 },
+    {
+      title: 'Retry outcome resolution efficacy',
+      kind: 'chart',
+      secondaryChartTitle: 'Delivery & retry daily trend',
+      span: 7,
+    },
     {
       title: 'Top failure causes breakdown',
       kind: 'fields',
       labels: ['Failure category', 'Share', 'Trend'],
       span: 5,
-      minHeight: 345,
-      rowSpan: 2,
+
     },
-    { title: 'Delivery & retry daily trend', kind: 'chart', span: 7, minHeight: 190 },
     {
       title: 'Recent retry activity log',
       columns: [

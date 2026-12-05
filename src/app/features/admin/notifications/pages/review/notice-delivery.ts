@@ -123,7 +123,14 @@ export const dispatchFailure: CanonicalReview = {
   ...communications,
   id: 'AD47',
   title: 'Notification Dispatch Failure Diagnostic & Triage',
-  metrics: ['Dispatch volume', 'Successful deliveries', 'Eligible failures', 'Permanent failures'],
+  metrics: [
+    'Total notifications',
+    'Delivered successfully',
+    'Pending retry',
+    'Permanent failures',
+    'Under investigation',
+    'Resolved incidents',
+  ],
   filters: ['Channel', 'Product module', 'Failure category'],
   navigationTabs: [
     'Failure investigation',
@@ -134,25 +141,28 @@ export const dispatchFailure: CanonicalReview = {
     {
       title: 'Incidents under investigation',
       columns: ['Incident', 'Product module', 'Status'],
-      span: 4,
-      minHeight: 520,
-      rowSpan: 2,
+      span: 3,
+      rowSpan: 3,
     },
     {
-      title: 'Delivery incident timeline',
-      labels: ['Scheduled', 'Dispatched', 'Provider outcome', 'Triage'],
-      span: 4,
-      minHeight: 220,
+      title: 'Incident diagnostic dossier',
+      kind: 'summary',
+      labels: ['Campaign', 'Dispatch channel', 'Scope'],
+      span: 9,
     },
     {
       title: 'Detected root cause',
       labels: ['Failure category', 'Affected channel', 'Eligibility'],
+      span: 5,
+    },
+    {
+      title: 'Delivery incident timeline',
+      kind: 'lifecycle',
+      labels: ['Scheduled', 'Dispatched', 'Provider outcome', 'Triage'],
       span: 4,
-      minHeight: 220,
     },
     {
       title: 'Recipient failure triage',
-
       columns: [
         'User ID',
         'Account email / handle',
@@ -161,8 +171,8 @@ export const dispatchFailure: CanonicalReview = {
         'Retry eligibility',
         'Actions',
       ],
-      span: 8,
-      minHeight: 290,
+      span: 9,
+      minHeight: 225,
     },
   ],
   overlays: [
