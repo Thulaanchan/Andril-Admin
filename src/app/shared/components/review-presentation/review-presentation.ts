@@ -110,8 +110,8 @@ export abstract class ReviewPresentation {
       ? field.value
       : 'Unavailable';
   }
-  iconText(key: string): string {
-    const value = this.text(key).trim();
+  iconText(key: string, row?: ReviewRow): string {
+    const value = this.text(key, row).trim();
     return !value || value === 'Unavailable' ? '—' : value;
   }
   moduleAllowed(module: ModuleScope): boolean {

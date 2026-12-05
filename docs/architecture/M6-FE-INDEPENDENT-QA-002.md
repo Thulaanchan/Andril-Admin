@@ -2,13 +2,13 @@
 
 QA-002 started from Admin commit bbaddbadf7660103ff9eaf640c83d9edadc30d08. The QA-001 standalone presentation harness reproduced AD05 and AD07 with authorized empty fields at four desktop viewport sizes.
 
-## AD05, AD06 and AD07 regressions
+## AD04, AD05, AD06 and AD07 regressions
 
-AD05 passed the full fallback string to a 72px avatar. AD07 passed the same fallback to three 52px module avatars and four 36px KPI icons. The placeholder is now a decorative dash. Each box retains its dimensions and contains long authorized icon strings. The surrounding text keeps its readable unavailable state. A review of other fixed-width display fields confirmed the same overlap in the 44px AD06 restrictions avatar. AD06 uses the same fallback and containment.
+AD05 passed the full fallback string to a 72px avatar. AD07 passed the same fallback to three 52px module avatars and four 36px KPI icons. The placeholder is now a decorative dash. Each box retains its dimensions and contains long authorized icon strings. The surrounding text keeps its readable unavailable state. A review of other fixed-width display fields confirmed the same overlap in the 44px AD06 restrictions avatar. AD06 uses the same fallback and containment. Comparing the recovered AD04 original revealed the same KPI icon overflow in the account directory. AD04 applies the bounded presentation to KPI icons and row avatars.
 
 AD07 used constant bar widths even when the authorized value was absent. The chart retains its tracks and text. Explicit, bounded percentages drive the bar widths, explicit zero renders at zero width, and unavailable values have no fill. Each row still requires its module grant and reads through the minimized presentation boundary.
 
-Fresh isolated Edge captures cover 1920×1080, 1440×900, 1366×768 and 1280×720. The external harness supplies empty authorized fields and recorded visible keyboard focus, zero document overflow, zero broken assets and zero page errors across all twelve captures.
+Fresh isolated Edge captures cover 1920×1080, 1440×900, 1366×768 and 1280×720. The external harness supplies empty authorized fields and recorded visible keyboard focus, zero document overflow, zero broken assets and zero page errors across the targeted captures.
 
 ## Navigation timeout
 
