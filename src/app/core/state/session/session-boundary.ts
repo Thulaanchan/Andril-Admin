@@ -21,6 +21,18 @@ export class SessionBoundary {
   );
   readonly state = this.current.asReadonly();
   readonly available = this.provider.available;
+  private readonly revokeWarning = signal(false);
+  readonly logoutWarning = this.revokeWarning.asReadonly();
+
+  get landingPath(): string | undefined {
+    return this.provider.landingPath;
+  }
+
+  allowsRoute(path: string): boolean {
+    if (!this.provider.routePermission) return true;
+    const grant = this.provider.routePermission(path);
+    return !!grant && this.allows(grant.permission, grant.module);
+  }
   private generation = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private pendingRevalidation?: Promise<boolean>;
@@ -29,6 +41,7 @@ export class SessionBoundary {
       this.generation++;
       this.pendingRevalidation = undefined;
       this.clearTimer();
+      this.provider.clear?.();
     });
   }
 
@@ -44,9 +57,22 @@ export class SessionBoundary {
     this.generation++;
     this.pendingRevalidation = undefined;
     this.replace({ status });
+    if (status !== 'authenticating') this.provider.clear?.();
   }
   logout(): void {
+    let remote: Promise<boolean> | undefined;
+    try {
+      remote = this.provider.logout?.();
+    } catch {
+      remote = Promise.resolve(false);
+    }
     this.invalidate(this.available ? 'unauthenticated' : 'unavailable');
+    this.revokeWarning.set(false);
+    const epoch = this.generation;
+    const report = (revoked: boolean) => {
+      if (epoch === this.generation && !revoked) this.revokeWarning.set(true);
+    };
+    void remote?.then(report, () => report(false));
   }
   deny(): void {
     this.invalidate('denied');
@@ -221,12 +247,13 @@ export class SessionBoundary {
           return;
         }
       }
-      this.replace({ status: resolved.kind === 'unavailable' ? 'unavailable' : 'denied' });
+      this.invalidate(resolved.kind === 'unavailable' ? 'unavailable' : 'denied');
       return;
     }
-    this.replace({ status: result.kind === 'unavailable' ? 'unavailable' : 'denied' });
+    this.invalidate(result.kind === 'unavailable' ? 'unavailable' : 'denied');
   }
   async signIn(credentials: Credentials): Promise<void> {
+    this.revokeWarning.set(false);
     this.invalidate(this.available ? 'authenticating' : 'unavailable');
     if (!this.available) return;
     const epoch = this.generation;
@@ -250,6 +277,21 @@ export class SessionBoundary {
       if (epoch === this.generation) this.invalidate('unavailable');
     }
   }
+  async selectFactor(factorId: string): Promise<void> {
+    if (!this.available || !this.provider.selectFactor || !this.hasChallenge()) return;
+    const challenge = this.current().challenge!;
+    if (challenge.factorId === factorId || !challenge.factors?.some((factor) => factor.id === factorId))
+      return;
+    this.invalidate('authenticating');
+    this.schedule(challenge.expiresAt);
+    const epoch = this.generation;
+    try {
+      await this.apply(await this.provider.selectFactor(factorId), epoch, challenge.expiresAt);
+    } catch {
+      if (epoch === this.generation) this.invalidate('unavailable');
+    }
+  }
+
   async resend(): Promise<void> {
     if (!this.available || !this.hasChallenge() || Date.now() < this.current().challenge!.resendAt)
       return;

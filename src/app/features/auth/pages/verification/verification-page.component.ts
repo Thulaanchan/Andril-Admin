@@ -22,6 +22,7 @@ export class VerificationPageComponent {
   readonly resendAvailable = input(false);
   readonly verifyRequested = output<string>();
   readonly resendRequested = output<void>();
+  readonly factorSelected = output<string>();
   readonly cancelled = output<void>();
   readonly values = signal<string[]>([]);
   readonly inputError = signal(false);

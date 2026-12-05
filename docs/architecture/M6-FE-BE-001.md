@@ -1,6 +1,6 @@
 # M6-FE-BE-001 Admin authentication and session integration
 
-**Verdict · CONDITIONAL.** The frontend session and navigation safeguards passed. Live Admin authentication and authenticated HTTP acceptance remain pending an approved browser identity flow and a provisioned acceptance environment.
+**Verdict · CONDITIONAL.** R2 implements the configuration-gated browser provider and passes local frontend verification. Live authenticated acceptance and authoritative server revocation across Admin endpoints remain pending.
 
 ## Verified backend authority
 
@@ -67,3 +67,30 @@ The isolated host still needs exact-origin CORS, confirmed identity, a current-s
 
 No authenticated HTTP or MFA acceptance was recorded. Isolated frontend contract tests cover matching and substituted session IDs, expiry, scope mismatch, denied requests, transport failure and the revisioned revoke request and receipt. They exercise the client seam with controlled responses. Existing local logout still clears the frontend state. Server revocation has a transport method and remains unwired to the inactive provider.
 R1 verification passed both frontend builds, all 609 Angular tests, all 20 production-isolation tests, the production verifier and the diff check. The actual Angular build displayed unavailable sign-in on AD01 and redirected direct AD02 and protected user navigation to AD01. Exact-SHA Foundation checks are recorded on the Admin commit that adds this section.
+
+
+## R2 · Configuration-driven browser provider
+
+Authority is AND-M2-M6-ADMIN-AUTH-INTEGRATION-APPROVAL-20261205. The frontend started at ad024c7c0d3abe9a8edad17f075854fe6d237e06. Backend Develop was verified at 6ac0926299d6bc42a22932cd0d1eaf992c703546. The R1 account-session, Admin permission and owner-revocation contracts remain the frontend transport. [Current backend permission catalog](https://github.com/Thulaanchan/Andril-Backend/blob/6ac0926299d6bc42a22932cd0d1eaf992c703546/src/Andril.API/Authorization/Admin/ApprovedAdminPermissions.cs)
+
+The registered AUTH_PROVIDER uses the auth client from the official @supabase/supabase-js 2.120.0 package and pins browser auth requests to the configured provider's HTTPS Auth origin. Provider sessions live in memory. Persistence, automatic refresh and URL session detection are disabled. AD01 uses Supabase password sign-in. AD02 offers verified TOTP factor selection and, where the explicit policy permits, TOTP enrollment and verification. Challenges have a provider deadline and are tied to the selected factor. [Supabase JavaScript initialization](https://supabase.com/docs/reference/javascript/initializing) · [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa)
+
+AdminAuthApi checks current standing and the owned session revision through the existing account-session endpoint. Before retaining Admin access, the provider binds the MFA result and verified user to the same subject and provider session, requires a positive exact-scope Admin decision for the mapped landing route, and rechecks the session revision. Other mapped routes require their own approved grant. Unmapped routes, mismatched identities, expired or revoked sessions, and stale responses deny access.
+
+Logout clears local auth state before requesting remote revocation. The provider requests an owned-session revoke with the current revision and a UUID idempotency key, then requires the account-session endpoint to deny the retained bearer before reporting remote confirmation. Unconfirmed remote logout is reported without exposing credentials or provider errors.
+
+### Configuration and owners
+
+The existing public backend-config.json supports an optional adminAuth object. Its projectUrl is the approved HTTPS Supabase project origin and publishableKey is its sb_publishable_ client key. enrollment is pre-enrolled or allow-totp-enrollment. landingPath is a configured static route beginning with a slash. routePermissions maps exact Angular route patterns without their leading slash to an approved permission and, where required, a module. Missing or invalid auth settings disable browser sign-in. No operational route assignments or project settings were committed.
+
+- M2 supplies the verified project origin, publishable key, approved TOTP enrollment policy and isolated staff and ordinary-user accounts.
+- M2 and M6 supply the approved landing and per-route permission mappings with exact module scope.
+- The isolated host needs exact-origin CORS, confirmed Supabase users, current MFA and provider projection, the restricted Admin grant reader, an active owned-session revision reader and the owner-session writer. Provide approved accounts through the secure channel.
+
+### Verification and remaining acceptance
+
+Both frontend builds, 619 Angular tests, 20 production-isolation tests, the production verifier and diff check passed. Full and production-only npm audits reported zero known vulnerabilities. Controlled SDK and transport tests cover identity, MFA, permission scope, expiry, failure and logout. The actual production Angular build on loopback displayed unavailable sign-in on AD01 and redirected direct AD02 and protected user navigation to AD01. No page exceptions or non-loopback requests were observed.
+
+Live authenticated HTTP and browser acceptance remain pending the isolated configuration and accounts above. Backend source review found that the Admin MFA session validator consults the provider projection, while owner revocation updates the local owned session. The isolated backend correction candidate adds the restricted owned-session active check to the Admin validator. Four focused backend security tests passed, including a new regression requiring an active owned session even when the provider reports the session active. M2 and M5 own backend review and the isolated proof that a revoked bearer loses Admin access. The frontend logout check proves only what the current-session endpoint reports. No backend change was merged or deployed.
+
+Exact-SHA Foundation CI is tracked on the Admin commit carrying R2. Operational activation remains conditional on the isolated acceptance and backend revocation proof.

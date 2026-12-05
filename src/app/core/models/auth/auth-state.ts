@@ -4,6 +4,10 @@ export interface Credentials {
   readonly email: string;
   readonly password: string;
 }
+export interface VerificationFactor {
+  readonly id: string;
+  readonly label: string;
+}
 export interface VerificationChallenge {
   readonly label: string;
   readonly destination: string;
@@ -11,6 +15,10 @@ export interface VerificationChallenge {
   readonly alphabet: 'numeric' | 'alphanumeric';
   readonly expiresAt: number;
   readonly resendAt: number;
+  readonly factors?: readonly VerificationFactor[];
+  readonly factorId?: string;
+  readonly enrollmentSecret?: string;
+  readonly invalidCode?: boolean;
 }
 export interface VerifiedSession {
   readonly subject: string;

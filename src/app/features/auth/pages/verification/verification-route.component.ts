@@ -21,7 +21,8 @@ import { VerificationPageComponent } from './verification-page.component';
     "
     [remaining]="remaining()"
     [resendAvailable]="resendAvailable()"
-    (verifyRequested)="session.verify($event)"
+    (verifyRequested)="verify($event)"
+    (factorSelected)="session.selectFactor($event)"
     (resendRequested)="session.resend()"
     (cancelled)="cancel()"
   />`,
@@ -47,6 +48,12 @@ export class VerificationRouteComponent {
     const timer = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
+  async verify(code: string): Promise<void> {
+    await this.session.verify(code);
+    const landing = this.session.landingPath;
+    if (this.session.hasSession() && landing) await this.router.navigateByUrl(landing);
+  }
+
   async cancel(): Promise<void> {
     this.session.logout();
     await this.router.navigateByUrl('/auth/login');

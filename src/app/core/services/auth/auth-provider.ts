@@ -1,12 +1,17 @@
 import { InjectionToken } from '@angular/core';
 import { AuthResult, Credentials, SessionResult } from '../../models/auth/auth-state';
-import { PermissionDefinition } from '../../models/permissions/permission';
+import { PermissionDefinition, PermissionGrant } from '../../models/permissions/permission';
 export interface AuthProvider {
   readonly available: boolean;
   signIn(credentials: Credentials): Promise<AuthResult>;
   verify(code: string): Promise<AuthResult>;
   resend(): Promise<AuthResult>;
   readSession(): Promise<SessionResult>;
+  readonly landingPath?: string;
+  routePermission?(path: string): PermissionGrant | undefined;
+  selectFactor?(factorId: string): Promise<AuthResult>;
+  clear?(): void;
+  logout?(): Promise<boolean>;
 }
 // No transport, endpoint, token, identity storage or grant issuer is registered.
 class UnavailableAuthProvider implements AuthProvider {

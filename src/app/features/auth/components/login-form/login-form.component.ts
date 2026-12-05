@@ -8,6 +8,8 @@ import { Credentials } from '../../../../core/models/auth/auth-state';
   templateUrl: './login-form.component.html',
 })
 export class LoginFormComponent {
+  readonly logoutWarning = input(false);
+  readonly providerFailure = input(false);
   readonly available = input(false);
   readonly busy = input(false);
   readonly invalidCredentials = input(false);

@@ -10,6 +10,12 @@
     Administrative sign-in is currently unavailable. Credential entry is disabled.
   </p>
 }
+@if (providerFailure()) {
+  <p class="notice" role="status">The sign-in service could not be reached or verified. Try again.</p>
+}
+@if (logoutWarning()) {
+  <p class="notice" role="status">Signed out here. Server session revocation could not be confirmed.</p>
+}
 @if (invalidCredentials()) {
   <p class="notice error" role="alert">
     Sign-in was not accepted. Check your credentials and try again.

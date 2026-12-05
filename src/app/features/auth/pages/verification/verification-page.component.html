@@ -111,7 +111,7 @@
           Your verification challenge has expired. Return to Admin Login.
         </p>
       }
-      @if (view() === 'invalid' || inputError()) {
+      @if (view() === 'invalid' || challenge()?.invalidCode || inputError()) {
         <p class="notice error" role="alert">
           The verification code was not accepted. Check the challenge and try again.
         </p>
@@ -132,6 +132,22 @@
         aria-label="Admin verification"
       >
         <fieldset [disabled]="disabled()">
+          @if ((challenge()?.factors?.length ?? 0) > 1) {
+            <label for="admin-factor">Authenticator</label>
+            <select
+              id="admin-factor"
+              [value]="challenge()?.factorId"
+              (change)="values.set([]); factorSelected.emit($any($event.target).value)"
+            >
+              @for (factor of challenge()?.factors; track factor.id) {
+                <option [value]="factor.id">{{ factor.label }}</option>
+              }
+            </select>
+          }
+          @if (challenge()?.enrollmentSecret; as secret) {
+            <p class="notice">Add this setup key to your authenticator app, then enter its code.</p>
+            <code>{{ secret }}</code>
+          }
           <div class="otp-label">
             <span id="code-label">Verification Code</span
             ><span class="helper">{{
@@ -149,7 +165,7 @@
                 [attr.inputmode]="challenge()?.alphabet === 'numeric' ? 'numeric' : 'text'"
                 maxlength="1"
                 autocomplete="off"
-                [attr.aria-invalid]="view() === 'invalid' || inputError()"
+                [attr.aria-invalid]="view() === 'invalid' || challenge()?.invalidCode || inputError()"
                 (input)="onInput($event, index)"
                 (keydown)="onKey($event, index)"
                 (paste)="onPaste($event)"
@@ -159,14 +175,14 @@
           <div class="timer-row">
             <span
               >Code expires in <span class="timer-val">{{ remaining() }}</span></span
-            ><button
+            >@if (!challenge()?.factors) {<button
               type="button"
               class="resend-link"
               [disabled]="disabled() || !resendAvailable()"
               (click)="resend()"
             >
               Resend code
-            </button>
+            </button>}
           </div>
           <div class="form-options">
             <label class="checkbox-label"

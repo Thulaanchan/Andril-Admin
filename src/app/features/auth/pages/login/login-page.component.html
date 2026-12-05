@@ -91,6 +91,8 @@
     <section class="login-card" aria-labelledby="card-heading">
       <app-login-form
         [available]="session.available"
+        [logoutWarning]="session.logoutWarning()"
+        [providerFailure]="session.available && session.state().status === 'unavailable'"
         [busy]="session.state().status === 'authenticating'"
         [invalidCredentials]="session.state().status === 'denied'"
         (submitted)="signIn($event)"

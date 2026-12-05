@@ -20,13 +20,22 @@ const source = await files('src');
 for (const file of source.filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts'))) {
   const text = await readFile(file, 'utf8');
   const approvedBackendEndpoint = file === 'src/app/core/api/backend-endpoint.ts';
+  const approvedSupabaseProvider = file === 'src/app/core/services/auth/supabase-admin-provider.ts';
   const approvedAdminAuthApi = file === 'src/app/core/api/adapters/admin-auth-api.ts';
   const endpointFetches = approvedBackendEndpoint
     ? [...text.matchAll(/fetch\([\s\S]*?\);/g)].map(([call]) => call)
     : [];
   if (
     /sessionStorage|localStorage|provideHttpClient|HttpClient|WebSocket|XMLHttpRequest/.test(text) ||
-    (/fetch\(/.test(text) && !approvedBackendEndpoint && !approvedAdminAuthApi) ||
+    (/fetch\(/.test(text) && !approvedBackendEndpoint && !approvedAdminAuthApi && !approvedSupabaseProvider) ||
+    (approvedSupabaseProvider &&
+      ([...text.matchAll(/fetch\(/g)].length !== 1 ||
+        !text.includes("persistSession: false") ||
+        !text.includes("autoRefreshToken: false") ||
+        !text.includes("detectSessionInUrl: false") ||
+        !text.includes("url.origin !== config.projectUrl") ||
+        !text.includes("redirect: 'error'") ||
+        !text.includes("credentials: 'omit'"))) ||
     (approvedAdminAuthApi &&
       (!text.includes("const origin = this.endpoint.apiBaseUrl;") ||
         !text.includes("fetch(origin + path, {") ||
