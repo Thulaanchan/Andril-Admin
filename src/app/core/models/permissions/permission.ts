@@ -6,4 +6,6 @@ export interface PermissionGrant {
 export interface PermissionDefinition {
   readonly permission: string;
   readonly moduleScoped: boolean;
+  readonly accountWideAllowed?: boolean;
+  readonly fixedModule?: ModuleScope;
 }

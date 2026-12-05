@@ -33,7 +33,7 @@ describe('Explicit errors and route ordering', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: SessionBoundary, useValue: { hasSession: () => true } },
+        { provide: SessionBoundary, useValue: { hasSession: () => true, revalidate: async () => true } },
       ],
     });
     const h = await RouterTestingHarness.create('/dashboard');

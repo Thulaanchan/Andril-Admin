@@ -47,6 +47,7 @@ describe('integrated legacy review navigation', () => {
           useValue: {
             state: signal({ status: 'authenticated' }),
             hasSession: () => true,
+            revalidate: async () => true,
             allows: () => true,
           },
         },

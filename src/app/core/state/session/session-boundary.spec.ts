@@ -14,6 +14,8 @@ describe('Authoritative local session boundary', () => {
     expiresAt: Date.now() + 1000,
     resendAt: Date.now(),
   });
+  const subject = 'e710d125-82e4-4a61-89c7-eec3ac93c683';
+  const sessionId = 'c089a298-06cb-4f48-8eb2-be19eee96f84';
   const credentials = { email: 'test@example.invalid', password: 'isolated-input' };
   beforeEach(() => {
     vi.useFakeTimers();
@@ -28,7 +30,8 @@ describe('Authoritative local session boundary', () => {
       readSession: vi.fn(async (): Promise<SessionResult> => ({
         kind: 'verified',
         session: {
-          subject: 'isolated-test-subject',
+          subject,
+          sessionId,
           expiresAt: Date.now() + 1000,
           grants: [
             { permission: 'test.module.read', module: 'learning' },
@@ -45,6 +48,8 @@ describe('Authoritative local session boundary', () => {
           useValue: [
             { permission: 'test.module.read', moduleScoped: true },
             { permission: 'test.account.read', moduleScoped: false },
+            { permission: 'learning.catalogue.publish', moduleScoped: true, fixedModule: 'learning' },
+            { permission: 'admin.grant.issue', moduleScoped: true, accountWideAllowed: true },
           ],
         },
       ],
@@ -75,6 +80,87 @@ describe('Authoritative local session boundary', () => {
     expect(boundary.allows('test.account.read', 'learning')).toBe(false);
     expect(boundary.allows('test.account.read')).toBe(true);
   });
+  it('denies an ordinary authenticated identity with no recognized Admin grants', async () => {
+    vi.mocked(provider.readSession).mockResolvedValue({
+      kind: 'verified',
+      session: { subject, sessionId, expiresAt: Date.now() + 1000, grants: [] },
+    });
+    await boundary.signIn(credentials);
+    expect(boundary.state()).toEqual({ status: 'denied' });
+  });
+
+  it('preserves global-or-module and fixed-module permission boundaries', async () => {
+    vi.mocked(provider.readSession).mockResolvedValue({
+      kind: 'verified',
+      session: {
+        subject, sessionId, expiresAt: Date.now() + 1000,
+        grants: [
+          { permission: 'learning.catalogue.publish', module: 'hobbies' },
+          { permission: 'learning.catalogue.publish', module: 'learning' },
+          { permission: 'admin.grant.issue' },
+        ],
+      },
+    });
+    await boundary.signIn(credentials);
+    expect(boundary.allows('learning.catalogue.publish', 'hobbies')).toBe(false);
+    expect(boundary.allows('learning.catalogue.publish', 'learning')).toBe(true);
+    expect(boundary.allows('admin.grant.issue')).toBe(true);
+    expect(boundary.allows('admin.grant.issue', 'learning')).toBe(false);
+  });
+
+  it('denies navigation after current standing is revoked and clears grants', async () => {
+    await boundary.signIn(credentials);
+    vi.mocked(provider.readSession).mockResolvedValue({ kind: 'denied' });
+    expect(await boundary.revalidate()).toBe(false);
+    expect(boundary.state()).toEqual({ status: 'denied' });
+    expect(boundary.allows('test.account.read')).toBe(false);
+  });
+
+  it('clears authenticated state when current standing cannot be verified', async () => {
+    await boundary.signIn(credentials);
+    vi.mocked(provider.readSession).mockRejectedValue(new Error('private provider detail'));
+    expect(await boundary.revalidate()).toBe(false);
+    expect(boundary.state()).toEqual({ status: 'unavailable' });
+  });
+
+  it('rejects a substituted provider session even for the same verified subject', async () => {
+    await boundary.signIn(credentials);
+    const original = boundary.state().session!;
+    vi.mocked(provider.readSession).mockResolvedValue({
+      kind: 'verified',
+      session: { ...original, sessionId: 'ffdad712-b244-407a-8b49-454759a6ce7f' },
+    });
+    expect(await boundary.revalidate()).toBe(false);
+    expect(boundary.state()).toEqual({ status: 'denied' });
+  });
+
+  it('coalesces concurrent revalidation and discards its result after logout', async () => {
+    await boundary.signIn(credentials);
+    const original = boundary.state().session!;
+    let finish!: (result: SessionResult) => void;
+    vi.mocked(provider.readSession).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const first = boundary.revalidate();
+    const second = boundary.revalidate();
+    expect(second).toBe(first);
+    boundary.logout();
+    finish({ kind: 'verified', session: original });
+    expect(await first).toBe(false);
+    expect(provider.readSession).toHaveBeenCalledTimes(2);
+    expect(boundary.state()).toEqual({ status: 'unauthenticated' });
+  });
+
+  it('uses fresher grants without extending the original login deadline', async () => {
+    await boundary.signIn(credentials);
+    const original = boundary.state().session!;
+    vi.mocked(provider.readSession).mockResolvedValue({
+      kind: 'verified',
+      session: { ...original, expiresAt: original.expiresAt + 500, grants: [{ permission: 'test.account.read' }] },
+    });
+    expect(await boundary.revalidate()).toBe(true);
+    expect(boundary.allows('test.module.read', 'learning')).toBe(false);
+    expect(boundary.state().session?.expiresAt).toBe(original.expiresAt);
+  });
+
   it('expires sessions and invalidates permissions exactly at deadline', async () => {
     await boundary.signIn(credentials);
     vi.advanceTimersByTime(999);
@@ -119,7 +205,7 @@ describe('Authoritative local session boundary', () => {
     boundary.logout();
     finish({
       kind: 'verified',
-      session: { subject: 'test', expiresAt: Date.now() + 10000, grants: [] },
+      session: { subject, sessionId, expiresAt: Date.now() + 10000, grants: [] },
     });
     await pending;
     expect(boundary.hasSession()).toBe(false);
@@ -193,24 +279,24 @@ describe('Authoritative local session boundary', () => {
   it('denies malformed, expired and wildcard session grants', async () => {
     vi.mocked(provider.readSession).mockResolvedValue({
       kind: 'verified',
-      session: { subject: 'test', expiresAt: Date.now() - 1, grants: [] },
+      session: { subject, sessionId, expiresAt: Date.now() - 1, grants: [] },
     });
     await boundary.signIn(credentials);
     expect(boundary.state().status).toBe('denied');
     vi.mocked(provider.readSession).mockResolvedValue({
       kind: 'verified',
       session: {
-        subject: 'test',
+        subject, sessionId,
         expiresAt: Date.now() + 1000,
         grants: [{ permission: '*' }, { permission: 'unknown' }],
       },
     });
     await boundary.signIn(credentials);
-    expect(boundary.state().session?.grants).toEqual([]);
+    expect(boundary.state()).toEqual({ status: 'denied' });
   });
   it('copies and freezes provider grants against later mutation', async () => {
     const grant = { permission: 'test.account.read' };
-    const session = { subject: 'test', expiresAt: Date.now() + 1000, grants: [grant] };
+    const session = { subject, sessionId, expiresAt: Date.now() + 1000, grants: [grant] };
     vi.mocked(provider.readSession).mockResolvedValue({ kind: 'verified', session });
     await boundary.signIn(credentials);
     grant.permission = 'other';

@@ -14,6 +14,7 @@ export interface VerificationChallenge {
 }
 export interface VerifiedSession {
   readonly subject: string;
+  readonly sessionId: string;
   readonly expiresAt: number;
   readonly grants: readonly PermissionGrant[];
 }

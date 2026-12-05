@@ -9,6 +9,9 @@ import {
 } from '../../models/auth/auth-state';
 import { isModuleScope } from '../../models/module-scope/module-scope';
 
+const providerId = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+const emptyProviderId = '00000000-0000-0000-0000-000000000000';
+
 @Injectable({ providedIn: 'root' })
 export class SessionBoundary {
   private readonly provider = inject(AUTH_PROVIDER);
@@ -20,9 +23,11 @@ export class SessionBoundary {
   readonly available = this.provider.available;
   private generation = 0;
   private timer?: ReturnType<typeof setTimeout>;
+  private pendingRevalidation?: Promise<boolean>;
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
+      this.pendingRevalidation = undefined;
       this.clearTimer();
     });
   }
@@ -37,6 +42,7 @@ export class SessionBoundary {
   }
   private invalidate(status: AuthState['status']): void {
     this.generation++;
+    this.pendingRevalidation = undefined;
     this.replace({ status });
   }
   logout(): void {
@@ -64,14 +70,71 @@ export class SessionBoundary {
     return true;
   }
   allows(permission: unknown, module?: unknown): boolean {
-    if (!this.hasSession() || typeof permission !== 'string' || permission === '*') return false;
-    const definition = this.catalog.find((item) => item.permission === permission);
-    if (!definition) return false;
-    if (definition.moduleScoped ? !isModuleScope(module) : module !== undefined) return false;
-    return this.current().session!.grants.some(
-      (grant) => grant.permission === permission && grant.module === module,
+    return (
+      this.hasSession() &&
+      this.matchesPermissionScope(permission, module) &&
+      this.current().session!.grants.some(
+        (grant) => grant.permission === permission && grant.module === module,
+      )
     );
   }
+
+  private matchesPermissionScope(permission: unknown, module: unknown): boolean {
+    if (typeof permission !== 'string' || permission === '*') return false;
+    const definition = this.catalog.find((item) => item.permission === permission);
+    if (!definition) return false;
+    if (!definition.moduleScoped) return module === undefined;
+    if (module === undefined) return definition.accountWideAllowed === true && !definition.fixedModule;
+    return isModuleScope(module) && (!definition.fixedModule || definition.fixedModule === module);
+  }
+
+  revalidate(): Promise<boolean> {
+    if (!this.hasSession()) return Promise.resolve(false);
+    if (this.pendingRevalidation) return this.pendingRevalidation;
+    const current = this.current().session!;
+    const pending = this.checkCurrentSession(current, this.generation).finally(() => {
+      if (this.pendingRevalidation === pending) this.pendingRevalidation = undefined;
+    });
+    this.pendingRevalidation = pending;
+    return pending;
+  }
+
+  private async checkCurrentSession(current: VerifiedSession, epoch: number): Promise<boolean> {
+    try {
+      const result = await this.provider.readSession();
+      if (epoch !== this.generation || !this.hasSession()) return false;
+      if (result.kind !== 'verified') {
+        this.invalidate(result.kind === 'unavailable' ? 'unavailable' : 'denied');
+        return false;
+      }
+      const refreshed = this.normalizeSession(result.session);
+      if (
+        !refreshed ||
+        refreshed.subject !== current.subject ||
+        refreshed.sessionId !== current.sessionId
+      ) {
+        this.invalidate('denied');
+        return false;
+      }
+      const expiresAt = Math.min(current.expiresAt, refreshed.expiresAt);
+      const grants = refreshed.grants;
+      if (
+        expiresAt !== current.expiresAt ||
+        grants.length !== current.grants.length ||
+        grants.some((grant, index) =>
+          grant.permission !== current.grants[index].permission ||
+          grant.module !== current.grants[index].module
+        )
+      ) {
+        this.setSession(Object.freeze({ ...refreshed, expiresAt }));
+      }
+      return true;
+    } catch {
+      if (epoch === this.generation) this.invalidate('unavailable');
+      return false;
+    }
+  }
+
   private schedule(expiresAt: number): void {
     const epoch = this.generation;
     this.timer = setTimeout(
@@ -98,45 +161,39 @@ export class SessionBoundary {
       challenge.resendAt <= challenge.expiresAt
     );
   }
-  private acceptSession(session: VerifiedSession): boolean {
+  private normalizeSession(session: VerifiedSession): VerifiedSession | null {
     if (
       !session ||
       typeof session.subject !== 'string' ||
-      !session.subject.trim() ||
+      !providerId.test(session.subject) ||
+      session.subject === emptyProviderId ||
+      typeof session.sessionId !== 'string' ||
+      !providerId.test(session.sessionId) ||
+      session.sessionId === emptyProviderId ||
       !Number.isFinite(session.expiresAt) ||
       session.expiresAt <= Date.now() ||
       !Array.isArray(session.grants)
-    )
-      return false;
+    ) return null;
     const grants = session.grants
-      .filter(
-        (grant) =>
-          grant &&
-          typeof grant.permission === 'string' &&
-          grant.permission !== '*' &&
-          this.catalog.some(
-            (def) =>
-              def.permission === grant.permission &&
-              (def.moduleScoped ? isModuleScope(grant.module) : grant.module === undefined),
-          ),
-      )
-      .map((grant) =>
-        Object.freeze({
-          permission: grant.permission,
-          ...(grant.module === undefined ? {} : { module: grant.module }),
-        }),
-      );
-    this.replace({
-      status: 'authenticated',
-      session: Object.freeze({
-        subject: session.subject,
-        expiresAt: session.expiresAt,
-        grants: Object.freeze(grants),
-      }),
+      .filter((grant) => grant && this.matchesPermissionScope(grant.permission, grant.module))
+      .map((grant) => Object.freeze({
+        permission: grant.permission,
+        ...(grant.module === undefined ? {} : { module: grant.module }),
+      }));
+    if (!grants.length) return null;
+    return Object.freeze({
+      subject: session.subject.toLowerCase(),
+      sessionId: session.sessionId.toLowerCase(),
+      expiresAt: session.expiresAt,
+      grants: Object.freeze(grants),
     });
-    this.schedule(session.expiresAt);
-    return true;
   }
+
+  private setSession(session: VerifiedSession): void {
+    this.replace({ status: 'authenticated', session });
+    this.schedule(session.expiresAt);
+  }
+
   private async apply(result: AuthResult, epoch: number, deadline?: number): Promise<void> {
     if (epoch !== this.generation) return;
     if (deadline !== undefined && deadline <= Date.now()) {
@@ -157,7 +214,13 @@ export class SessionBoundary {
         this.invalidate('expired');
         return;
       }
-      if (resolved.kind === 'verified' && this.acceptSession(resolved.session)) return;
+      if (resolved.kind === 'verified') {
+        const session = this.normalizeSession(resolved.session);
+        if (session) {
+          this.setSession(session);
+          return;
+        }
+      }
       this.replace({ status: resolved.kind === 'unavailable' ? 'unavailable' : 'denied' });
       return;
     }
