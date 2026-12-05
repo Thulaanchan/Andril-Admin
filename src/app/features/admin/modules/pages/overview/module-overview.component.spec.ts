@@ -43,4 +43,37 @@ describe('AD07 canonical presentation without operational authority', () => {
     expect(f.componentInstance.reviewOpen()).toBe(false);
     expect(f.componentInstance.reviewResource()).toBe('');
   });
+  it('keeps the chart and decorative placeholders visible with no authorized fields', () => {
+    const f = setup({ ...AD07_FIXTURE, data: { ...AD07_FIXTURE.data!, fields: {} } });
+    const root = f.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.bar-track')).toHaveLength(3);
+    expect(root.querySelectorAll('.bar-fill')).toHaveLength(0);
+    const icons = [...root.querySelectorAll('.kpi-icon-box span, .mod-avatar span')];
+    expect(icons.map((icon) => icon.textContent)).toEqual(Array(7).fill('—'));
+  });
+
+  it('uses authorized percentages and preserves an explicit zero', () => {
+    const value = 'LongModuleIconLabel'.repeat(8);
+    const f = setup({
+      ...AD07_FIXTURE,
+      data: {
+        ...AD07_FIXTURE.data!,
+        fields: {
+          f8: { value: '' },
+          f20: { value, module: 'learning' },
+          f62: { value: '10 MAU (25%)', module: 'learning' },
+          f64: { value: '0', module: 'hobbies' },
+          f66: { value: 'Unavailable', module: 'social' },
+        },
+      },
+    });
+    const root = f.nativeElement as HTMLElement;
+    const bars = [...root.querySelectorAll<HTMLElement>('.bar-row')];
+    expect(bars[0].querySelector<HTMLElement>('.bar-fill')?.style.width).toBe('25%');
+    expect(bars[1].querySelector<HTMLElement>('.bar-fill')?.style.width).toBe('0%');
+    expect(bars[1].querySelector('.bar-meta')?.textContent).toContain('0');
+    expect(bars[2].querySelector('.bar-fill')).toBeNull();
+    expect(root.querySelector('.module-big-card .mod-avatar span')?.textContent).toBe(value);
+    expect(root.querySelector('.kpi-icon-box span')?.textContent).toBe('—');
+  });
 });

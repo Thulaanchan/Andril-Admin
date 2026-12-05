@@ -59,8 +59,8 @@
         <div class="kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Active Core Modules</span>
-            <div class="kpi-icon-box" style="background: #ecfdf5; color: #059669">
-              {{ text('f8') }}
+            <div class="kpi-icon-box" aria-hidden="true" style="background: #ecfdf5; color: #059669">
+              <span>{{ iconText('f8') }}</span>
             </div>
           </div>
           <div class="kpi-bottom">
@@ -73,8 +73,8 @@
         <div class="kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Platform Health Index</span>
-            <div class="kpi-icon-box" style="background: #e5f3ff; color: #0284c7">
-              {{ text('f11') }}
+            <div class="kpi-icon-box" aria-hidden="true" style="background: #e5f3ff; color: #0284c7">
+              <span>{{ iconText('f11') }}</span>
             </div>
           </div>
           <div class="kpi-bottom">
@@ -87,8 +87,8 @@
         <div class="kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Active Moderation Backlog</span>
-            <div class="kpi-icon-box" style="background: #fef2f2; color: #dc2626">
-              {{ text('f14') }}
+            <div class="kpi-icon-box" aria-hidden="true" style="background: #fef2f2; color: #dc2626">
+              <span>{{ iconText('f14') }}</span>
             </div>
           </div>
           <div class="kpi-bottom">
@@ -101,8 +101,8 @@
         <div class="kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Module Privacy Isolation</span>
-            <div class="kpi-icon-box" style="background: #f0fdf4; color: #075e63">
-              {{ text('f17') }}
+            <div class="kpi-icon-box" aria-hidden="true" style="background: #f0fdf4; color: #075e63">
+              <span>{{ iconText('f17') }}</span>
             </div>
           </div>
           <div class="kpi-bottom">
@@ -120,8 +120,8 @@
             <div>
               <div class="mod-card-top">
                 <div class="mod-header-info">
-                  <div class="mod-avatar" style="background: #e5f3ff; color: #0284c7">
-                    {{ text('f20') }}
+                  <div class="mod-avatar" aria-hidden="true" style="background: #e5f3ff; color: #0284c7">
+                    <span>{{ iconText('f20') }}</span>
                   </div>
                   <div>
                     <h3 class="mod-name-title">Learning</h3>
@@ -172,8 +172,8 @@
             <div>
               <div class="mod-card-top">
                 <div class="mod-header-info">
-                  <div class="mod-avatar" style="background: #ffe1d4; color: #d97706">
-                    {{ text('f32') }}
+                  <div class="mod-avatar" aria-hidden="true" style="background: #ffe1d4; color: #d97706">
+                    <span>{{ iconText('f32') }}</span>
                   </div>
                   <div>
                     <h3 class="mod-name-title">Hobbies &amp; Map</h3>
@@ -224,8 +224,8 @@
             <div>
               <div class="mod-card-top">
                 <div class="mod-header-info">
-                  <div class="mod-avatar" style="background: #ffe4e6; color: #e11d48">
-                    {{ text('f44') }}
+                  <div class="mod-avatar" aria-hidden="true" style="background: #ffe4e6; color: #e11d48">
+                    <span>{{ iconText('f44') }}</span>
                   </div>
                   <div>
                     <h3 class="mod-name-title">{{ text('f45') }}</h3>
@@ -293,10 +293,13 @@
               <div class="bar-row">
                 <div class="bar-meta">
                   <span style="color: #0284c7">{{ text('f61') }}</span>
-                  <span>{{ text('f62') }}</span>
+                  <span>{{ text('f62').trim() || 'Unavailable' }}</span>
                 </div>
-                <div class="bar-track">
-                  <div class="bar-fill" style="width: 50.1%; background: #0284c7"></div>
+                @let percent = distributionPercent('f62');
+                <div class="bar-track" aria-hidden="true">
+                  @if (percent !== null) {
+                    <div class="bar-fill" [style.width.%]="percent" style="background: #0284c7"></div>
+                  }
                 </div>
               </div>
             }
@@ -304,10 +307,13 @@
               <div class="bar-row">
                 <div class="bar-meta">
                   <span style="color: #d97706">{{ text('f63') }}</span>
-                  <span>{{ text('f64') }}</span>
+                  <span>{{ text('f64').trim() || 'Unavailable' }}</span>
                 </div>
-                <div class="bar-track">
-                  <div class="bar-fill" style="width: 34.8%; background: #d97706"></div>
+                @let percent = distributionPercent('f64');
+                <div class="bar-track" aria-hidden="true">
+                  @if (percent !== null) {
+                    <div class="bar-fill" [style.width.%]="percent" style="background: #d97706"></div>
+                  }
                 </div>
               </div>
             }
@@ -315,10 +321,13 @@
               <div class="bar-row">
                 <div class="bar-meta">
                   <span style="color: #e11d48">{{ text('f65') }}</span>
-                  <span>{{ text('f66') }}</span>
+                  <span>{{ text('f66').trim() || 'Unavailable' }}</span>
                 </div>
-                <div class="bar-track">
-                  <div class="bar-fill" style="width: 15.1%; background: #e11d48"></div>
+                @let percent = distributionPercent('f66');
+                <div class="bar-track" aria-hidden="true">
+                  @if (percent !== null) {
+                    <div class="bar-fill" [style.width.%]="percent" style="background: #e11d48"></div>
+                  }
                 </div>
               </div>
             }

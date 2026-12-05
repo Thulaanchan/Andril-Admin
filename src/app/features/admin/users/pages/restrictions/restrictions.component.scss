@@ -68,6 +68,7 @@
   gap: 14px;
 }
 :host .context-avatar {
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -78,6 +79,12 @@
   align-items: center;
   justify-content: center;
   font-size: 16px;
+}
+:host .context-avatar span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :host .context-meta {
   display: flex;

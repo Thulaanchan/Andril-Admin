@@ -43,4 +43,15 @@ describe('AD05 canonical presentation without operational authority', () => {
     expect(f.componentInstance.reviewOpen()).toBe(false);
     expect(f.componentInstance.reviewResource()).toBe('');
   });
+  it.each([undefined, '', 'Unavailable', 'LongAccountAvatarLabel'.repeat(8)])(
+    'contains account avatar text for %s',
+    (value) => {
+      const fields = value === undefined ? {} : { f5: { value } };
+      const f = setup({ ...AD05_FIXTURE, data: { ...AD05_FIXTURE.data!, fields } });
+      const avatar = f.nativeElement.querySelector('.hero-avatar');
+      expect(avatar.getAttribute('aria-hidden')).toBe('true');
+      expect(avatar.firstElementChild.textContent).toBe(value && value !== 'Unavailable' ? value : '—');
+      expect(f.nativeElement.querySelector('.hero-email').textContent).toBe('Unavailable');
+    },
+  );
 });

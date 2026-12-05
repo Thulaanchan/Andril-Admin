@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../../app.routes';
+import { AdminReviewRouteComponent } from './admin-review-route.component';
 import {
   ADMIN_REVIEW_PROVIDER,
   ADMIN_REVIEW_REQUIREMENTS,
@@ -31,9 +32,16 @@ describe('integrated legacy review navigation', () => {
 
   it('uses the current exact incident and denies malformed and query-supplied resource IDs', async () => {
     const load = vi.fn(async (): Promise<ReviewView> => ({ status: 'unavailable' }));
+    // Exercise routing and the real review boundary independently of lazy screen rendering.
+    const incidentRoutes = routes.map((route) =>
+      route.data?.['screen'] === 'AD37'
+        ? { ...route, loadComponent: undefined, component: AdminReviewRouteComponent }
+        : route,
+    );
+    TestBed.overrideComponent(AdminReviewRouteComponent, { set: { template: '' } });
     TestBed.configureTestingModule({
       providers: [
-        provideRouter(routes),
+        provideRouter(incidentRoutes),
         {
           provide: SessionBoundary,
           useValue: {

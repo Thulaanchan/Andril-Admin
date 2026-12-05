@@ -110,6 +110,10 @@ export abstract class ReviewPresentation {
       ? field.value
       : 'Unavailable';
   }
+  iconText(key: string): string {
+    const value = this.text(key).trim();
+    return !value || value === 'Unavailable' ? '—' : value;
+  }
   moduleAllowed(module: ModuleScope): boolean {
     return this.minimized().data?.authorizedModules.includes(module) ?? false;
   }
