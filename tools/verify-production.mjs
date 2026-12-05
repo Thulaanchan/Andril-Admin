@@ -20,12 +20,21 @@ const source = await files('src');
 for (const file of source.filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts'))) {
   const text = await readFile(file, 'utf8');
   const approvedBackendEndpoint = file === 'src/app/core/api/backend-endpoint.ts';
+  const approvedAdminAuthApi = file === 'src/app/core/api/adapters/admin-auth-api.ts';
   const endpointFetches = approvedBackendEndpoint
     ? [...text.matchAll(/fetch\([\s\S]*?\);/g)].map(([call]) => call)
     : [];
   if (
     /sessionStorage|localStorage|provideHttpClient|HttpClient|WebSocket|XMLHttpRequest/.test(text) ||
-    (/fetch\(/.test(text) && !approvedBackendEndpoint) ||
+    (/fetch\(/.test(text) && !approvedBackendEndpoint && !approvedAdminAuthApi) ||
+    (approvedAdminAuthApi &&
+      (!text.includes("const origin = this.endpoint.apiBaseUrl;") ||
+        !text.includes("fetch(origin + path, {") ||
+        [...text.matchAll(/fetch\(/g)].length !== 1 ||
+        !text.includes("credentials: 'omit'") ||
+        !text.includes("redirect: 'error'") ||
+        !text.includes("cache: 'no-store'") ||
+        !text.includes("AbortSignal.timeout("))) ||
     (approvedBackendEndpoint &&
       (endpointFetches.length !== 2 ||
         endpointFetches.some((call) =>

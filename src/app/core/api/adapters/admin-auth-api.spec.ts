@@ -1,0 +1,86 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BackendEndpoint } from '../backend-endpoint';
+import { AdminAuthApi } from './admin-auth-api';
+
+const sessionId = 'c089a298-06cb-4f48-8eb2-be19eee96f84';
+const requestId = 'e710d125-82e4-4a61-89c7-eec3ac93c683';
+const bearer = 'synthetic.test.bearer';
+const origin = 'https://acceptance.example.invalid';
+const record = { sessionId, valid: true, validUntilUtc: null, checkpoint: 'verified', revision: 7 };
+const reply = (value: unknown, status = 200) => Response.json(value, { status });
+
+describe('Admin authentication endpoint contracts', () => {
+  let api: AdminAuthApi;
+  let endpoint: { apiBaseUrl: string | null };
+  const request = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    request.mockReset();
+    vi.stubGlobal('fetch', request);
+    endpoint = { apiBaseUrl: origin };
+    TestBed.configureTestingModule({ providers: [{ provide: BackendEndpoint, useValue: endpoint }] });
+    api = TestBed.inject(AdminAuthApi);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the transport inactive until a backend origin is configured', async () => {
+    endpoint.apiBaseUrl = null;
+    expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'unavailable' });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('binds current standing to the same provider session and protects bearer transport', async () => {
+    request.mockResolvedValueOnce(reply(record));
+    expect(await api.currentSession(bearer, sessionId)).toEqual({
+      kind: 'verified', value: { sessionId, validUntil: null, revision: 7 },
+    });
+    const [url, options] = request.mock.calls[0];
+    expect(url).toBe(origin + '/api/v1/account/sessions/current');
+    expect(options).toMatchObject({ method: 'GET', credentials: 'omit', redirect: 'error', cache: 'no-store' });
+    expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer ' + bearer);
+  });
+
+  it.each([
+    { ...record, valid: false },
+    { ...record, sessionId: requestId },
+    { ...record, validUntilUtc: '2000-01-01T00:00:00Z' },
+  ])('denies a revoked, substituted or expired session', async (body) => {
+    request.mockResolvedValueOnce(reply(body));
+    expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'denied' });
+  });
+
+  it('binds the server decision to the requested permission and exact module', async () => {
+    const permission = 'safety.ai.review';
+    request
+      .mockResolvedValueOnce(reply({ permission, moduleScope: 'learning', allowed: true }))
+      .mockResolvedValueOnce(reply({ permission, moduleScope: 'learning', allowed: false }))
+      .mockResolvedValueOnce(reply({ permission, moduleScope: 'social', allowed: true }))
+      .mockResolvedValueOnce(reply({}, 400));
+    expect(await api.permission(bearer, permission, 'learning')).toEqual({ kind: 'verified', value: true });
+    expect(await api.permission(bearer, permission, 'learning')).toEqual({ kind: 'verified', value: false });
+    expect(await api.permission(bearer, permission, 'learning')).toEqual({ kind: 'unavailable' });
+    expect(await api.permission(bearer, 'unknown.permission')).toEqual({ kind: 'denied' });
+    expect(request.mock.calls[0][0]).toBe(origin + '/api/v1/admin/access-control/me/permissions?permission=safety.ai.review&moduleScope=learning');
+  });
+
+  it('requires a matching revisioned revocation receipt', async () => {
+    const session = { sessionId, validUntil: null, revision: 7 };
+    request.mockResolvedValueOnce(reply({ sessionId, operation: 'revoke', revision: 8 }));
+    expect(await api.revoke(bearer, session, requestId)).toEqual({ kind: 'verified', value: true });
+    const [url, options] = request.mock.calls[0];
+    expect(url).toBe(origin + '/api/v1/account/sessions/revoke');
+    expect(options?.method).toBe('POST');
+    expect(new Headers(options?.headers).get('Idempotency-Key')).toBe(requestId);
+    expect(JSON.parse(String(options?.body))).toEqual({ expectedRevision: 7, operation: 'revoke' });
+    request.mockResolvedValueOnce(reply({ sessionId: requestId, operation: 'revoke', revision: 8 }));
+    expect(await api.revoke(bearer, session, requestId)).toEqual({ kind: 'unavailable' });
+  });
+
+  it('fails closed on missing MFA, provider failure, and rate limits', async () => {
+    request.mockResolvedValueOnce(reply({}, 403)).mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(reply({}, 429));
+    expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'denied' });
+    expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'unavailable' });
+    expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'unavailable' });
+  });
+});

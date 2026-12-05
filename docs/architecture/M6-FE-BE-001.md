@@ -53,3 +53,17 @@ The next operational screen batch is pending that handoff and actual authenticat
 ## Publication
 
 Frontend source commit b6ba4719517b4071f9203bb130ed25d11126a0f8 was verified on remote Admin. [Exact-SHA Foundation checks passed](https://github.com/Thulaanchan/Andril-Admin/actions/runs/47491512935).
+
+
+## R1 · Approved transport implementation
+
+Authority is AND-M2-M6-ADMIN-AUTH-INTEGRATION-APPROVAL-20261205. Backend Develop was inspected at 88343cc65c34f40f5208cbac405025426d5c291e. The changes since the earlier backend checkpoint did not alter the three Admin authentication transport contracts. Member-2 was last inspected at cfe9997c7f142457c1c4d0fc1dc4861da633802b.
+
+The frontend adds AdminAuthApi in src/app/core/api/adapters/admin-auth-api.ts. Its currentSession method checks the same provider session ID, validity, expiry and owned revision through GET /api/v1/account/sessions/current. Its permission method checks one exact permission and optional module scope through GET /api/v1/admin/access-control/me/permissions. Its revoke method sends the verified standing revision and a caller-supplied UUID idempotency key to POST /api/v1/account/sessions/revoke and requires a matching receipt. These calls use the configured HTTPS BackendEndpoint, reject redirects, omit cookies, and keep bearer material out of URLs and storage.
+
+No Admin browser provider is registered in this increment. The authorization permits an implementation, but the verified nonsecret Supabase project and publishable client configuration, isolated HTTPS origin, and approved shell-entry and per-route grant mapping were not present locally. M2 owns identity configuration and the enrolled factor policy. M2 and M6 own the shell and route grant mapping and isolated staff and ordinary-user provisioning. The intended provider should obtain enrollment and challenge evidence from Supabase and require positive server permission evidence before setting Admin state. [Supabase browser MFA reference](https://supabase.com/docs/guides/auth/auth-mfa)
+
+The isolated host still needs exact-origin CORS, confirmed identity, a current-session projection, an active owned revision reader and owner-session writer, and the restricted Admin grant reader. M2 owns provision of the consolidated migrations and restricted roles. M5 retains backend merge authority. No backend migration or role change was made. Revocation of previously issued access tokens must be proven against the isolated server. In particular, the current-session endpoint checks the owned active revision, while the Admin permission reader independently checks the provider projection and fresh MFA.
+
+No authenticated HTTP or MFA acceptance was recorded. Isolated frontend contract tests cover matching and substituted session IDs, expiry, scope mismatch, denied requests, transport failure and the revisioned revoke request and receipt. They exercise the client seam with controlled responses. Existing local logout still clears the frontend state. Server revocation has a transport method and remains unwired to the inactive provider.
+R1 verification passed both frontend builds, all 609 Angular tests, all 20 production-isolation tests, the production verifier and the diff check. The actual Angular build displayed unavailable sign-in on AD01 and redirected direct AD02 and protected user navigation to AD01. Exact-SHA Foundation checks are recorded on the Admin commit that adds this section.

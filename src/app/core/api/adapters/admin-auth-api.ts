@@ -1,0 +1,96 @@
+import { inject, Injectable } from '@angular/core';
+import { ModuleScope } from '../../models/module-scope/module-scope';
+import { BackendEndpoint } from '../backend-endpoint';
+
+type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'unavailable' };
+
+interface CurrentSession {
+  sessionId: string;
+  validUntil: number | null;
+  revision: number;
+}
+
+const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+const bearer = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const denied = { kind: 'denied' } as const;
+const unavailable = { kind: 'unavailable' } as const;
+
+@Injectable({ providedIn: 'root' })
+export class AdminAuthApi {
+  private readonly endpoint = inject(BackendEndpoint);
+
+  async currentSession(token: string, sessionId: string): Promise<Result<CurrentSession>> {
+    if (!uuid.test(sessionId)) return denied;
+    const result = await this.request('/api/v1/account/sessions/current', token);
+    if (result.kind !== 'verified') return result;
+    const body = result.value;
+    if (body['valid'] !== true || body['sessionId'] !== sessionId) return denied;
+    const expiry = body['validUntilUtc'];
+    const validUntil = expiry === null ? null : typeof expiry === 'string' ? Date.parse(expiry) : NaN;
+    if (validUntil !== null && (!Number.isFinite(validUntil) || validUntil <= Date.now())) return denied;
+    const revision = body['revision'];
+    const checkpoint = body['checkpoint'];
+    if (typeof checkpoint !== 'string' || !checkpoint.trim() ||
+        typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) return unavailable;
+    return { kind: 'verified', value: { sessionId, validUntil, revision } };
+  }
+
+  async permission(token: string, permission: string, scope?: ModuleScope): Promise<Result<boolean>> {
+    const query = new URLSearchParams({ permission });
+    if (scope !== undefined) query.set('moduleScope', scope);
+    const result = await this.request('/api/v1/admin/access-control/me/permissions?' + query, token);
+    if (result.kind !== 'verified') return result;
+    const body = result.value;
+    if (body['permission'] !== permission || body['moduleScope'] !== (scope ?? null) ||
+        typeof body['allowed'] !== 'boolean') return unavailable;
+    return { kind: 'verified', value: body['allowed'] };
+  }
+
+  async revoke(token: string, session: CurrentSession, requestId: string): Promise<Result<true>> {
+    if (!uuid.test(requestId) || !uuid.test(session.sessionId) ||
+        !Number.isSafeInteger(session.revision) || session.revision < 1) return denied;
+    const result = await this.request('/api/v1/account/sessions/revoke', token, {
+      revision: session.revision,
+      requestId,
+    });
+    if (result.kind !== 'verified') return result;
+    const body = result.value;
+    const revision = body['revision'];
+    if (body['sessionId'] !== session.sessionId || body['operation'] !== 'revoke' ||
+        typeof revision !== 'number' || !Number.isSafeInteger(revision) ||
+        revision <= session.revision) return unavailable;
+    return { kind: 'verified', value: true };
+  }
+
+  private async request(
+    path: string,
+    token: string,
+    revocation?: { revision: number; requestId: string },
+  ): Promise<Result<Record<string, unknown>>> {
+    const origin = this.endpoint.apiBaseUrl;
+    if (!origin || !bearer.test(token)) return unavailable;
+    const headers = new Headers({ Accept: 'application/json', Authorization: 'Bearer ' + token });
+    if (revocation) {
+      headers.set('Content-Type', 'application/json');
+      headers.set('Idempotency-Key', revocation.requestId);
+    }
+    try {
+      const response = await fetch(origin + path, {
+        method: revocation ? 'POST' : 'GET',
+        headers,
+        body: revocation ? JSON.stringify({ expectedRevision: revocation.revision, operation: 'revoke' }) : undefined,
+        credentials: 'omit',
+        redirect: 'error',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if ([400, 401, 403].includes(response.status)) return denied;
+      if (response.status !== 200) return unavailable;
+      const body: unknown = await response.json();
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return unavailable;
+      return { kind: 'verified', value: body as Record<string, unknown> };
+    } catch {
+      return unavailable;
+    }
+  }
+}
