@@ -2,6 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { ModuleScope, isModuleScope } from '../../models/module-scope/module-scope';
 import { SessionBoundary } from '../../state/session/session-boundary';
 import { BackendEndpoint } from '../backend-endpoint';
+import { AdminAuthApi } from './admin-auth-api';
 import {
   AdminReviewProvider,
   AdminReviewRequest,
@@ -23,6 +24,7 @@ export const ADMIN_ACCESS_TOKEN = new InjectionToken<() => string | null>(
 @Injectable()
 export class HttpAdminReviewProvider implements AdminReviewProvider {
   private readonly endpoint = inject(BackendEndpoint);
+  private readonly authApi = inject(AdminAuthApi);
   private readonly session = inject(SessionBoundary);
   private readonly accessToken = inject(ADMIN_ACCESS_TOKEN);
 
@@ -40,41 +42,11 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     const target = this.resolvePath(request, authorizedModules);
     if (!target) return Object.freeze({ status: 'unavailable' });
 
-    try {
-      const response = await fetch(origin + target.path, {
-        method: 'GET',
-        headers: new Headers({
-          Accept: 'application/json',
-          Authorization: 'Bearer ' + token,
-        }),
-        credentials: 'omit',
-        redirect: 'error',
-        cache: 'no-store',
-        signal: AbortSignal.timeout(8000),
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        return Object.freeze({ status: 'denied' });
-      }
-      if (response.status === 404) {
-        return Object.freeze({ status: 'not-found' });
-      }
-      if (response.status !== 200) {
-        return Object.freeze({ status: 'unavailable' });
-      }
-
-      const body: unknown = await response.json();
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        return Object.freeze({ status: 'unavailable' });
-      }
-      return this.mapResponse(
-        request,
-        body as Record<string, unknown>,
-        authorizedModules,
-      );
-    } catch {
-      return Object.freeze({ status: 'unavailable' });
-    }
+    const result = await this.authApi.reviewGet(target.path, token);
+    if (result.kind === 'denied') return Object.freeze({ status: 'denied' });
+    if (result.kind === 'not-found') return Object.freeze({ status: 'not-found' });
+    if (result.kind !== 'verified') return Object.freeze({ status: 'unavailable' });
+    return this.mapResponse(request, result.value, authorizedModules);
   }
 
   private authorizedModules(): readonly ModuleScope[] {

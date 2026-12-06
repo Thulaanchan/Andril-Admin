@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ModuleScope } from '../../models/module-scope/module-scope';
 import { BackendEndpoint } from '../backend-endpoint';
 
-type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'unavailable' };
+type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'not-found' | 'unavailable' };
 
 interface CurrentSession {
   sessionId: string;
@@ -62,10 +62,19 @@ export class AdminAuthApi {
     return { kind: 'verified', value: true };
   }
 
+  async reviewGet(
+    path: string,
+    token: string,
+  ): Promise<Result<Record<string, unknown>>> {
+    if (!path.startsWith('/api/v1/')) return unavailable;
+    return this.request(path, token, undefined, true);
+  }
+
   private async request(
     path: string,
     token: string,
     revocation?: { revision: number; requestId: string },
+    mapNotFound = false,
   ): Promise<Result<Record<string, unknown>>> {
     const origin = this.endpoint.apiBaseUrl;
     if (!origin || !bearer.test(token)) return unavailable;
@@ -85,6 +94,7 @@ export class AdminAuthApi {
         signal: AbortSignal.timeout(8000),
       });
       if ([400, 401, 403].includes(response.status)) return denied;
+      if (mapNotFound && response.status === 404) return { kind: 'not-found' };
       if (response.status !== 200) return unavailable;
       const body: unknown = await response.json();
       if (!body || typeof body !== 'object' || Array.isArray(body)) return unavailable;
