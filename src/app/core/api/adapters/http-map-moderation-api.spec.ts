@@ -1,0 +1,82 @@
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { BackendEndpoint } from '../backend-endpoint';
+import { HttpMapModerationApi } from './http-map-moderation-api';
+
+const ATTRACTION_ID = '11111111-1111-4111-8111-111111111111';
+const CONTRIBUTION_ID = '22222222-2222-4222-8222-222222222222';
+const DECISION_ID = '33333333-3333-4333-8333-333333333333';
+
+describe('HttpMapModerationApi', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  function setup(apiBaseUrl = 'https://api.example.invalid') {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        HttpMapModerationApi,
+        { provide: BackendEndpoint, useValue: { apiBaseUrl } },
+      ],
+    });
+    return TestBed.inject(HttpMapModerationApi);
+  }
+
+  it('reads pending contribution and posts moderation decision', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ contributionId: CONTRIBUTION_ID, revision: 1 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ outcome: 'Approved', revision: 2 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const api = setup();
+    const pending = await api.getPendingContribution(
+      ATTRACTION_ID,
+      CONTRIBUTION_ID,
+      'aaa.bbb.ccc',
+    );
+    expect(pending.kind).toBe('verified');
+
+    const decided = await api.decideContribution(
+      ATTRACTION_ID,
+      CONTRIBUTION_ID,
+      { decisionId: DECISION_ID, action: 1, expectedRevision: 1 },
+      'aaa.bbb.ccc',
+    );
+    expect(decided.kind).toBe('verified');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `https://api.example.invalid/api/v1/hobbies/map/moderation/attractions/${ATTRACTION_ID}/contributions/${CONTRIBUTION_ID}/pending`,
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      `https://api.example.invalid/api/v1/hobbies/map/moderation/attractions/${ATTRACTION_ID}/contributions/${CONTRIBUTION_ID}/decide`,
+    );
+  });
+
+  it('fails closed on invalid UUIDs without issuing network calls', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const api = setup();
+    const result = await api.changeAttractionLifecycle(
+      'not-a-uuid',
+      { requestId: DECISION_ID, isActive: false, expectedVersion: 1 },
+      'aaa.bbb.ccc',
+    );
+    expect(result.kind).toBe('denied');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
