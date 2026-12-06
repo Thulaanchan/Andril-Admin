@@ -124,6 +124,43 @@
         ><span>Finance access is not inherited.</span
         ><span>Self-assignment and privilege escalation are unavailable.</span>
       </div>
+      <div class="operator-grant-controls" data-testid="roles-operator-actions">
+        <label>
+          Subject
+          <input
+            type="text"
+            aria-label="Target subject"
+            [value]="targetSubject()"
+            (input)="targetSubject.set($any($event.target).value)"
+          />
+        </label>
+        <label>
+          Permission
+          <input
+            type="text"
+            aria-label="Target permission"
+            [value]="targetPermission()"
+            (input)="targetPermission.set($any($event.target).value)"
+          />
+        </label>
+        <button
+          type="button"
+          class="button-primary"
+          [disabled]="!canMutateGrant('admin.grant.issue') || !targetSubject().trim() || !targetPermission().trim() || mutationStatus() === 'submitting'"
+          (click)="submitGrant()"
+        >
+          Grant Permission
+        </button>
+        <button
+          type="button"
+          class="button-secondary"
+          [disabled]="!canMutateGrant('admin.grant.revoke') || !targetSubject().trim() || !targetPermission().trim() || mutationStatus() === 'submitting'"
+          (click)="submitRevoke()"
+        >
+          Revoke Permission
+        </button>
+        <span role="status" data-testid="roles-mutation-status">{{ mutationStatus() }}</span>
+      </div>
     </section>
   </section>
   <app-modal

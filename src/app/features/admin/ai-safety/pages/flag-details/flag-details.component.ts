@@ -28,11 +28,34 @@ export class FlagDetailsComponent extends ReviewPresentation {
   readonly actionStatus = signal<
     'idle' | 'submitting' | 'verified' | 'denied' | 'not-found' | 'unavailable'
   >('idle');
+  readonly selectedOutcome = signal<'approve' | 'escalate' | 'dismiss'>('dismiss');
+  readonly selectedModuleScope = signal<ModuleScope>('social');
 
   override readonly view = input<ReviewView, ReviewView>(
     { status: 'unavailable' },
     { transform: (raw) => projectReview(raw, raw?.data?.authorizedModules ?? []) },
   );
+
+  canSubmitDecision(moduleScope: ModuleScope = this.selectedModuleScope()): boolean {
+    return (
+      this.sessionBoundary.hasSession() &&
+      this.sessionBoundary.allows('safety.ai.review', moduleScope) &&
+      !!this.accessToken()
+    );
+  }
+
+  async submitOperatorDecision(): Promise<ModerationActionResult> {
+    const flagId = this.resourceId() ?? this.view().data?.resourceId ?? '';
+    if (!flagId) {
+      this.actionStatus.set('not-found');
+      return { kind: 'not-found' };
+    }
+    return this.submitDecision(flagId, {
+      decisionId: crypto.randomUUID(),
+      moduleScope: this.selectedModuleScope(),
+      outcome: this.selectedOutcome(),
+    });
+  }
 
   async submitDecision(
     flagId: string,
