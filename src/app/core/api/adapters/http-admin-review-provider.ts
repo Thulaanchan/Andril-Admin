@@ -79,9 +79,9 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
 
   private authorizedModules(): readonly ModuleScope[] {
     const state = this.session.state();
-    if (state.status !== 'authenticated') return [];
+    if (state.status !== 'authenticated' || !state.session) return [];
     const modules = new Set<ModuleScope>();
-    for (const grant of state.session.permissions) {
+    for (const grant of state.session.grants) {
       if (grant.module && isModuleScope(grant.module)) {
         modules.add(grant.module);
       }
