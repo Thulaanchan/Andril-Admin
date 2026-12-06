@@ -3,6 +3,7 @@ import { ModuleScope } from '../../models/module-scope/module-scope';
 import { BackendEndpoint } from '../backend-endpoint';
 
 type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'unavailable' };
+type ReviewResult<T> = Result<T> | { kind: 'not-found' };
 
 interface CurrentSession {
   sessionId: string;
@@ -62,11 +63,21 @@ export class AdminAuthApi {
     return { kind: 'verified', value: true };
   }
 
+  async reviewGet(
+    path: string,
+    token: string,
+  ): Promise<ReviewResult<Record<string, unknown>>> {
+    if (!path.startsWith('/api/v1/')) return unavailable;
+    return this.request(path, token, true) as Promise<ReviewResult<Record<string, unknown>>>;
+  }
+
   private async request(
     path: string,
     token: string,
-    revocation?: { revision: number; requestId: string },
+    revocationOrNotFound?: { revision: number; requestId: string } | boolean,
   ): Promise<Result<Record<string, unknown>>> {
+    const revocation =
+      typeof revocationOrNotFound === 'object' ? revocationOrNotFound : undefined;
     const origin = this.endpoint.apiBaseUrl;
     if (!origin || !bearer.test(token)) return unavailable;
     const headers = new Headers({ Accept: 'application/json', Authorization: 'Bearer ' + token });
@@ -85,11 +96,17 @@ export class AdminAuthApi {
         signal: AbortSignal.timeout(8000),
       });
       if ([400, 401, 403].includes(response.status)) return denied;
+      if (revocationOrNotFound === true && response.status === 404) {
+        throw new Error('__not_found__');
+      }
       if (response.status !== 200) return unavailable;
       const body: unknown = await response.json();
       if (!body || typeof body !== 'object' || Array.isArray(body)) return unavailable;
       return { kind: 'verified', value: body as Record<string, unknown> };
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message === '__not_found__') {
+        return { kind: 'not-found' } as unknown as Result<Record<string, unknown>>;
+      }
       return unavailable;
     }
   }
