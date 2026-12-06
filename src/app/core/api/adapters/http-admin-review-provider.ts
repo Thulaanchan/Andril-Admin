@@ -74,7 +74,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
       case 'AD04':
         if (!request.resourceId || !uuid.test(request.resourceId)) return null;
         return { path: `/api/v1/admin/users/${request.resourceId}/standing` };
-      case 'AD09': {
+      case 'AD15': {
         const scope = authorizedModules[0] ?? 'social';
         return {
           path:
@@ -82,7 +82,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
             encodeURIComponent(scope),
         };
       }
-      case 'AD15':
+      case 'AD14':
         if (!request.resourceId || !uuid.test(request.resourceId)) return null;
         return { path: `/api/v1/moderation/cases/${request.resourceId}` };
       default:
@@ -123,7 +123,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     } else if (request.screen === 'AD04') {
       fields['ownerState'] = { value: String(body['ownerState'] ?? '') };
       fields['ownerRevision'] = { value: String(body['ownerRevision'] ?? '') };
-    } else if (request.screen === 'AD09') {
+    } else if (request.screen === 'AD15') {
       const flags = Array.isArray(body['flags']) ? body['flags'] : [];
       for (const flag of flags) {
         if (!flag || typeof flag !== 'object') continue;
@@ -138,7 +138,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
           },
         });
       }
-    } else if (request.screen === 'AD15') {
+    } else if (request.screen === 'AD14') {
       fields['status'] = { value: String(body['status'] ?? '') };
       fields['caseId'] = { value: String(body['caseId'] ?? request.resourceId ?? '') };
     }
