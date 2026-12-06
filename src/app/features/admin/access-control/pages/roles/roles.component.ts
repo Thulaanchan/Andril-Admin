@@ -32,6 +32,31 @@ export class RolesComponent {
   readonly mutationStatus = signal<
     'idle' | 'submitting' | 'verified' | 'denied' | 'not-found' | 'unavailable'
   >('idle');
+  readonly targetSubject = signal('');
+  readonly targetPermission = signal('');
+  readonly targetModuleScope = signal<ModuleScope>('social');
+
+  canMutateGrant(permission: 'admin.grant.issue' | 'admin.grant.revoke'): boolean {
+    return !!this.authorizedToken(permission, this.targetModuleScope());
+  }
+
+  async submitGrant(): Promise<AccessControlMutationResult> {
+    return this.grantPermission({
+      requestKey: crypto.randomUUID(),
+      targetSubject: this.targetSubject().trim(),
+      permission: this.targetPermission().trim(),
+      moduleScope: this.targetModuleScope(),
+    });
+  }
+
+  async submitRevoke(): Promise<AccessControlMutationResult> {
+    return this.revokePermission({
+      requestKey: crypto.randomUUID(),
+      targetSubject: this.targetSubject().trim(),
+      permission: this.targetPermission().trim(),
+      moduleScope: this.targetModuleScope(),
+    });
+  }
 
   private authorizedToken(permission: string, moduleScope?: ModuleScope | null): string | null {
     if (
