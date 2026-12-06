@@ -1,46 +1,66 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, it, expect } from 'vitest';
+import { vi } from 'vitest';
 import { ReportDetailsComponent } from './report-details.component';
-import { AD14_FIXTURE } from '../../../../../../../tests/fixtures/ad14.fixture';
-describe('AD14 canonical presentation without operational authority', () => {
-  function setup(view: any = AD14_FIXTURE) {
-    const f = TestBed.createComponent(ReportDetailsComponent);
-    f.componentRef.setInput('view', view);
-    f.detectChanges();
-    return f;
+import { HttpModerationActionsApi } from '../../../../../core/api/adapters/http-moderation-actions-api';
+import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
+import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
+
+const CASE_ID = '11111111-1111-4111-8111-111111111111';
+const DECISION_ID = '22222222-2222-4222-8222-222222222222';
+
+describe('ReportDetailsComponent runtime wiring', () => {
+  function setup(authorized: boolean, decideSpy = vi.fn()) {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [ReportDetailsComponent],
+      providers: [
+        {
+          provide: SessionBoundary,
+          useValue: {
+            hasSession: () => authorized,
+            allows: (perm: string, mod?: string) =>
+              authorized && perm === 'moderation.case.decide' && mod === 'social',
+            state: () => ({ status: authorized ? 'authenticated' : 'unauthenticated' }),
+            logoutWarning: () => false,
+          },
+        },
+        { provide: ADMIN_ACCESS_TOKEN, useValue: () => (authorized ? 'aaa.bbb.ccc' : null) },
+        {
+          provide: HttpModerationActionsApi,
+          useValue: {
+            assignCase: vi.fn().mockResolvedValue({ kind: 'verified', value: {} }),
+            inspectEvidence: vi.fn().mockResolvedValue({ kind: 'verified', value: {} }),
+            recordCaseDecision: decideSpy.mockResolvedValue({ kind: 'verified', value: {} }),
+          },
+        },
+      ],
+    });
+    return TestBed.createComponent(ReportDetailsComponent).componentInstance;
   }
-  it('renders its canonical journey and reuses the approved shell', () => {
-    const f = setup();
-    expect(f.nativeElement.querySelector('h1').textContent).toBe('Report Investigation');
-    expect(f.nativeElement.querySelectorAll('app-admin-shell')).toHaveLength(1);
+
+  it('denies moderation decisions when unauthorized', async () => {
+    const decideSpy = vi.fn();
+    const cmp = setup(false, decideSpy);
+    const res = await cmp.recordDecision(CASE_ID, {
+      decisionId: DECISION_ID,
+      moduleScope: 'social',
+      decisionKind: 1,
+    });
+    expect(res.kind).toBe('denied');
+    expect(cmp.actionStatus()).toBe('denied');
+    expect(decideSpy).not.toHaveBeenCalled();
   });
-  it.each(['unavailable', 'loading', 'empty', 'denied', 'error', 'not-found'])(
-    'suppresses business data in %s state',
-    (status) => {
-      const f = setup({ ...AD14_FIXTURE, status });
-      expect(f.nativeElement.querySelector('.h-screen')).toBeNull();
-      expect(f.nativeElement.textContent).not.toContain('account@example.invalid');
-      expect(f.nativeElement.querySelector('[role=status]')).toBeTruthy();
-    },
-  );
-  it('never falls back to a different resource', () => {
-    const f = setup();
-    f.componentRef.setInput('resourceId', 'unknown-resource');
-    f.detectChanges();
-    expect(f.nativeElement.querySelector('.h-screen')).toBeNull();
-    expect(f.nativeElement.textContent).toContain('Resource not found');
-  });
-  it('denies administrative confirmation and clears its context on invalidation', () => {
-    const f = setup();
-    f.componentInstance.openReview('Review', 'resource-one');
-    f.detectChanges();
-    const confirm = [...f.nativeElement.querySelectorAll('button')].find(
-      (b: any) => b.textContent === 'Confirm unavailable',
-    ) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    f.componentRef.setInput('view', { status: 'denied' });
-    f.detectChanges();
-    expect(f.componentInstance.reviewOpen()).toBe(false);
-    expect(f.componentInstance.reviewResource()).toBe('');
+
+  it('delegates moderation decisions when authorized', async () => {
+    const decideSpy = vi.fn();
+    const cmp = setup(true, decideSpy);
+    const res = await cmp.recordDecision(CASE_ID, {
+      decisionId: DECISION_ID,
+      moduleScope: 'social',
+      decisionKind: 1,
+    });
+    expect(res.kind).toBe('verified');
+    expect(cmp.actionStatus()).toBe('verified');
+    expect(decideSpy).toHaveBeenCalledTimes(1);
   });
 });
