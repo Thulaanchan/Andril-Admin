@@ -26,11 +26,13 @@ describe('HttpModerationActionsApi', () => {
   }
 
   it('posts moderation case assignment, decision, and AI safety flag decision', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ status: 'recorded' }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ status: 'recorded' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
     );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
