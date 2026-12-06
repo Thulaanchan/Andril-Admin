@@ -8,7 +8,8 @@
             @if (item.route) {
               <a
                 class="nav-item"
-                [routerLink]="item.route"
+                [attr.href]="item.route"
+                (click)="navigate($event, item.route)"
                 [attr.aria-label]="item.label"
                 [class.active]="active() === item.id"
                 [attr.aria-current]="active() === item.id ? 'page' : null"

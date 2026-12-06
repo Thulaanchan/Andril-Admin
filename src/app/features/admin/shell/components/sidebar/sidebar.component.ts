@@ -1,5 +1,5 @@
-import { Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
 export interface NavigationItem {
   readonly id: string;
   readonly label: string;
@@ -97,12 +97,18 @@ export const ADMIN_NAVIGATION: readonly NavigationItem[] = [
 @Component({
   selector: 'app-admin-sidebar',
   standalone: true,
-  imports: [RouterLink],
   templateUrl: './sidebar.component.html',
 })
 export class SidebarComponent {
+  private readonly router = inject(Router, { optional: true });
   readonly items = input<readonly NavigationItem[]>(ADMIN_NAVIGATION);
   readonly active = input('dashboard');
   readonly sessionLabel = input('No verified session');
   readonly groups = ['Core Operations', 'Finance & Rewards', 'Governance'] as const;
+
+  navigate(event: Event, route: string): void {
+    if (!this.router) return;
+    event.preventDefault();
+    void this.router.navigateByUrl(route);
+  }
 }
