@@ -16,6 +16,7 @@ describe('HttpAdminReviewProvider', () => {
   });
 
   function setup(apiBaseUrl: string | null, token: string | null) {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         HttpAdminReviewProvider,
