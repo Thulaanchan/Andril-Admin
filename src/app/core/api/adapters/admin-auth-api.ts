@@ -71,34 +71,58 @@ export class AdminAuthApi {
     return this.request(path, token, true) as Promise<ReviewResult<Record<string, unknown>>>;
   }
 
+  async reviewPost(
+    path: string,
+    token: string,
+    body: Record<string, unknown>,
+    idempotencyKey?: string,
+  ): Promise<ReviewResult<Record<string, unknown>>> {
+    if (!path.startsWith('/api/v1/')) return unavailable;
+    return this.request(path, token, { postBody: body, idempotencyKey, mapNotFound: true }) as Promise<
+      ReviewResult<Record<string, unknown>>
+    >;
+  }
+
   private async request(
     path: string,
     token: string,
-    revocationOrNotFound?: { revision: number; requestId: string } | boolean,
+    options?:
+      | { revision: number; requestId: string }
+      | boolean
+      | { postBody: Record<string, unknown>; idempotencyKey?: string; mapNotFound?: boolean },
   ): Promise<Result<Record<string, unknown>>> {
     const revocation =
-      typeof revocationOrNotFound === 'object' ? revocationOrNotFound : undefined;
+      typeof options === 'object' && options !== null && 'revision' in options ? options : undefined;
+    const post =
+      typeof options === 'object' && options !== null && 'postBody' in options ? options : undefined;
+    const mapNotFound = options === true || post?.mapNotFound === true;
     const origin = this.endpoint.apiBaseUrl;
     if (!origin || !bearer.test(token)) return unavailable;
     const headers = new Headers({ Accept: 'application/json', Authorization: 'Bearer ' + token });
-    if (revocation) {
+    if (revocation || post) {
       headers.set('Content-Type', 'application/json');
-      headers.set('Idempotency-Key', revocation.requestId);
+      if (revocation) headers.set('Idempotency-Key', revocation.requestId);
+      if (post?.idempotencyKey) headers.set('Idempotency-Key', post.idempotencyKey);
     }
     try {
       const response = await fetch(origin + path, {
-        method: revocation ? 'POST' : 'GET',
+        method: revocation || post ? 'POST' : 'GET',
         headers,
-        body: revocation ? JSON.stringify({ expectedRevision: revocation.revision, operation: 'revoke' }) : undefined,
+        body: revocation
+          ? JSON.stringify({ expectedRevision: revocation.revision, operation: 'revoke' })
+          : post
+            ? JSON.stringify(post.postBody)
+            : undefined,
         credentials: 'omit',
         redirect: 'error',
         cache: 'no-store',
         signal: AbortSignal.timeout(8000),
       });
       if ([400, 401, 403].includes(response.status)) return denied;
-      if (revocationOrNotFound === true && response.status === 404) {
+      if (mapNotFound && response.status === 404) {
         throw new Error('__not_found__');
       }
+      if (response.status === 204) return { kind: 'verified', value: {} };
       if (response.status !== 200) return unavailable;
       const body: unknown = await response.json();
       if (!body || typeof body !== 'object' || Array.isArray(body)) return unavailable;
