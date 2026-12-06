@@ -245,6 +245,10 @@ export class SupabaseAdminProvider implements AuthProvider {
     return { kind: 'verified', session: { subject, sessionId, expiresAt, grants } };
   }
 
+  get currentToken(): string | null {
+    return this.active?.identity?.token ?? null;
+  }
+
   async logout(): Promise<boolean> {
     const attempt = this.active;
     this.active = undefined;
