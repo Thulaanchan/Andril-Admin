@@ -36,6 +36,32 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   readonly actionStatus = signal<
     'idle' | 'submitting' | 'verified' | 'denied' | 'not-found' | 'unavailable'
   >('idle');
+  readonly selectedAttractionId = signal('');
+  readonly selectedContributionId = signal('');
+  readonly selectedAction = signal<MapModerationReviewAction>(1);
+
+  canModerateMap(): boolean {
+    return !!this.authorizedToken();
+  }
+
+  async inspectSelectedContribution(): Promise<MapModerationResult> {
+    return this.loadPendingContribution(
+      this.selectedAttractionId().trim(),
+      this.selectedContributionId().trim(),
+    );
+  }
+
+  async submitContributionDecision(): Promise<MapModerationResult> {
+    return this.decideContribution(
+      this.selectedAttractionId().trim(),
+      this.selectedContributionId().trim(),
+      {
+        decisionId: crypto.randomUUID(),
+        action: this.selectedAction(),
+        expectedRevision: 1,
+      },
+    );
+  }
 
   constructor() {
     super();
