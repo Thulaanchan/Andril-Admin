@@ -10,6 +10,11 @@ import {
   ADMIN_ACCESS_TOKEN,
   HttpAdminReviewProvider,
 } from './core/api/adapters/http-admin-review-provider';
+import { HttpDashboardProvider } from './core/api/adapters/http-dashboard-provider';
+import {
+  DASHBOARD_PROVIDER,
+  DASHBOARD_REQUIREMENT,
+} from './features/admin/dashboard/services/dashboard-boundary';
 import { AUTH_PROVIDER, PERMISSION_CATALOG } from './core/services/auth/auth-provider';
 import { approvedAdminPermissions } from './core/services/auth/admin-browser-config';
 import { SupabaseAdminProvider } from './core/services/auth/supabase-admin-provider';
@@ -18,6 +23,12 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideRouter(routes),
     HttpAdminReviewProvider,
+    HttpDashboardProvider,
+    { provide: DASHBOARD_PROVIDER, useExisting: HttpDashboardProvider },
+    {
+      provide: DASHBOARD_REQUIREMENT,
+      useValue: Object.freeze({ permission: 'system.health.read' }),
+    },
     { provide: AUTH_PROVIDER, useExisting: SupabaseAdminProvider },
     { provide: PERMISSION_CATALOG, useValue: approvedAdminPermissions },
     {
