@@ -791,85 +791,81 @@
           (sizeChanged)="pageSize.set($event); page.set(1)"
         />
       </div>
-      <div class="operator-action-bar" data-testid="map-moderation-operator-actions">
-        <label>
-          Attraction ID
-          <input
-            type="text"
-            aria-label="Attraction ID"
-            [value]="selectedAttractionId()"
-            (input)="selectedAttractionId.set($any($event.target).value)"
-          />
-        </label>
-        <label>
-          Contribution ID
-          <input
-            type="text"
-            aria-label="Contribution ID"
-            [value]="selectedContributionId()"
-            (input)="selectedContributionId.set($any($event.target).value)"
-          />
-        </label>
-        <label>
-          Decision
-          <select
-            aria-label="Map moderation decision"
-            [value]="selectedAction()"
-            (change)="selectedAction.set($any($event.target).value === '2' ? 2 : 1)"
-          >
-            <option value="1">Approve</option>
-            <option value="2">Reject</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          class="btn-secondary"
-          [disabled]="!canModerateMap() || !selectedAttractionId().trim() || !selectedContributionId().trim() || actionStatus() === 'submitting'"
-          (click)="inspectSelectedContribution()"
-        >
-          Load Contribution
-        </button>
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="!canModerateMap() || !selectedAttractionId().trim() || !selectedContributionId().trim() || actionStatus() === 'submitting'"
-          (click)="submitContributionDecision()"
-        >
-          Submit Map Decision
-        </button>
-        <label>
-          Attraction State
-          <select
-            aria-label="Attraction lifecycle state"
-            [value]="selectedAttractionActive() ? 'active' : 'inactive'"
-            (change)="selectedAttractionActive.set($any($event.target).value === 'active')"
-          >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          class="btn-secondary"
-          [disabled]="!canModerateMap() || !selectedAttractionId().trim() || actionStatus() === 'submitting'"
-          (click)="toggleAttractionLifecycle()"
-        >
-          Update Attraction Lifecycle
-        </button>
-        <span role="status" data-testid="map-moderation-action-status">{{ actionStatus() }}</span>
-      </div>
     </section>
   } @else {
     <h1>Andril Map POI &amp; Photo Approvals</h1>
     @if (view().status === 'loading') {
       <app-loading-skeleton height="140px" />
-    } @else {
+    } @else if (!canModerateMap()) {
       <app-empty-state
         [heading]="stateMessage()"
         description="No administrative action has been performed."
       />
     }
   }
+  @if (canModerateMap()) {
+    <section class="h-screen screen-ad10" aria-labelledby="map-operator-heading">
+      <h2 id="map-operator-heading">Review a pending contribution</h2>
+      <p>Enter the exact identifiers to load a pending record for human review.</p>
+      <div class="operator-action-bar">
+        <label>
+          Attraction ID
+          <input type="text" autocomplete="off" [disabled]="busy()"
+            [value]="selectedAttractionId()"
+            (input)="selectedAttractionId.set($any($event.target).value); clearPending()" />
+        </label>
+        <label>
+          Contribution ID
+          <input type="text" autocomplete="off" [disabled]="busy()"
+            [value]="selectedContributionId()"
+            (input)="selectedContributionId.set($any($event.target).value); clearPending()" />
+        </label>
+        <button type="button" class="btn-secondary" (click)="inspectSelectedContribution()"
+          [disabled]="busy() || !selectedAttractionId().trim() || !selectedContributionId().trim()">
+          Load pending contribution
+        </button>
+      </div>
+      <div role="status">
+        @switch (actionStatus()) {
+          @case ('loading') { <p>Loading pending contribution�</p> }
+          @case ('not-found') { <p>No accessible pending contribution was found for these IDs.</p> }
+          @case ('denied') { <p>Access denied. Check your current moderation permission.</p> }
+          @case ('unavailable') { <p>The operation could not be confirmed. Reload the contribution before trying again.</p> }
+          @case ('submitting') { <p>Submitting decision�</p> }
+          @case ('applied') { <p>The server recorded the decision.</p> }
+        }
+      </div>
+      @if (pending(); as record) {
+        <dl class="map-evidence">
+          <div><dt>Pending contribution</dt><dd>{{ record.contributionId }}</dd></div>
+          <div><dt>Attraction</dt><dd>{{ record.attractionId }}</dd></div>
+          <div><dt>Review revision</dt><dd>{{ record.revision }}</dd></div>
+        </dl>
+        <div class="operator-action-bar">
+          <label>
+            Decision
+            <select [value]="selectedAction()"
+              (change)="selectedAction.set($any($event.target).value === '2' ? 2 : 1)">
+              <option value="1">Approve</option>
+              <option value="2">Reject</option>
+            </select>
+          </label>
+          <button type="button" class="btn-primary" (click)="openDecisionConfirmation()">
+            Review decision
+          </button>
+        </div>
+      }
+    </section>
+  }
+  <app-modal [open]="confirmedAction() !== null" heading="Confirm Map moderation decision"
+    (closed)="closeDecisionConfirmation()">
+    @if (pending(); as record) {
+      <p>{{ confirmedAction() === 1 ? 'Approve' : 'Reject' }} contribution {{ record.contributionId }}?</p>
+      <p>The server applies the decision against the loaded revision.</p>
+      <button type="button" class="btn-secondary" (click)="closeDecisionConfirmation()">Cancel</button>
+      <button type="button" class="btn-primary" (click)="submitContributionDecision()">Confirm decision</button>
+    }
+  </app-modal>
   <app-modal
     [layout]="reviewLayout()"
     [open]="reviewOpen()"

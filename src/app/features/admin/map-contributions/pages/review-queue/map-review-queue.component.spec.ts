@@ -1,66 +1,146 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
+import { routes } from '../../../../../app.routes';
 import { MapReviewQueueComponent } from './map-review-queue.component';
-import { HttpMapModerationApi } from '../../../../../core/api/adapters/http-map-moderation-api';
+import { HttpMapModerationApi, MapModerationResult } from '../../../../../core/api/adapters/http-map-moderation-api';
 import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
+import { AuthState } from '../../../../../core/models/auth/auth-state';
 import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
 
-const ATTRACTION_ID = '11111111-1111-4111-8111-111111111111';
-const CONTRIBUTION_ID = '22222222-2222-4222-8222-222222222222';
-const DECISION_ID = '33333333-3333-4333-8333-333333333333';
+const attractionId = '11111111-1111-4111-8111-111111111111';
+const contributionId = '22222222-2222-4222-8222-222222222222';
+const record = { scope: { attractionId, contributionId }, isPending: true, revision: 17 };
 
-describe('MapReviewQueueComponent runtime wiring', () => {
-  function setup(authorized: boolean, decideSpy = vi.fn()) {
-    TestBed.resetTestingModule();
+describe('Map moderation workflow', () => {
+  function setup(authorized = true) {
+    const active = signal(authorized);
+    const scoped = signal(authorized);
+    const state = signal<AuthState>({ status: authorized ? 'authenticated' : 'unauthenticated' });
+    const api = {
+      getPendingContribution: vi.fn().mockResolvedValue({ kind: 'verified', value: record }),
+      decideContribution: vi.fn().mockResolvedValue({ kind: 'verified', value: { outcome: 'Applied' } }),
+    };
     TestBed.configureTestingModule({
       imports: [MapReviewQueueComponent],
       providers: [
+        provideRouter(routes),
         {
           provide: SessionBoundary,
           useValue: {
-            hasSession: () => authorized,
-            allows: (perm: string, mod?: string) =>
-              authorized && perm === 'hobbies.map.moderation' && mod === 'hobbies',
-            state: () => ({ status: authorized ? 'authenticated' : 'unauthenticated' }),
-            logoutWarning: () => false,
+            hasSession: active, revalidate: async () => active(), allowsRoute: () => true,
+            allows: (permission: string, module?: string) =>
+              scoped() && permission === 'hobbies.map.moderation' && module === 'hobbies',
+            state, logoutWarning: () => false,
           },
         },
-        { provide: ADMIN_ACCESS_TOKEN, useValue: () => (authorized ? 'aaa.bbb.ccc' : null) },
-        {
-          provide: HttpMapModerationApi,
-          useValue: {
-            getPendingContribution: vi.fn().mockResolvedValue({ kind: 'verified', value: {} }),
-            decideContribution: decideSpy.mockResolvedValue({ kind: 'verified', value: {} }),
-          },
-        },
+        { provide: ADMIN_ACCESS_TOKEN, useValue: () => active() ? 'aaa.bbb.ccc' : null },
+        { provide: HttpMapModerationApi, useValue: api },
       ],
     });
-    return TestBed.createComponent(MapReviewQueueComponent).componentInstance;
+    const fixture = TestBed.createComponent(MapReviewQueueComponent);
+    const component = fixture.componentInstance;
+    component.selectedAttractionId.set(attractionId);
+    component.selectedContributionId.set(contributionId);
+    return { fixture, component, api, active, scoped, state };
   }
 
-  it('denies map moderation actions when session or hobbies.map.moderation grant is absent', async () => {
-    const decideSpy = vi.fn();
-    const cmp = setup(false, decideSpy);
-    const res = await cmp.decideContribution(ATTRACTION_ID, CONTRIBUTION_ID, {
-      decisionId: DECISION_ID,
-      action: 1,
-      expectedRevision: 1,
-    });
-    expect(res.kind).toBe('denied');
-    expect(cmp.actionStatus()).toBe('denied');
-    expect(decideSpy).not.toHaveBeenCalled();
+  it('requires a pending read, explicit confirmation and the exact server revision', async () => {
+    const { component, api, fixture } = setup();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).not.toHaveBeenCalled();
+
+    await component.inspectSelectedContribution();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Review revision');
+    expect(fixture.nativeElement.textContent).toContain('17');
+    await component.submitContributionDecision();
+    expect(api.decideContribution).not.toHaveBeenCalled();
+
+    component.selectedAction.set(2);
+    component.openDecisionConfirmation();
+    const first = component.submitContributionDecision();
+    await component.submitContributionDecision();
+    await first;
+    expect(api.decideContribution).toHaveBeenCalledExactlyOnceWith(
+      attractionId, contributionId, { decisionId: expect.any(String), action: 2, expectedRevision: 17 },
+      'aaa.bbb.ccc',
+    );
+    expect(component.actionStatus()).toBe('applied');
+    expect(component.pending()).toBeUndefined();
   });
 
-  it('delegates map moderation decisions when authorized', async () => {
-    const decideSpy = vi.fn();
-    const cmp = setup(true, decideSpy);
-    const res = await cmp.decideContribution(ATTRACTION_ID, CONTRIBUTION_ID, {
-      decisionId: DECISION_ID,
-      action: 1,
-      expectedRevision: 1,
-    });
-    expect(res.kind).toBe('verified');
-    expect(cmp.actionStatus()).toBe('verified');
-    expect(decideSpy).toHaveBeenCalledTimes(1);
+  it('rejects a substituted response and disables confirmation after a record selection changes', async () => {
+    const { component, api } = setup();
+    api.getPendingContribution.mockResolvedValueOnce({ kind: 'verified', value: {
+      ...record, scope: { attractionId, contributionId: attractionId },
+    } });
+    await component.inspectSelectedContribution();
+    expect(component.actionStatus()).toBe('unavailable');
+    expect(component.pending()).toBeUndefined();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    component.selectedContributionId.set(attractionId);
+    await component.submitContributionDecision();
+    expect(api.decideContribution).not.toHaveBeenCalled();
+  });
+
+  it('drops a pending response when the session expires during the request', async () => {
+    const { component, api, active, state } = setup();
+    let finish!: (result: MapModerationResult) => void;
+    api.getPendingContribution.mockReturnValueOnce(new Promise<MapModerationResult>((resolve) => { finish = resolve; }));
+    const lookup = component.inspectSelectedContribution();
+    active.set(false);
+    state.set({ status: 'expired' });
+    finish({ kind: 'verified', value: record });
+    await lookup;
+    expect(component.pending()).toBeUndefined();
+    expect(component.actionStatus()).toBe('idle');
+    await component.submitContributionDecision();
+    expect(api.decideContribution).not.toHaveBeenCalled();
+  });
+
+  it('reports an unconfirmed write safely and requires a fresh lookup before retry', async () => {
+    const { component, api } = setup();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    api.decideContribution.mockResolvedValueOnce({ kind: 'unavailable' });
+    await component.submitContributionDecision();
+    expect(component.actionStatus()).toBe('unavailable');
+    expect(component.pending()).toBeUndefined();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the lookup for an authorized Hobbies moderator without preloading any contribution', async () => {
+    const { api } = setup();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/map-contributions');
+    expect(TestBed.inject(Router).url).toBe('/map-contributions');
+    expect(harness.routeNativeElement?.textContent).toContain('Review a pending contribution');
+    expect(api.getPendingContribution).not.toHaveBeenCalled();
+  });
+
+  it('cancelling confirmation leaves the loaded record unchanged and sends no decision', async () => {
+    const { component, api } = setup();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    component.closeDecisionConfirmation();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).not.toHaveBeenCalled();
+    expect(component.pending()?.revision).toBe(17);
+  });
+
+  it('denies an ordinary session at the route and sends no lookup without the Hobbies grant', async () => {
+    const { component, api, scoped } = setup();
+    scoped.set(false);
+    await component.inspectSelectedContribution();
+    expect(component.actionStatus()).toBe('denied');
+    expect(api.getPendingContribution).not.toHaveBeenCalled();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/map-contributions');
+    expect(TestBed.inject(Router).url).toBe('/auth/access-denied');
   });
 });

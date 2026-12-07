@@ -9,6 +9,7 @@ import { canonicalRouteAliases } from './canonical-route-aliases';
 import {
   authenticatedGuard,
   businessUnavailableGuard,
+  permissionGuard,
   verificationGuard,
 } from './core/guards/auth.guards';
 const unavailable = () =>
@@ -177,8 +178,8 @@ export const routes: Routes = [
   },
   {
     path: 'map-contributions',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
-    data: { screen: 'AD10' },
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: { screen: 'AD10', permission: 'hobbies.map.moderation', module: 'hobbies' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
         (m) => m.AdminReviewRouteComponent,
