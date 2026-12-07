@@ -70,7 +70,7 @@ describe('HttpAdminReviewProvider', () => {
     expect(
       (
         await provider.load({
-          screen: 'AD04',
+          screen: 'AD05',
           resourceId: '11111111-1111-4111-8111-111111111111',
         })
       ).status,

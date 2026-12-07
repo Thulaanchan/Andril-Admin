@@ -19,6 +19,6 @@ describe('appConfig runtime wiring', () => {
     expect(provider).toBeInstanceOf(HttpAdminReviewProvider);
     expect(requirements['AD34']?.permission).toBe('system.health.read');
     expect(requirements['AD27']?.permission).toBe('admin.audit.read');
-    expect(requirements['AD04']?.permission).toBe('users.standing.read');
+    expect(requirements['AD05']?.permission).toBe('users.standing.read');
   });
 });
