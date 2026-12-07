@@ -837,6 +837,25 @@
         >
           Submit Map Decision
         </button>
+        <label>
+          Attraction State
+          <select
+            aria-label="Attraction lifecycle state"
+            [value]="selectedAttractionActive() ? 'active' : 'inactive'"
+            (change)="selectedAttractionActive.set($any($event.target).value === 'active')"
+          >
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="!canModerateMap() || !selectedAttractionId().trim() || actionStatus() === 'submitting'"
+          (click)="toggleAttractionLifecycle()"
+        >
+          Update Attraction Lifecycle
+        </button>
         <span role="status" data-testid="map-moderation-action-status">{{ actionStatus() }}</span>
       </div>
     </section>
