@@ -1,3 +1,4 @@
+import { AdminRead, adminReads } from './admin-reads';
 import { isModuleScope } from '../../models/module-scope/module-scope';
 import { PermissionDefinition, PermissionGrant } from '../../models/permissions/permission';
 
@@ -25,6 +26,7 @@ export interface AdminBrowserConfig {
   readonly publishableKey: string;
   readonly enrollment: 'pre-enrolled' | 'allow-totp-enrollment';
   readonly landingPath: string;
+  readonly readReviews?: readonly AdminRead[];
   readonly routePermissions: Readonly<Record<string, PermissionGrant>>;
 }
 
@@ -33,8 +35,10 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | null {
-  if (!object(value) || Object.keys(value).length !== 5) return null;
-  const { projectUrl, publishableKey, enrollment, landingPath, routePermissions } = value;
+  if (!object(value) || Object.keys(value).some((key) =>
+    !['projectUrl', 'publishableKey', 'enrollment', 'landingPath', 'routePermissions', 'readReviews'].includes(key)))
+    return null;
+  const { projectUrl, publishableKey, enrollment, landingPath, routePermissions, readReviews } = value;
   if (
     typeof projectUrl !== 'string' || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(projectUrl) ||
     typeof publishableKey !== 'string' || !/^sb_publishable_[A-Za-z0-9_-]{12,200}$/.test(publishableKey) ||
@@ -62,7 +66,19 @@ export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | nu
     }
   }
   if (!approved[landingPath.slice(1)]) return null;
+  const enabled: AdminRead[] = [];
+  if (readReviews !== undefined) {
+    if (!Array.isArray(readReviews) || readReviews.length > 2) return null;
+    for (const read of readReviews) {
+      if ((read !== 'health' && read !== 'grantAudit') || enabled.includes(read)) return null;
+      const { route, permission } = adminReads[read as AdminRead];
+      if (approved[route]?.permission !== permission || approved[route]?.module !== undefined)
+        return null;
+      enabled.push(read);
+    }
+  }
   return Object.freeze({
+    ...(readReviews !== undefined ? { readReviews: Object.freeze(enabled) } : {}),
     projectUrl: new URL(projectUrl).origin, publishableKey, enrollment, landingPath,
     routePermissions: Object.freeze(approved),
   });

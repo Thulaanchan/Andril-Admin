@@ -1,3 +1,6 @@
+import { ProtectedAdminReadComponent } from './protected-admin-read.component';
+import { SupabaseAdminProvider } from '../../../../core/services/auth/supabase-admin-provider';
+import { adminReads } from '../../../../core/services/auth/admin-reads';
 import { PaymentsComponent } from '../../finance/pages/payments/payments.component';
 import { XpRulesComponent } from '../../xp/pages/rules/xp-rules.component';
 import { RewardLedgerComponent } from '../../flight-points/pages/reward-ledger/reward-ledger.component';
@@ -69,7 +72,7 @@ import { projectProfileReview } from '../../security/services/profile-review-pol
 @Component({
   selector: 'app-admin-review-route',
   standalone: true,
-  imports: [NgComponentOutlet],
+  imports: [NgComponentOutlet, ProtectedAdminReadComponent],
   providers: [
     AdminReviewBoundary,
     {
@@ -109,11 +112,21 @@ import { projectProfileReview } from '../../security/services/profile-review-pol
       },
     },
   ],
-  template: `<ng-container *ngComponentOutlet="component; inputs: outletInputs()" />`,
+  template: `
+    @if (protectedRead; as read) {
+      <app-protected-admin-read [read]="read" />
+    } @else {
+      <ng-container *ngComponentOutlet="component; inputs: outletInputs()" />
+    }
+  `,
 })
 export class AdminReviewRouteComponent {
   readonly boundary = inject(AdminReviewBoundary);
   private readonly route = inject(ActivatedRoute);
+  private readonly provider = inject(SupabaseAdminProvider);
+  readonly protectedRead = (['health', 'grantAudit'] as const).find((read) =>
+    this.route.snapshot.routeConfig?.path === adminReads[read].route && this.provider.readEnabled(read),
+  );
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   private readonly requiresResource =
     this.route.snapshot.data['requiresResource'] === true ||
@@ -168,6 +181,7 @@ export class AdminReviewRouteComponent {
   });
 
   constructor() {
+    if (this.protectedRead) return;
     effect(() => {
       const resourceId = this.resourceId();
       untracked(() => {

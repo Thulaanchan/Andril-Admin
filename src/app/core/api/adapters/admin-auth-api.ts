@@ -1,8 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { ModuleScope } from '../../models/module-scope/module-scope';
+import { AdminRead, adminReads } from '../../services/auth/admin-reads';
+import { AdminReadResult, projectAdminRead } from './admin-read-result';
 import { BackendEndpoint } from '../backend-endpoint';
 
-type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'unavailable' };
+type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'unavailable'; status?: 401 | 403 };
 type ReviewResult<T> = Result<T> | { kind: 'not-found' };
 
 interface CurrentSession {
@@ -83,6 +85,14 @@ export class AdminAuthApi {
     >;
   }
 
+  async read(token: string, read: AdminRead, signal: AbortSignal): Promise<AdminReadResult> {
+    const result = await this.request(adminReads[read].endpoint, token, undefined, signal);
+    if (result.kind === 'verified') return projectAdminRead(read, result.value);
+    if (result.status === 401) return { kind: 'unauthorized' };
+    if (result.status === 403) return { kind: 'forbidden' };
+    return unavailable;
+  }
+
   private async request(
     path: string,
     token: string,
@@ -90,6 +100,7 @@ export class AdminAuthApi {
       | { revision: number; requestId: string }
       | boolean
       | { postBody: Record<string, unknown>; idempotencyKey?: string; mapNotFound?: boolean },
+    readSignal?: AbortSignal,
   ): Promise<Result<Record<string, unknown>>> {
     const revocation =
       typeof options === 'object' && options !== null && 'revision' in options ? options : undefined;
@@ -97,7 +108,7 @@ export class AdminAuthApi {
       typeof options === 'object' && options !== null && 'postBody' in options ? options : undefined;
     const mapNotFound = options === true || post?.mapNotFound === true;
     const origin = this.endpoint.apiBaseUrl;
-    if (!origin || !bearer.test(token)) return unavailable;
+    if (!origin || !bearer.test(token) || readSignal?.aborted) return unavailable;
     const headers = new Headers({ Accept: 'application/json', Authorization: 'Bearer ' + token });
     if (revocation || post) {
       headers.set('Content-Type', 'application/json');
@@ -116,8 +127,12 @@ export class AdminAuthApi {
         credentials: 'omit',
         redirect: 'error',
         cache: 'no-store',
-        signal: AbortSignal.timeout(8000),
+        signal: readSignal
+          ? AbortSignal.any([readSignal, AbortSignal.timeout(8000)])
+          : AbortSignal.timeout(8000),
       });
+      if (readSignal && (response.status === 401 || response.status === 403))
+        return { kind: 'denied', status: response.status };
       if ([400, 401, 403].includes(response.status)) return denied;
       if (mapNotFound && response.status === 404) {
         throw new Error('__not_found__');

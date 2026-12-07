@@ -48,7 +48,7 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     signInWithPassword: vi.fn(), getUser: vi.fn(), dispose: vi.fn(), signOut: vi.fn(),
     mfa: { listFactors: vi.fn(), enroll: vi.fn(), challenge: vi.fn(), verify: vi.fn() },
   };
-  const api = { currentSession: vi.fn(), permission: vi.fn(), revoke: vi.fn() };
+  const api = { currentSession: vi.fn(), permission: vi.fn(), revoke: vi.fn(), read: vi.fn() };
   const create = vi.fn(() => sdk);
 
   beforeEach(() => {
@@ -81,6 +81,43 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     expect(provider.available).toBe(false);
     expect(await provider.signIn(credentials)).toEqual({ kind: 'unavailable' });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit opt-in, an exact global grant and stable owned-session standing', async () => {
+    const routePermissions = {
+      ...publicConfig.routePermissions, 'admin/system/health-monitoring': { permission: 'system.health.read' },
+    };
+    const config = { ...publicConfig, routePermissions };
+    const attempt = {
+      subject, sessionId, expiresAt: Date.now() + 60000, grants: [{ permission: 'system.health.read' }],
+    };
+    const signal = new AbortController().signal;
+    expect(parseAdminBrowserConfig({ ...config, readReviews: ['grantAudit'] })).toBeNull();
+    expect(provider.readEnabled('health')).toBe(false);
+    expect(await provider.readReview('health', attempt, signal)).toEqual({ kind: 'forbidden' });
+    endpoint.adminBrowserConfig = parseAdminBrowserConfig({ ...config, readReviews: ['health'] });
+    expect(provider.readEnabled('health')).toBe(true);
+    expect(await provider.readReview('health', attempt, signal)).toEqual({ kind: 'unauthorized' });
+
+    await provider.signIn(credentials);
+    await provider.verify('123456');
+    const scoped = { ...attempt, grants: [{ permission: 'system.health.read', module: 'social' as const }] };
+    expect(await provider.readReview('health', scoped, signal)).toEqual({ kind: 'forbidden' });
+    expect(await provider.readReview('health', { ...attempt, expiresAt: 0 }, signal)).toEqual({ kind: 'unauthorized' });
+    expect(api.read).not.toHaveBeenCalled();
+
+    const response = { kind: 'ready', health: { checkedAtUtc: '2026-12-07T03:00:00Z', modules: [] } };
+    api.read.mockResolvedValue(response);
+    expect(await provider.readReview('health', attempt, signal)).toEqual(response);
+
+    api.currentSession.mockResolvedValueOnce(standing).mockResolvedValueOnce({ kind: 'denied' });
+    expect(await provider.readReview('health', attempt, signal)).toEqual({ kind: 'unauthorized' });
+
+    api.read.mockImplementationOnce(async () => {
+      provider.clear();
+      return response;
+    });
+    expect(await provider.readReview('health', attempt, signal)).toEqual({ kind: 'unauthorized' });
   });
 
   it('denies invalid credentials and keeps provider errors unavailable', async () => {

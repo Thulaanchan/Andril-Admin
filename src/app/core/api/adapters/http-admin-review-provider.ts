@@ -66,11 +66,6 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     authorizedModules: readonly ModuleScope[],
   ): { path: string } | null {
     switch (request.screen) {
-      case 'AD26':
-      case 'AD34':
-        return { path: '/api/v1/admin/system/health' };
-      case 'AD27':
-        return { path: '/api/v1/admin/access-control/audit' };
       case 'AD05':
         if (!request.resourceId || !uuid.test(request.resourceId)) return null;
         return { path: `/api/v1/admin/users/${request.resourceId}/standing` };
@@ -98,29 +93,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     const fields: Record<string, DisplayField> = {};
     const rows: ReviewRow[] = [];
 
-    if (request.screen === 'AD26' || request.screen === 'AD34') {
-      if (typeof body['status'] === 'string') {
-        fields['status'] = { value: body['status'] };
-      }
-      if (typeof body['checkedAtUtc'] === 'string') {
-        fields['checkedAtUtc'] = { value: body['checkedAtUtc'] };
-      }
-    } else if (request.screen === 'AD27') {
-      const entries = Array.isArray(body['entries']) ? body['entries'] : [];
-      for (const entry of entries) {
-        if (!entry || typeof entry !== 'object') continue;
-        const item = entry as Record<string, unknown>;
-        const id = typeof item['id'] === 'string' ? item['id'] : String(rows.length);
-        rows.push({
-          id,
-          variant: 0,
-          fields: {
-            permission: { value: String(item['permission'] ?? '') },
-            outcome: { value: String(item['outcome'] ?? '') },
-          },
-        });
-      }
-    } else if (request.screen === 'AD05') {
+    if (request.screen === 'AD05') {
       fields['ownerState'] = { value: String(body['ownerState'] ?? '') };
       fields['ownerRevision'] = { value: String(body['ownerRevision'] ?? '') };
     } else if (request.screen === 'AD15') {

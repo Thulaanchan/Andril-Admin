@@ -2,9 +2,11 @@ import { inject, Injectable, InjectionToken } from '@angular/core';
 import { AuthClient } from '@supabase/supabase-js';
 import { AdminAuthApi } from '../../api/adapters/admin-auth-api';
 import { BackendEndpoint } from '../../api/backend-endpoint';
-import { AuthResult, Credentials, SessionResult, VerificationFactor } from '../../models/auth/auth-state';
+import { AuthResult, Credentials, SessionResult, VerifiedSession, VerificationFactor } from '../../models/auth/auth-state';
 import { PermissionGrant } from '../../models/permissions/permission';
 import { AdminBrowserConfig } from './admin-browser-config';
+import { AdminRead, adminReads } from './admin-reads';
+import { AdminReadResult } from '../../api/adapters/admin-read-result';
 import { AuthProvider } from './auth-provider';
 
 type Identity = { subject: string; sessionId: string; expiresAt: number; token: string };
@@ -92,6 +94,40 @@ export class SupabaseAdminProvider implements AuthProvider {
 
   routePermission(path: string): PermissionGrant | undefined {
     return this.config?.routePermissions[path];
+  }
+
+  readEnabled(read: AdminRead): boolean {
+    const config = this.config;
+    const { route, permission } = adminReads[read];
+    const grant = config?.routePermissions[route];
+    return config?.readReviews?.includes(read) === true &&
+      grant?.permission === permission && grant.module === undefined;
+  }
+
+  async readReview(read: AdminRead, session: VerifiedSession, signal: AbortSignal): Promise<AdminReadResult> {
+    const attempt = this.active;
+    const identity = attempt?.identity;
+    if (!this.readEnabled(read) || !session.grants.some(
+      (grant) => grant.permission === adminReads[read].permission && grant.module === undefined,
+    )) return { kind: 'forbidden' };
+    if (!attempt?.verified || !identity || identity.subject.toLowerCase() !== session.subject ||
+        identity.sessionId !== session.sessionId || Math.min(identity.expiresAt, session.expiresAt) <= Date.now())
+      return { kind: 'unauthorized' };
+
+    const stillCurrent = () => !signal.aborted && this.active === attempt &&
+      attempt.identity === identity && Math.min(identity.expiresAt, session.expiresAt) > Date.now();
+    const before = await this.api.currentSession(identity.token, identity.sessionId);
+    if (!stillCurrent() || before.kind === 'denied') return { kind: 'unauthorized' };
+    if (before.kind !== 'verified') return unavailable;
+
+    const result = await this.api.read(identity.token, read, AbortSignal.any([signal, attempt.controller.signal]));
+    if (!stillCurrent()) return { kind: 'unauthorized' };
+    if (result.kind !== 'ready' && result.kind !== 'empty') return result;
+
+    const after = await this.api.currentSession(identity.token, identity.sessionId);
+    if (!stillCurrent() || after.kind === 'denied') return { kind: 'unauthorized' };
+    if (after.kind !== 'verified') return unavailable;
+    return before.value.revision === after.value.revision ? result : { kind: 'unauthorized' };
   }
 
   clear(): void {

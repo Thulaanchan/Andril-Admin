@@ -29,29 +29,13 @@ describe('HttpAdminReviewProvider', () => {
     return TestBed.inject(HttpAdminReviewProvider);
   }
 
-  it('fetches system health for AD34 with no-store cache and bearer token', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          status: 'ready',
-          checkedAtUtc: '2026-12-01T12:00:00Z',
-          modules: ['learning', 'hobbies', 'social'],
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    );
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
-
+  it('keeps health and grant audit requests out of the generic review provider', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
     const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc');
-    expect(provider.available).toBe(true);
-
-    const view = await provider.load({ screen: 'AD34' });
-    expect(view.status).toBe('ready');
-    expect(view.data?.fields['status']?.value).toBe('ready');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://api.example.invalid/api/v1/admin/system/health',
-    );
+    for (const screen of ['AD26', 'AD27', 'AD34'])
+      expect((await provider.load({ screen })).status).toBe('unavailable');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('returns denied on 403 or missing token and not-found on 404', async () => {
@@ -62,7 +46,9 @@ describe('HttpAdminReviewProvider', () => {
       new Response('', { status: 403 }),
     ) as unknown as typeof fetch;
     const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc');
-    expect((await provider.load({ screen: 'AD27' })).status).toBe('denied');
+    expect((await provider.load({
+      screen: 'AD05', resourceId: '11111111-1111-4111-8111-111111111111',
+    })).status).toBe('denied');
 
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response('', { status: 404 }),
