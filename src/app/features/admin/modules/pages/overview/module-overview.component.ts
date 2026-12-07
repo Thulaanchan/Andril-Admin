@@ -39,14 +39,26 @@ export class ModuleOverviewComponent extends ReviewPresentation {
   }
 
   async submitCataloguePublication(): Promise<LearningCatalogueAdminResult> {
+    const categoryId = crypto.randomUUID();
     return this.publishLearningCatalogue(
       {
-        action: 'create',
-        slug: this.skillSlug().trim(),
-        displayName: this.skillDisplayName().trim(),
-        category: this.skillCategory().trim() || 'General',
-        isActive: true,
-        isVerified: true,
+        revision: this.skillSlug().trim(),
+        approvalReference: `admin-pub-${Date.now()}`,
+        categories: [
+          {
+            categoryId,
+            name: this.skillCategory().trim() || 'General',
+          },
+        ],
+        skills: [
+          {
+            skillId: crypto.randomUUID(),
+            categoryId,
+            name: this.skillDisplayName().trim(),
+            approved: true,
+            status: 1,
+          },
+        ],
       },
       crypto.randomUUID(),
     );
