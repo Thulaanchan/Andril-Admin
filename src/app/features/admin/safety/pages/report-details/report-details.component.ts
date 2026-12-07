@@ -26,6 +26,31 @@ export class ReportDetailsComponent extends ReviewPresentation {
   readonly actionStatus = signal<
     'idle' | 'submitting' | 'verified' | 'denied' | 'not-found' | 'unavailable'
   >('idle');
+  readonly selectedModuleScope = signal<ModuleScope>('social');
+  readonly selectedDecisionKind = signal<number>(1);
+
+  canCaseAction(permission: 'moderation.case.assign' | 'moderation.case.read' | 'moderation.case.decide'): boolean {
+    return !!this.authorizedToken(permission, this.selectedModuleScope());
+  }
+
+  async triggerAssignCase(): Promise<ModerationActionResult> {
+    const caseId = this.resourceId() ?? this.view().data?.resourceId ?? '';
+    return this.assignCase(caseId, { moduleScope: this.selectedModuleScope() });
+  }
+
+  async triggerInspectEvidence(): Promise<ModerationActionResult> {
+    const caseId = this.resourceId() ?? this.view().data?.resourceId ?? '';
+    return this.inspectEvidence(caseId, { moduleScope: this.selectedModuleScope() });
+  }
+
+  async triggerRecordDecision(): Promise<ModerationActionResult> {
+    const caseId = this.resourceId() ?? this.view().data?.resourceId ?? '';
+    return this.recordDecision(caseId, {
+      decisionId: crypto.randomUUID(),
+      moduleScope: this.selectedModuleScope(),
+      decisionKind: this.selectedDecisionKind(),
+    });
+  }
 
   private authorizedToken(permission: string, moduleScope: ModuleScope): string | null {
     if (

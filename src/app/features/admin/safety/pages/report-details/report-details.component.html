@@ -159,6 +159,33 @@
             ><button class="btn-danger-action" type="button" (click)="openReview('Resolve case')">
               Review resolution
             </button>
+            <div class="operator-action-bar" data-testid="report-details-operator-actions">
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="!canCaseAction('moderation.case.assign') || actionStatus() === 'submitting'"
+                (click)="triggerAssignCase()"
+              >
+                Assign Case
+              </button>
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="!canCaseAction('moderation.case.read') || actionStatus() === 'submitting'"
+                (click)="triggerInspectEvidence()"
+              >
+                Inspect Evidence
+              </button>
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="!canCaseAction('moderation.case.decide') || actionStatus() === 'submitting'"
+                (click)="triggerRecordDecision()"
+              >
+                Record Case Decision
+              </button>
+              <span role="status" data-testid="report-details-action-status">{{ actionStatus() }}</span>
+            </div>
           </section>
         </div>
       </div>

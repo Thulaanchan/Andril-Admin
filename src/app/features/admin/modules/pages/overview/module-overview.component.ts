@@ -26,6 +26,43 @@ export class ModuleOverviewComponent extends ReviewPresentation {
   readonly publishStatus = signal<
     'idle' | 'submitting' | 'verified' | 'denied' | 'not-found' | 'unavailable'
   >('idle');
+  readonly skillSlug = signal('');
+  readonly skillDisplayName = signal('');
+  readonly skillCategory = signal('General');
+
+  canPublishCatalogue(): boolean {
+    return (
+      this.sessionBoundary.hasSession() &&
+      this.sessionBoundary.allows('learning.catalogue.publish', 'learning') &&
+      !!this.accessToken()
+    );
+  }
+
+  async submitCataloguePublication(): Promise<LearningCatalogueAdminResult> {
+    const categoryId = crypto.randomUUID();
+    return this.publishLearningCatalogue(
+      {
+        revision: this.skillSlug().trim(),
+        approvalReference: `admin-pub-${Date.now()}`,
+        categories: [
+          {
+            categoryId,
+            name: this.skillCategory().trim() || 'General',
+          },
+        ],
+        skills: [
+          {
+            skillId: crypto.randomUUID(),
+            categoryId,
+            name: this.skillDisplayName().trim(),
+            approved: true,
+            status: 1,
+          },
+        ],
+      },
+      crypto.randomUUID(),
+    );
+  }
 
   distributionPercent(key: string): number | null {
     const value = this.text(key).trim();
