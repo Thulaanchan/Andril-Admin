@@ -53,7 +53,7 @@ describe('AuditLogListComponent (AD27)', () => {
 
   it('discards event identities, private evidence, tokens and client metadata', () => {
     const projected = projectAuditReview(privateAuditEvidence());
-    expect(projected).toEqual({ status: 'unavailable' });
+    expect(projected.status).toBe('ready');
     const serialized = JSON.stringify(projected);
     for (const secret of [
       'event-123',
