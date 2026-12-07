@@ -791,6 +791,54 @@
           (sizeChanged)="pageSize.set($event); page.set(1)"
         />
       </div>
+      <div class="operator-action-bar" data-testid="map-moderation-operator-actions">
+        <label>
+          Attraction ID
+          <input
+            type="text"
+            aria-label="Attraction ID"
+            [value]="selectedAttractionId()"
+            (input)="selectedAttractionId.set($any($event.target).value)"
+          />
+        </label>
+        <label>
+          Contribution ID
+          <input
+            type="text"
+            aria-label="Contribution ID"
+            [value]="selectedContributionId()"
+            (input)="selectedContributionId.set($any($event.target).value)"
+          />
+        </label>
+        <label>
+          Decision
+          <select
+            aria-label="Map moderation decision"
+            [value]="selectedAction()"
+            (change)="selectedAction.set($any($event.target).value)"
+          >
+            <option value="approve">Approve</option>
+            <option value="reject">Reject</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="!canModerateMap() || !selectedAttractionId().trim() || !selectedContributionId().trim() || actionStatus() === 'submitting'"
+          (click)="inspectSelectedContribution()"
+        >
+          Load Contribution
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!canModerateMap() || !selectedAttractionId().trim() || !selectedContributionId().trim() || actionStatus() === 'submitting'"
+          (click)="submitContributionDecision()"
+        >
+          Submit Map Decision
+        </button>
+        <span role="status" data-testid="map-moderation-action-status">{{ actionStatus() }}</span>
+      </div>
     </section>
   } @else {
     <h1>Andril Map POI &amp; Photo Approvals</h1>

@@ -49,6 +49,18 @@ export class PaymentsComponent extends ReviewPresentation {
     super.openReview(label, id);
   }
 
+  canLoadReconciliation(): boolean {
+    return (
+      this.sessionBoundary.hasSession() &&
+      this.sessionBoundary.allows('finance.reconciliation.read') &&
+      !!this.accessToken()
+    );
+  }
+
+  async triggerReconciliation(): Promise<EconomyReconciliationResult> {
+    return this.loadReconciliation();
+  }
+
   async loadReconciliation(options?: {
     limit?: number;
     offset?: number;

@@ -619,6 +619,17 @@
           </tbody>
         </table>
       </div>
+      <div class="operator-action-bar" data-testid="payments-operator-actions">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!canLoadReconciliation() || reconciliationStatus() === 'loading'"
+          (click)="triggerReconciliation()"
+        >
+          Load Economy Reconciliation
+        </button>
+        <span role="status" data-testid="payments-reconciliation-status">{{ reconciliationStatus() }}</span>
+      </div>
     </section>
   } @else {
     <h1>Premium Subscriptions &amp; Transaction Ledger</h1>
