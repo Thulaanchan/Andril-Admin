@@ -71,7 +71,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
         return { path: '/api/v1/admin/system/health' };
       case 'AD27':
         return { path: '/api/v1/admin/access-control/audit' };
-      case 'AD04':
+      case 'AD05':
         if (!request.resourceId || !uuid.test(request.resourceId)) return null;
         return { path: `/api/v1/admin/users/${request.resourceId}/standing` };
       case 'AD15': {
@@ -120,7 +120,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
           },
         });
       }
-    } else if (request.screen === 'AD04') {
+    } else if (request.screen === 'AD05') {
       fields['ownerState'] = { value: String(body['ownerState'] ?? '') };
       fields['ownerRevision'] = { value: String(body['ownerRevision'] ?? '') };
     } else if (request.screen === 'AD15') {

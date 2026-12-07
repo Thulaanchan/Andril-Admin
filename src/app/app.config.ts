@@ -31,7 +31,7 @@ export const appConfig: ApplicationConfig = {
     {
       provide: ADMIN_REVIEW_REQUIREMENTS,
       useValue: Object.freeze({
-        AD04: { permission: 'users.standing.read' },
+        AD05: { permission: 'users.standing.read' },
         AD14: { permission: 'moderation.case.read', module: 'social' },
         AD15: { permission: 'safety.ai.review', module: 'social' },
         AD26: { permission: 'system.health.read' },
