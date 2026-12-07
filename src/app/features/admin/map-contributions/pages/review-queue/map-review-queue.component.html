@@ -1,7 +1,9 @@
-<app-admin-shell activeNavigation="modules"
-  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
-    {{ stateMessage() }}
-  </div>
+<app-admin-shell activeNavigation="modules">
+  @if (!canModerateMap() || view().status === 'ready') {
+    <div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+      {{ stateMessage() }}
+    </div>
+  }
   @if (view().status === 'ready' && resourceMatches()) {
     <section class="h-screen screen-ad10">
       <div class="page-header-row">
