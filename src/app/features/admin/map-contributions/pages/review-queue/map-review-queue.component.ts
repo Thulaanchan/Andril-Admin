@@ -38,7 +38,7 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   >('idle');
   readonly selectedAttractionId = signal('');
   readonly selectedContributionId = signal('');
-  readonly selectedAction = signal<MapModerationReviewAction>('approve');
+  readonly selectedAction = signal<MapModerationReviewAction>(1);
 
   canModerateMap(): boolean {
     return !!this.authorizedToken();

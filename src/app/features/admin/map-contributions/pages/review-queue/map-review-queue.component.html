@@ -815,10 +815,10 @@
           <select
             aria-label="Map moderation decision"
             [value]="selectedAction()"
-            (change)="selectedAction.set($any($event.target).value)"
+            (change)="selectedAction.set($any($event.target).value === '2' ? 2 : 1)"
           >
-            <option value="approve">Approve</option>
-            <option value="reject">Reject</option>
+            <option value="1">Approve</option>
+            <option value="2">Reject</option>
           </select>
         </label>
         <button
