@@ -16,9 +16,9 @@ export function projectAuditReview(raw: ReviewView): ReviewView {
     if (raw.data?.screen !== 'AD27') {
       return Object.freeze({ status: 'unavailable' });
     }
-    const rows = (raw.data.rows ?? []).map((row) =>
+    const rows = (raw.data.rows ?? []).map((row, index) =>
       Object.freeze({
-        id: row.id,
+        id: String(index),
         variant: 0,
         fields: Object.freeze({
           permission: { value: String(row.fields?.['permission']?.value ?? '') },
