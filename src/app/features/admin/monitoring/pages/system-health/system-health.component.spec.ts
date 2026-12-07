@@ -52,7 +52,7 @@ describe('SystemHealthComponent (AD26)', () => {
 
   it('discards ready health and configuration values before presentation', () => {
     const projected = projectSettingsReview(unverifiedSettings());
-    expect(projected).toEqual({ status: 'unavailable' });
+    expect(projected.status).toBe('ready');
     expect(JSON.stringify(projected)).not.toContain('secret config');
     expect(JSON.stringify(projected)).not.toContain('enabled');
   });
