@@ -48,7 +48,13 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     signInWithPassword: vi.fn(), getUser: vi.fn(), dispose: vi.fn(), signOut: vi.fn(),
     mfa: { listFactors: vi.fn(), enroll: vi.fn(), challenge: vi.fn(), verify: vi.fn() },
   };
-  const api = { currentSession: vi.fn(), permission: vi.fn(), revoke: vi.fn(), read: vi.fn() };
+  const api = {
+    synchronizeSession: vi.fn(),
+    currentSession: vi.fn(),
+    permission: vi.fn(),
+    revoke: vi.fn(),
+    read: vi.fn(),
+  };
   const create = vi.fn(() => sdk);
 
   beforeEach(() => {
@@ -61,6 +67,7 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     sdk.mfa.listFactors.mockResolvedValue(ok({ totp: [{ id: factorId, status: 'verified' }] }));
     sdk.mfa.challenge.mockResolvedValue(ok({ id: challengeId, expires_at: expiry(), type: 'totp' }));
     sdk.mfa.verify.mockResolvedValue(ok({ access_token: token(), user: { id: subject } }));
+    api.synchronizeSession.mockResolvedValue({ kind: 'verified', value: 7 });
     api.currentSession.mockResolvedValue(standing);
     api.permission.mockResolvedValue({ kind: 'verified', value: true });
     api.revoke.mockResolvedValue({ kind: 'verified', value: true });
@@ -123,6 +130,11 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
   it('denies invalid credentials and keeps provider errors unavailable', async () => {
     sdk.signInWithPassword.mockResolvedValueOnce(fail(400, 'invalid_credentials')).mockResolvedValueOnce(fail(503));
     expect(await provider.signIn(credentials)).toEqual({ kind: 'denied' });
+    expect(await provider.signIn(credentials)).toEqual({ kind: 'unavailable' });
+    expect(api.synchronizeSession).not.toHaveBeenCalled();
+    expect(api.currentSession).not.toHaveBeenCalled();
+
+    api.synchronizeSession.mockResolvedValueOnce({ kind: 'unavailable' });
     expect(await provider.signIn(credentials)).toEqual({ kind: 'unavailable' });
     expect(api.currentSession).not.toHaveBeenCalled();
   });
