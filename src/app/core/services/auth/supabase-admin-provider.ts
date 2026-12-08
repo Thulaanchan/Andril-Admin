@@ -156,6 +156,9 @@ export class SupabaseAdminProvider implements AuthProvider {
     const session = result.data.session;
     const identity = session && correlate(session.access_token, session.user.id);
     if (!identity) return denied;
+    const synchronized = await this.api.synchronizeSession(identity.token);
+    if (this.active !== attempt) return denied;
+    if (synchronized.kind !== 'verified') return synchronized;
     const standing = await this.api.currentSession(identity.token, identity.sessionId);
     if (this.active !== attempt) return denied;
     if (standing.kind !== 'verified') return standing;

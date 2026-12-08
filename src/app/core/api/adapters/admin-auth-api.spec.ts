@@ -119,4 +119,20 @@ describe('Admin authentication endpoint contracts', () => {
     expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'unavailable' });
     expect(await api.currentSession(bearer, sessionId)).toEqual({ kind: 'unavailable' });
   });
+
+  it('synchronizes a trusted provider session with an empty POST and validates the revision', async () => {
+    request.mockResolvedValueOnce(reply({ revision: 9 }));
+    expect(await api.synchronizeSession(bearer)).toEqual({ kind: 'verified', value: 9 });
+    const [url, options] = request.mock.calls[0];
+    expect(url).toBe(origin + '/api/v1/account/sessions/synchronize');
+    expect(options).toMatchObject({ method: 'POST', body: undefined, credentials: 'omit', redirect: 'error', cache: 'no-store' });
+    const headers = new Headers(options?.headers);
+    expect(headers.get('Authorization')).toBe('Bearer ' + bearer);
+    expect(headers.get('Content-Type')).toBeNull();
+
+    request.mockResolvedValueOnce(reply({ revision: 0 }));
+    expect(await api.synchronizeSession(bearer)).toEqual({ kind: 'unavailable' });
+    request.mockResolvedValueOnce(reply({}, 401));
+    expect(await api.synchronizeSession(bearer)).toEqual({ kind: 'denied' });
+  });
 });

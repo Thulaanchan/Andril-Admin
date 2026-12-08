@@ -22,6 +22,14 @@ const unavailable = { kind: 'unavailable' } as const;
 export class AdminAuthApi {
   private readonly endpoint = inject(BackendEndpoint);
 
+  async synchronizeSession(token: string): Promise<Result<number>> {
+    const result = await this.request('/api/v1/account/sessions/synchronize', token, { emptyPost: true });
+    if (result.kind !== 'verified') return result;
+    const revision = result.value['revision'];
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) return unavailable;
+    return { kind: 'verified', value: revision };
+  }
+
   async currentSession(token: string, sessionId: string): Promise<Result<CurrentSession>> {
     if (!uuid.test(sessionId)) return denied;
     const result = await this.request('/api/v1/account/sessions/current', token);
@@ -99,13 +107,16 @@ export class AdminAuthApi {
     options?:
       | { revision: number; requestId: string }
       | boolean
-      | { postBody: Record<string, unknown>; idempotencyKey?: string; mapNotFound?: boolean },
+      | { postBody: Record<string, unknown>; idempotencyKey?: string; mapNotFound?: boolean }
+      | { emptyPost: true },
     readSignal?: AbortSignal,
   ): Promise<Result<Record<string, unknown>>> {
     const revocation =
       typeof options === 'object' && options !== null && 'revision' in options ? options : undefined;
     const post =
       typeof options === 'object' && options !== null && 'postBody' in options ? options : undefined;
+    const emptyPost =
+      typeof options === 'object' && options !== null && 'emptyPost' in options && options.emptyPost;
     const mapNotFound = options === true || post?.mapNotFound === true;
     const origin = this.endpoint.apiBaseUrl;
     if (!origin || !bearer.test(token) || readSignal?.aborted) return unavailable;
@@ -117,7 +128,7 @@ export class AdminAuthApi {
     }
     try {
       const response = await fetch(origin + path, {
-        method: revocation || post ? 'POST' : 'GET',
+        method: revocation || post || emptyPost ? 'POST' : 'GET',
         headers,
         body: revocation
           ? JSON.stringify({ expectedRevision: revocation.revision, operation: 'revoke' })
