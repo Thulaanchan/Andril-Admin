@@ -58,3 +58,9 @@ M6 can independently add guarded manual refresh to the dedicated System Health p
 ## M6-P0-08 dedicated System Health
 
 No further significant independent frontend task was identified for the verified read contracts in this batch. Next, review the consolidated P0-07/P0-08 checkpoint for separately authorized publication, then prioritize acceptance on the approved isolated runtime. M2/M5 own the runtime, MFA accounts and grants. M6 owns frontend acceptance and M3/M6 own Map publication and Flight Points evidence. AD15 writes, Admin report registry, appeals and moderation audit depend on verified backend contracts. Track the CI Node.js action compatibility maintenance separately with M6/M5.
+
+## M6-CI-01 contract delta — 9 December 2026
+
+At Backend Develop e834bb68cd6f1c379b9aaeedc8cdc61950d019f7, AD15 now has a minimized flag detail route that returns current revision and a human decision route requiring a positive expected revision. The module-required safety.ai.review grant, confirmed identity, and current MFA are checked by the opt-in Admin AI Safety runtime. This supersedes the earlier tracker statements that detail and revision-bound write contracts were missing. Frontend integration and live acceptance still need verification.
+
+The Admin report registry, appeal workflow, and moderation audit-feed read remain genuine contract blockers. The reporter-owned Social receipt and Admin grant/revocation audit are not substitutes. Do not enable those workflows until their owners provide verified scoped contracts.

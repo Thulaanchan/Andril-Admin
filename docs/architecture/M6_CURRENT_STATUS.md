@@ -62,3 +62,9 @@ AD27 now uses the bounded access-control audit read with strict response validat
 ## M6-P0-08 dedicated System Health
 
 AD34 now provides a dedicated protected System Health read, a deployment-disabled state and guarded manual refresh. The verified summary shows only Admin runtime readiness, the UTC check time and product module inventory. Dashboard readiness and P0-07 audit reads retain their existing behavior.
+
+## M6-CI-01 checkpoint — 9 December 2026
+
+Backend Develop e834bb68cd6f1c379b9aaeedc8cdc61950d019f7 adds an Admin AI Safety flag-detail read with current revision and a decision request with a required expected revision, current MFA, confirmed identity, module scope, and conflict handling. The runtime remains opt-in. AD15's prior documented missing detail and revision contract are resolved at the inspected backend-source level. Frontend adoption and authorized live acceptance remain pending.
+
+No Admin report registry, appeals API, or moderation audit-feed read was present in the inspected OpenAPI/runtime. The existing Admin audit read remains grant/revocation-only. No route activation or permission mapping was performed.
