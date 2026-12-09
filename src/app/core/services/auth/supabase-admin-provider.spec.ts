@@ -127,6 +127,34 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     expect(await provider.readReview('health', attempt, signal)).toEqual({ kind: 'unauthorized' });
   });
 
+  it('requires the global audit grant, a verified session, and unchanged authorization across an audit read', async () => {
+    const config = {
+      ...publicConfig,
+      routePermissions: { ...publicConfig.routePermissions, 'security/audit-logs': { permission: 'admin.audit.read' } },
+      readReviews: ['grantAudit'],
+    };
+    endpoint.adminBrowserConfig = parseAdminBrowserConfig(config);
+    const session = { subject, sessionId, expiresAt: Date.now() + 60000,
+      grants: [{ permission: 'admin.audit.read' }] };
+    const signal = new AbortController().signal;
+    expect(await provider.readReview('grantAudit', session, signal)).toEqual({kind: 'unauthorized'});
+    await provider.signIn(credentials);
+    await provider.verify('123456');
+    for (const grants of [[], [{permission: 'system.health.read'}],
+      [{permission: 'admin.audit.read', module: 'social' as const}]]) {
+      expect(await provider.readReview('grantAudit', {...session, grants}, signal)).toEqual({kind: 'forbidden'});
+    }
+    expect(await provider.readReview('grantAudit', {...session, expiresAt: 0}, signal))
+      .toEqual({kind: 'unauthorized'});
+    expect(api.read).not.toHaveBeenCalled();
+    api.read.mockResolvedValueOnce({kind: 'empty'});
+    expect(await provider.readReview('grantAudit', session, signal)).toEqual({kind: 'empty'});
+    api.read.mockImplementationOnce(async () => {
+      endpoint.adminBrowserConfig = parseAdminBrowserConfig({...config, readReviews: []});
+      return {kind: 'empty'};
+    });
+    expect(await provider.readReview('grantAudit', session, signal)).toEqual({kind: 'unauthorized'});
+  });
   it('denies invalid credentials and keeps provider errors unavailable', async () => {
     sdk.signInWithPassword.mockResolvedValueOnce(fail(400, 'invalid_credentials')).mockResolvedValueOnce(fail(503));
     expect(await provider.signIn(credentials)).toEqual({ kind: 'denied' });

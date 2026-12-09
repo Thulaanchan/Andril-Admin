@@ -44,3 +44,13 @@ The confirmed AD05 gaps were the missing adapter-level global permission check, 
 Reviewed the accumulated patch and reports for exact case and account binding, module isolation, authenticated scoped writes, conflict and duplicate handling, redacted receipts, normalized lifecycle and UTC validation, and safe read state. The old Dashboard adapter accepted a bearer without checking the exact client grant, reported a missing status as ok and copied one status into unrelated per-module summaries. Dashboard data also waited for an effect before old-session results disappeared. The new provider verifies the exact global grant before and after HTTP, fences the response to its owner and bearer, and validates readiness through the existing health parser. The boundary gives a newer lookup ownership of its result, masks old-session reads immediately and drops the previous timestamp at refresh start. Duplicate manual refreshes are blocked while loading.
 
 The readiness DTO displays only the supported timestamp and module inventory for an exact ready state. Invalid and unsupported health claims stay outside the UI. Transport details, arbitrary fields and infrastructure metadata are excluded. The prior AD05 and AD14 guards, AD15 write gate, Map implementation and production route table remain unchanged. The patch is reserved for local review before commit.
+
+
+## M6-P0-07 access-control audit
+
+The protected read requires the exact global `admin.audit.read` grant and explicit deployment opt-in. The adapter checks grant, verified identity, owned-session standing and request currency before accepting a read, then checks standing and revision again before releasing successful results. The backend authorizes before and after database access. The UI binds results to session, read and request generation, aborts obsolete work, and clears results before refresh. Only operation, permission, scope and recorded UTC time reach the presentation from the transport. There is no new storage, mutation or route exposure.
+
+
+## M6-P0-08 dedicated System Health
+
+The existing authenticated route and Supabase adapter require matching deployment opt-in and the exact global `system.health.read` grant. The adapter revalidates owned-session standing around the read. The frontend masks previous results at refresh start and rejects late completions by request, route and session. A revoked, expired or replaced session cannot publish readiness. The component displays no dependency measurements or infrastructure fields and uses no browser storage for protected results.

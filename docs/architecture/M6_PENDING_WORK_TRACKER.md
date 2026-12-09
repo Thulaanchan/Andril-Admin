@@ -48,3 +48,13 @@ The AD15 revision-bound write, Admin report registry, appeals, and moderation au
 P0 · M6 · Harden the existing Admin grant and revocation audit read. Backend `GET /api/v1/admin/access-control/audit` is verified on Develop `e834bb68cd6f1c379b9aaeedc8cdc61950d019f7` with the global `admin.audit.read` grant. Inspect its exact bounded DTO in `AdminRuntimeExtensions.cs`, tighten UTC timestamp and scope/permission consistency in `src/app/core/api/adapters/admin-read-result.ts`, and test failed refresh and old-session redaction on the protected read. Preserve the existing opt-in and keep the view limited to grant/revoke history. This can be verified locally using the existing authorized contract.
 
 The AD15 revision-bound write, Admin report registry, appeals and moderation audit read remain pending backend contracts with M6 and the backend domain owners. M2/M5 own the approved isolated runtime, authentication and MFA, scoped grants and eligible synthetic reviewers. M3/M6 own Map publication and Flight Points live evidence.
+
+
+## M6-P0-07 access-control audit
+
+M6 can independently add guarded manual refresh to the dedicated System Health protected route using the existing `GET /api/v1/admin/system/health` contract and global `system.health.read` permission. Keep the readiness and module-inventory semantics and preserve the deployment opt-in. Live authentication and reviewer fixtures remain with M2/M5, and Map publication and Flight Points verification with M3/M6. M6 and the backend owners still need verified contracts for AD15 writes, the Admin report registry, appeals and moderation audit reads. M6/M5 should separately review upgrades of the Foundation checkout and setup-node actions to compatible Node.js 24-native releases.
+
+
+## M6-P0-08 dedicated System Health
+
+No further significant independent frontend task was identified for the verified read contracts in this batch. Next, review the consolidated P0-07/P0-08 checkpoint for separately authorized publication, then prioritize acceptance on the approved isolated runtime. M2/M5 own the runtime, MFA accounts and grants. M6 owns frontend acceptance and M3/M6 own Map publication and Flight Points evidence. AD15 writes, Admin report registry, appeals and moderation audit depend on verified backend contracts. Track the CI Node.js action compatibility maintenance separately with M6/M5.

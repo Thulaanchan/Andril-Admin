@@ -125,7 +125,8 @@ export class AdminReviewRouteComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly provider = inject(SupabaseAdminProvider);
   readonly protectedRead = (['health', 'grantAudit'] as const).find((read) =>
-    this.route.snapshot.routeConfig?.path === adminReads[read].route && this.provider.readEnabled(read),
+    this.route.snapshot.routeConfig?.path === adminReads[read].route &&
+      (read === 'health' || this.provider.readEnabled(read)),
   );
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   private readonly requiresResource =

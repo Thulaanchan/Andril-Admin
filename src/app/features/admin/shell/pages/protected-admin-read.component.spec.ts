@@ -11,17 +11,32 @@ describe('Protected Admin read view', () => {
   it('renders only grant lifecycle metadata and clears existing rows on session revocation', async () => {
     const state = signal<AuthState>({
       status: 'authenticated',
-      session: { subject: 'subject', sessionId: 'session', expiresAt: Date.now() + 60000, grants: [] },
+      session: {
+        subject: 'subject',
+        sessionId: 'session',
+        expiresAt: Date.now() + 60000,
+        grants: [{ permission: 'admin.audit.read' }],
+      },
     });
     const readReview = vi.fn().mockResolvedValue({
       kind: 'ready',
-      entries: [{ permission: 'safety.ai.review', moduleScope: 'social', operation: 'Revoke',
-        recordedAtUtc: '2026-12-07T03:10:00Z', intentHash: 'must never render' }],
+      entries: [
+        {
+          permission: 'safety.ai.review',
+          moduleScope: 'social',
+          operation: 'Revoke',
+          recordedAtUtc: '2026-12-07T03:10:00Z',
+          intentHash: 'must never render',
+        },
+      ],
     });
     TestBed.configureTestingModule({
       imports: [ProtectedAdminReadComponent],
-      providers: [provideRouter([]), { provide: SessionBoundary, useValue: { state } },
-        { provide: SupabaseAdminProvider, useValue: { readReview } }],
+      providers: [
+        provideRouter([]),
+        { provide: SessionBoundary, useValue: { state } },
+        { provide: SupabaseAdminProvider, useValue: { readReview, readEnabled: () => true } },
+      ],
     });
     const fixture = TestBed.createComponent(ProtectedAdminReadComponent);
     fixture.componentRef.setInput('read', 'grantAudit');
@@ -36,5 +51,179 @@ describe('Protected Admin read view', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Sign in again');
+  });
+
+  function setup(read: 'health' | 'grantAudit' = 'grantAudit', enabled = true) {
+    const session = {
+      subject: 'subject',
+      sessionId: 'session',
+      expiresAt: Date.now() + 60000,
+      grants: [{ permission: read === 'health' ? 'system.health.read' : 'admin.audit.read' }],
+    };
+    const state = signal<AuthState>({ status: 'authenticated', session });
+    const readReview = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: SessionBoundary, useValue: { state } },
+        { provide: SupabaseAdminProvider, useValue: { readReview, readEnabled: () => enabled } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ProtectedAdminReadComponent);
+    fixture.componentRef.setInput('read', read);
+    return { fixture, state, session, readReview };
+  }
+
+  it('guards duplicate refresh and clears stale rows before a failed refresh', async () => {
+    const { fixture, readReview } = setup();
+    readReview
+      .mockResolvedValueOnce({
+        kind: 'ready',
+        entries: [
+          {
+            permission: 'admin.audit.read',
+            moduleScope: null,
+            operation: 'Grant',
+            recordedAtUtc: '2026-12-07T03:10:00Z',
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ kind: 'unavailable' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('table')).toBeTruthy();
+    const component = fixture.componentInstance;
+    component.refresh();
+    component.refresh();
+    expect(component.view().kind).toBe('loading');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('table')).toBeNull();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('backend could not provide');
+    expect(readReview).toHaveBeenCalledTimes(2);
+    expect(
+      [
+        ...fixture.nativeElement.querySelectorAll(
+          'section[aria-labelledby=admin-read-heading] button',
+        ),
+      ].map((button) => (button as HTMLButtonElement).textContent?.trim()),
+    ).toEqual(['Refresh audit records']);
+  });
+
+  it('drops a late response after a session replacement and masks expiry and revoked grants', async () => {
+    const { fixture, readReview, state, session } = setup();
+    let finish!: (result: unknown) => void;
+    readReview
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockResolvedValueOnce({ kind: 'empty' });
+    fixture.detectChanges();
+    state.set({ status: 'authenticated', session: { ...session, sessionId: 'replacement' } });
+    expect(fixture.componentInstance.view().kind).toBe('loading');
+    fixture.detectChanges();
+    finish({ kind: 'ready', entries: [] });
+    await fixture.whenStable();
+    expect(fixture.componentInstance.view().kind).toBe('empty');
+    state.set({ status: 'authenticated', session: { ...session, grants: [] } });
+    expect(fixture.componentInstance.view().kind).toBe('forbidden');
+    fixture.componentInstance.refresh();
+    state.set({ status: 'expired' });
+    expect(fixture.componentInstance.view().kind).toBe('expired');
+    fixture.componentInstance.refresh();
+    expect(readReview).toHaveBeenCalledTimes(2);
+  });
+
+  const checkedAtUtc = '2026-12-07T03:10:00Z';
+  const health = {
+    kind: 'ready',
+    health: { checkedAtUtc, modules: ['learning', 'social'], host: 'hidden-host' },
+  };
+
+  it.each([
+    { grants: [] },
+    { grants: [{ permission: 'admin.audit.read' }] },
+    { grants: [{ permission: 'system.health.read', module: 'social' as const }] },
+  ])('denies health without the exact global grant', ({ grants }) => {
+    const { fixture, state, session, readReview } = setup('health');
+    state.set({ status: 'authenticated', session: { ...session, grants } });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.view().kind).toBe('forbidden');
+    fixture.componentInstance.refresh();
+    expect(readReview).not.toHaveBeenCalled();
+  });
+  it('shows the disabled state without loading or refreshing when health is opted out', async () => {
+    const { fixture, readReview } = setup('health', false);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.view().kind).toBe('disabled');
+    expect(fixture.nativeElement.textContent).toContain('has not enabled');
+    fixture.componentInstance.refresh();
+    expect(readReview).not.toHaveBeenCalled();
+  });
+
+  it('clears health immediately, prevents duplicate refreshes and accepts only the new result', async () => {
+    const { fixture, readReview, state, session } = setup('health');
+    const fresh = '2026-12-07T03:11:00Z';
+    readReview
+      .mockResolvedValueOnce(health)
+      .mockResolvedValueOnce({ kind: 'invalid-response' })
+      .mockResolvedValueOnce({
+        kind: 'ready',
+        health: { checkedAtUtc: fresh, modules: ['hobbies'] },
+      });
+    expect(fixture.componentInstance.view().kind).toBe('initial');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('time').dateTime).toBe(checkedAtUtc);
+    expect(fixture.nativeElement.textContent).toContain('Module inventory');
+    expect(fixture.nativeElement.textContent).not.toContain('hidden-host');
+    const component = fixture.componentInstance;
+    component.refresh();
+    component.refresh();
+    expect(component.view().kind).toBe('loading');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('time')).toBeNull();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(component.view().kind).toBe('invalid-response');
+    expect(fixture.nativeElement.textContent).toContain('readiness response could not be verified');
+    expect(fixture.nativeElement.querySelector('time')).toBeNull();
+    expect(readReview).toHaveBeenCalledTimes(2);
+    component.refresh();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('time').dateTime).toBe(fresh);
+    state.set({ status: 'authenticated', session: { ...session, grants: [] } });
+    expect(component.view().kind).toBe('forbidden');
+    state.set({ status: 'unauthenticated' });
+    expect(component.view().kind).toBe('unauthorized');
+  });
+
+  it('discards late health data after session replacement and does not refresh after expiry', async () => {
+    const { fixture, readReview, state, session } = setup('health');
+    let finish!: (result: unknown) => void;
+    readReview
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockResolvedValueOnce({ kind: 'unavailable' });
+    fixture.detectChanges();
+    state.set({ status: 'authenticated', session: { ...session, sessionId: 'replacement' } });
+    fixture.detectChanges();
+    finish(health);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.view().kind).toBe('unavailable');
+    state.set({ status: 'expired' });
+    expect(fixture.componentInstance.view().kind).toBe('expired');
+    fixture.componentInstance.refresh();
+    expect(readReview).toHaveBeenCalledTimes(2);
   });
 });

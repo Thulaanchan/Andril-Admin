@@ -81,3 +81,13 @@ Tasks 01–08 cover verified readiness, global authority, response and checkout 
 - `src/app/features/admin/dashboard/pages/overview/dashboard-route.component.ts`, `dashboard-overview.component.ts`, `dashboard-overview.component.html` and `dashboard-overview.component.spec.ts` wire read-only readiness, accessible states, refresh, and separation from presentation fixtures.
 
 The existing tracked changes, both earlier new source files, and seven reports remain local. Recommended cumulative commit message is `fix(admin): harden account, moderation, and readiness reviews`. The patch is prepared for controlled review, with commit and publication pending explicit authorization.
+
+
+## M6-P0-07 access-control audit
+
+Changed `src/app/core/api/adapters/admin-read-result.ts`, `src/app/core/api/adapters/admin-auth-api.ts`, `src/app/core/api/adapters/admin-auth-api.spec.ts`, `src/app/core/services/auth/supabase-admin-provider.ts`, `src/app/core/services/auth/supabase-admin-provider.spec.ts`, `src/app/features/admin/shell/pages/protected-admin-read.component.ts`, and `src/app/features/admin/shell/pages/protected-admin-read.component.spec.ts`, plus the seven existing M6 reports. Tasks 01–07 cover contract, authorization, validation, presentation, races, regressions and preservation. Tasks 08–10 are covered by the QA and architecture reports. The standalone BRD v2.4-R1 dated 11 November 2026 was unavailable locally. SC-09 and sections 12, 13.5 and 17 are references from the brief. Local review and separate publication approval are required.
+
+
+## M6-P0-08 dedicated System Health
+
+P0-08 changes `src/app/core/api/adapters/admin-read-result.ts`, `admin-auth-api.ts`, and `admin-auth-api.spec.ts`, plus `src/app/features/admin/shell/pages/admin-review-route.component.ts`, `admin-review-route.component.spec.ts`, `protected-admin-read.component.ts`, and `protected-admin-read.component.spec.ts`. All seven existing M6 reports are updated. The P0-07 local changes and 40 published checkpoint files were preserved. BRD v2.4-R1 dated 11 November 2026 was unavailable locally. SC-09 and sections 12, 13.5 and 17 remain references from the execution brief. Proposed consolidated commit message is `fix(admin): secure grant audit and system health reads`.

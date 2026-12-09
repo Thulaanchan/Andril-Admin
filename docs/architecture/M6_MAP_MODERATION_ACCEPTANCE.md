@@ -31,3 +31,13 @@ Map route, implementation, policy, visibility and reward paths were unchanged. F
 ## M6-P0-06 regression boundary
 
 Map implementation, route permissions, publication and Flight Points rules were left intact. The focused suite covers the existing Map adapter, workflow and policy. Integrated publication and reward verification remains with M3/M6. See [QA](M6_QA_TEST_REPORT.md).
+
+
+## M6-P0-07 access-control audit
+
+Map source, routing, permissions, visibility and reward rules were preserved during P0-07. See the [QA report](M6_QA_TEST_REPORT.md) for the standalone and full-suite verification. Hosted Map publication and Flight Points acceptance remains with M3/M6.
+
+
+## M6-P0-08 dedicated System Health
+
+P0-08 preserves the Map routes, permissions, implementation and publication/reward rules. The standalone verification commands and results are in the [QA report](M6_QA_TEST_REPORT.md). Live acceptance remains with M3/M6.

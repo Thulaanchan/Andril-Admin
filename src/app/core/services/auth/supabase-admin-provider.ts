@@ -107,15 +107,17 @@ export class SupabaseAdminProvider implements AuthProvider {
   async readReview(read: AdminRead, session: VerifiedSession, signal: AbortSignal): Promise<AdminReadResult> {
     const attempt = this.active;
     const identity = attempt?.identity;
-    if (!this.readEnabled(read) || !session.grants.some(
+    const authorized = () => this.readEnabled(read) && session.grants.some(
       (grant) => grant.permission === adminReads[read].permission && grant.module === undefined,
-    )) return { kind: 'forbidden' };
+    );
+    if (!authorized()) return { kind: 'forbidden' };
     if (!attempt?.verified || !identity || identity.subject.toLowerCase() !== session.subject ||
         identity.sessionId !== session.sessionId || Math.min(identity.expiresAt, session.expiresAt) <= Date.now())
       return { kind: 'unauthorized' };
 
-    const stillCurrent = () => !signal.aborted && this.active === attempt &&
+    const stillCurrent = () => !signal.aborted && authorized() && this.active === attempt &&
       attempt.identity === identity && Math.min(identity.expiresAt, session.expiresAt) > Date.now();
+    if (!stillCurrent()) return { kind: 'unauthorized' };
     const before = await this.api.currentSession(identity.token, identity.sessionId);
     if (!stillCurrent() || before.kind === 'denied') return { kind: 'unauthorized' };
     if (before.kind !== 'verified') return unavailable;

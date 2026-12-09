@@ -69,7 +69,7 @@ describe('Admin authentication endpoint contracts', () => {
     request.mockResolvedValueOnce(reply({ status: 'ready', checkedAtUtc: at, modules: ['social'] }))
       .mockResolvedValueOnce(reply({ entries: [{
         permission: 'safety.ai.review', moduleScope: 'social', operation: 'Revoke', recordedAtUtc: at,
-        intentHash: 'withheld', subjectId: requestId, operatorSubjectId: sessionId, requestKey: requestId,
+        intentHash: 'A'.repeat(64), subjectId: requestId, operatorSubjectId: sessionId, requestKey: requestId, resultingRevision: 2,
       }] }));
     const signal = new AbortController().signal;
     expect(await api.read(bearer, 'health', signal)).toEqual({
@@ -94,12 +94,63 @@ describe('Admin authentication endpoint contracts', () => {
       .mockResolvedValueOnce(reply({}, 403)).mockResolvedValueOnce(reply({}, 503))
       .mockResolvedValueOnce(reply({ entries: [] }))
       .mockResolvedValueOnce(reply({ entries: [{ operation: 'Other' }] }));
-    for (const kind of ['unauthorized', 'forbidden', 'unavailable', 'empty', 'unavailable'])
+    for (const kind of ['unauthorized', 'forbidden', 'unavailable', 'empty', 'invalid-response'])
       expect(await api.read(bearer, 'grantAudit', signal)).toEqual({ kind });
     expect(await api.read('', 'health', signal)).toEqual({ kind: 'unavailable' });
     expect(request).toHaveBeenCalledTimes(5);
   });
 
+  const auditEntry = {
+    requestKey: requestId, subjectId: requestId, operatorSubjectId: sessionId,
+    intentHash: 'A'.repeat(64), resultingRevision: 1, operation: 'Grant',
+    permission: 'admin.grant.issue', moduleScope: null, recordedAtUtc: '2026-12-07T03:10:00.123456+00:00',
+  };
+
+  it('accepts a global Grant while dropping all correlation and identity fields', async () => {
+    request.mockResolvedValueOnce(reply({entries: [{ ...auditEntry, token: 'private token' }]}));
+    expect(await api.read(bearer, 'grantAudit', new AbortController().signal)).toEqual({
+      kind: 'ready', entries: [{ permission: auditEntry.permission, moduleScope: null,
+        operation: 'Grant', recordedAtUtc: auditEntry.recordedAtUtc }],
+    });
+  });
+
+  it.each([
+    {requestKey: null}, {subjectId: 'malformed'}, {operatorSubjectId: undefined},
+    {resultingRevision: 0}, {intentHash: 'invalid'}, {operation: 'Update'},
+    {permission: 'unknown.permission'}, {recordedAtUtc: '2026-02-30T03:10:00Z'},
+    {recordedAtUtc: '2026-12-07T03:10:00+01:00'}, {moduleScope: undefined},
+    {permission: 'admin.audit.read', moduleScope: 'social'},
+    {permission: 'moderation.case.read', moduleScope: null},
+    {permission: 'hobbies.map.moderation', moduleScope: 'social'},
+  ])('rejects a batch containing a malformed audit row %j', async (override) => {
+    request.mockResolvedValueOnce(reply({entries:[auditEntry, {
+      ...auditEntry, requestKey: sessionId, ...override,
+    }]}));
+    expect(await api.read(bearer, 'grantAudit', new AbortController().signal))
+      .toEqual({kind: 'invalid-response'});
+  });
+
+  it('rejects malformed JSON, duplicate record keys and an oversized audit window', async () => {
+    request.mockResolvedValueOnce(new Response('internal details', { status: 200 }))
+      .mockResolvedValueOnce(reply({entries: [auditEntry, {...auditEntry, requestKey: requestId.toUpperCase()}]}))
+      .mockResolvedValueOnce(reply({entries: Array(101).fill(auditEntry)}));
+    for (let index = 0; index < 3; index++) {
+      expect(await api.read(bearer, 'grantAudit', new AbortController().signal))
+        .toEqual({kind: 'invalid-response'});
+    }
+  });
+  it.each([
+    { status: 'degraded', checkedAtUtc: '2026-12-07T03:10:00Z', modules: [] },
+    { status: 'ready', checkedAtUtc: '2026-02-30T03:10:00Z', modules: [] },
+    { status: 'ready', checkedAtUtc: '2026-12-07T03:10:00Z', modules: ['unknown'] },
+    { status: 'ready' },
+    null,
+  ])('distinguishes malformed health payloads from transport failure %j', async (value) => {
+    request.mockResolvedValueOnce(reply(value)).mockResolvedValueOnce(reply({}, 503));
+    const signal = new AbortController().signal;
+    expect(await api.read(bearer, 'health', signal)).toEqual({kind: 'invalid-response'});
+    expect(await api.read(bearer, 'health', signal)).toEqual({kind: 'unavailable'});
+  });
   it('requires a matching revisioned revocation receipt', async () => {
     const session = { sessionId, validUntil: null, revision: 7 };
     request.mockResolvedValueOnce(reply({ sessionId, operation: 'revoke', revision: 8 }));

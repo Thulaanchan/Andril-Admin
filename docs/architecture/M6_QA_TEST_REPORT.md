@@ -111,3 +111,33 @@ The first focused compile reported TS2739 because the shared operational review-
 | `git diff --check` and Gitleaks 8.30.1 `stdin --redact=100 --no-banner --exit-code=42` | Passed. No leaks found in the tracked diff, both new source files, or seven reports. |
 
 Angular checks used `VITEST_MAX_WORKERS=1`. Test assertions, timeouts and configuration were preserved. Focused and Map counts overlap the full-suite result. Logs are under `%TEMP%\andril-m6-p0-06`. Hosted readiness acceptance remains pending.
+
+## M6-P0-07 verification and CI maintenance
+
+Verified from clean Admin checkpoint `6b02c5bb7c51a908e3ab599af12482b9c465645b`. Task 08 verification used `VITEST_MAX_WORKERS=1` and the existing test timeout. All commands are listed below.
+
+- `npm.cmd test -- --watch=false --include 'src/app/**/admin-auth-api.spec.ts' --include 'src/app/**/supabase-admin-provider.spec.ts' --include 'src/app/**/protected-admin-read.component.spec.ts' --include 'src/app/**/*dashboard*.spec.ts' --include 'src/app/**/user-details.component.spec.ts' --include 'src/app/**/http-admin-review-provider.spec.ts' --include 'src/app/**/report-details*.spec.ts' --include 'src/app/**/flag-details*.spec.ts' --include 'src/app/**/flag-queue*.spec.ts'` passed 242 tests in 15 files after correcting a test selector that included shell navigation. An earlier audit-only compile identified a missing permission predicate declaration, which was corrected before the successful run.
+- `npm.cmd test -- --watch=false --include 'src/app/**/http-map-moderation-api.spec.ts' --include 'src/app/**/map-review-queue.component.spec.ts' --include 'src/app/**/map-review-policy.spec.ts'` passed 13 tests in three files.
+- `npm.cmd test -- --watch=false` passed 798 tests in 87 files. Focused and Map results overlap this total.
+- `npm.cmd run build -- --configuration development` and `npm.cmd run build -- --configuration production` passed.
+- `node_modules/.bin/tsc.cmd --noEmit -p tsconfig.app.json` and `node_modules/.bin/tsc.cmd --noEmit -p tsconfig.spec.json` passed.
+- `node tools/verify-production.mjs` passed. `node --test tests/security/production-isolation.test.mjs` passed all 20 tests.
+- `git diff --check` and Gitleaks 8.30.1 `stdin --redact=100 --no-banner --exit-code=42` passed for the complete local patch.
+
+Logs are under `%TEMP%\andril-m6-p0-07`. Hosted audit acceptance remains pending.
+
+Task 09 reviewed the prior [exact-head Foundation run](https://github.com/Thulaanchan/Andril-Admin/actions/runs/48232411149), which passed and warned that `actions/checkout@v4` and `actions/setup-node@v4` target Node.js 20 and were run on Node.js 24. GitHub recommends moving to Node.js 24-native action releases. Review compatible action pins and runner versions separately and retain the existing application Node version unless separately authorized. No workflow or dependency change is included here. [GitHub runtime retirement notice](https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions/) · [Checkout compatibility](https://github.com/actions/checkout#checkout-v5) · [Setup Node compatibility](https://github.com/actions/setup-node)
+
+## M6-P0-08 verification
+
+Baseline `6b02c5bb7c51a908e3ab599af12482b9c465645b` with preserved P0-07 changes. Task 09 ran sequentially with `VITEST_MAX_WORKERS=1` and the existing timeouts. All suites passed on the first run.
+
+- `npm.cmd test -- --watch=false --include 'src/app/**/admin-review-route.component.spec.ts' --include 'src/app/**/protected-admin-read.component.spec.ts' --include 'src/app/**/admin-auth-api.spec.ts' --include 'src/app/**/supabase-admin-provider.spec.ts' --include 'src/app/**/*dashboard*.spec.ts' --include 'src/app/**/user-details.component.spec.ts' --include 'src/app/**/http-admin-review-provider.spec.ts' --include 'src/app/**/report-details*.spec.ts' --include 'src/app/**/flag-details*.spec.ts' --include 'src/app/**/flag-queue*.spec.ts'` passed 261 tests in 16 files.
+- `npm.cmd test -- --watch=false --include 'src/app/**/http-map-moderation-api.spec.ts' --include 'src/app/**/map-review-queue.component.spec.ts' --include 'src/app/**/map-review-policy.spec.ts'` passed 13 tests in three files.
+- `npm.cmd test -- --watch=false` passed 812 tests in 87 files. The focused and Map counts overlap the total.
+- `npm.cmd run build -- --configuration development` and `npm.cmd run build -- --configuration production` passed.
+- `node_modules/.bin/tsc.cmd --noEmit -p tsconfig.app.json` and `node_modules/.bin/tsc.cmd --noEmit -p tsconfig.spec.json` passed.
+- `node tools/verify-production.mjs` passed. `node --test tests/security/production-isolation.test.mjs` passed all 20 tests.
+- `git diff --check` and Gitleaks 8.30.1 `stdin --redact=100 --no-banner --exit-code=42` passed for the consolidated local patch.
+
+Logs are in `%TEMP%\andril-m6-p0-08`. Hosted acceptance is pending. The P0-07 Node.js compatibility observation remains a separate maintenance item.

@@ -98,6 +98,8 @@ export class AdminAuthApi {
     if (result.kind === 'verified') return projectAdminRead(read, result.value);
     if (result.status === 401) return { kind: 'unauthorized' };
     if (result.status === 403) return { kind: 'forbidden' };
+    if (result.kind === 'unavailable' && result.malformed)
+      return { kind: 'invalid-response' };
     return unavailable;
   }
 
@@ -151,7 +153,7 @@ export class AdminAuthApi {
       if (post && response.status === 409) return { kind: 'unavailable', status: 409 };
       if (response.status === 204) return { kind: 'verified', value: {} };
       if (response.status !== 200) return unavailable;
-      const malformed = options === true ? { kind: 'unavailable', malformed: true } as const : unavailable;
+      const malformed = (options === true || readSignal) ? { kind: 'unavailable', malformed: true } as const : unavailable;
       let body: unknown;
       try {
         body = await response.json();

@@ -52,3 +52,13 @@ AD05 now renders a read-only account-wide standing record for the exact selected
 ## M6-P0-06 readiness checkpoint
 
 The existing Dashboard now has a dedicated live readiness presentation for a verified global session. It shows the verified UTC check and product module inventory, with no KPI or dependency-health values on that surface. The business guard and existing visual presentation fixtures remain in place. AD05, AD14, AD15 and Map behavior remain covered. See [contract evidence](M6_API_DEPENDENCIES.md) and [QA](M6_QA_TEST_REPORT.md).
+
+
+## M6-P0-07 access-control audit
+
+AD27 now uses the bounded access-control audit read with strict response validation, read-only refresh, and immediate result clearing on session or grant changes. The published starting point is `6b02c5bb7c51a908e3ab599af12482b9c465645b` with passing [Foundation CI](https://github.com/Thulaanchan/Andril-Admin/actions/runs/48232411149). P0-07 stays local for review.
+
+
+## M6-P0-08 dedicated System Health
+
+AD34 now provides a dedicated protected System Health read, a deployment-disabled state and guarded manual refresh. The verified summary shows only Admin runtime readiness, the UTC check time and product module inventory. Dashboard readiness and P0-07 audit reads retain their existing behavior.
