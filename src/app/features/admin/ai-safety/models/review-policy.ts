@@ -95,7 +95,7 @@ const policies: Readonly<Record<string, ReviewProjectionPolicy>> = {
   },
   AD16: {
     screen: 'AD16',
-    fields: [],
+    fields: ['decisionStatus', 'stage', 'revision', 'evidenceRevision', 'createdAtUtc', 'decidedAtUtc'],
     rowFields: {},
   },
 };

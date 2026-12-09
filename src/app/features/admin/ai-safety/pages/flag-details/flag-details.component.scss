@@ -560,3 +560,132 @@ app-modal input {
   border-radius: 8px;
   font-size: 13px;
 }
+
+.screen-ad16 .ai-review-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.screen-ad16 .ai-review-metadata > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.screen-ad16 .ai-review-metadata dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.screen-ad16 .ai-review-metadata dd {
+  margin: 5px 0 0;
+  color: #163238;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.screen-ad16 .ai-decision-options {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.screen-ad16 .ai-decision-options legend {
+  margin-bottom: 10px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+.screen-ad16 .ai-decision-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d9e9e8;
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+}
+.screen-ad16 .ai-decision-option.selected {
+  border-color: #01999a;
+  box-shadow: 0 0 0 2px #01999a22;
+}
+.screen-ad16 .ai-decision-option input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #00888a;
+}
+.screen-ad16 .ai-decision-option span {
+  display: grid;
+  gap: 4px;
+}
+.screen-ad16 .ai-decision-option small,
+.screen-ad16 .contract-note {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.screen-ad16 .ai-review-confirm {
+  width: 100%;
+  justify-content: center;
+}
+.screen-ad16 button:focus-visible,
+.screen-ad16 input:focus-visible {
+  outline: 3px solid #006d77;
+  outline-offset: 3px;
+}
+.ai-review-notice,
+.ai-review-receipt {
+  padding: 12px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 13px;
+}
+.ai-review-notice.error {
+  border-color: #fecaca;
+  background: #fff7f7;
+  color: #991b1b;
+}
+.ai-review-receipt {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+}
+.ai-review-receipt h2,
+.ai-review-receipt p {
+  margin: 0;
+}
+.ai-review-receipt h2 {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.ai-review-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ai-review-modal-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 680px) {
+  :host {
+    padding: 16px;
+  }
+  .screen-ad16 .ai-review-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-review-modal-actions button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

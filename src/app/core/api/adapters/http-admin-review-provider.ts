@@ -40,10 +40,13 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
   async load(input: AdminReviewRequest): Promise<ReviewView> {
     const request = { ...input };
     if (!this.available) return Object.freeze({ status: 'unavailable' });
+    if ((request.screen === 'AD15' || request.screen === 'AD16') &&
+        this.endpoint.adminBrowserConfig?.aiSafetyReviewEnabled !== true)
+      return Object.freeze({ status: 'unavailable' });
     const token = this.accessToken();
     if (!token || !bearer.test(token)) return Object.freeze({ status: 'denied' });
 
-    const scoped = request.screen === 'AD14' || request.screen === 'AD15';
+    const scoped = request.screen === 'AD14' || request.screen === 'AD15' || request.screen === 'AD16';
     const requirement = this.requirements[request.screen];
     const scope = scoped ? requirement?.module : undefined;
     const session = this.session.state();
@@ -85,6 +88,9 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
       case 'AD15':
         if (!scope) return null;
         return `/api/v1/admin/ai-safety/flags?moduleScope=${encodeURIComponent(scope)}`;
+      case 'AD16':
+        if (!scope || !request.resourceId || !uuid.test(request.resourceId)) return null;
+        return `/api/v1/admin/ai-safety/flags/${request.resourceId}?moduleScope=${encodeURIComponent(scope)}`;
       case 'AD14':
         if (!scope || !request.resourceId || !uuid.test(request.resourceId)) return null;
         return `/api/v1/moderation/cases/${request.resourceId}?moduleScope=${encodeURIComponent(scope)}`;
@@ -129,6 +135,35 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
           module: scope,
           fields: { status: { value: status, module: scope } },
         });
+      }
+    } else if (request.screen === 'AD16') {
+      const flagId = body['flagId'];
+      const decisionStatus = body['decisionStatus'];
+      if (typeof flagId !== 'string' || flagId.toLowerCase() !== request.resourceId?.toLowerCase() ||
+          body['moduleScope'] !== scope ||
+          !['PendingHumanReview', 'Cleared', 'ContentRemoved', 'AccountRestricted', 'Escalated'].includes(String(decisionStatus)))
+        return Object.freeze({ status: 'not-found' });
+      const revision = body['revision'];
+      const evidenceRevision = body['evidenceRevision'];
+      const stage = body['stage'];
+      const createdAtUtc = body['createdAtUtc'];
+      if (!Number.isSafeInteger(revision) || (revision as number) < 1 ||
+          !Number.isSafeInteger(evidenceRevision) || (evidenceRevision as number) < 1 ||
+          typeof stage !== 'string' || !stage.trim() || !isCaseDecisionTime(createdAtUtc))
+        return Object.freeze({ status: 'invalid-response' });
+      fields['decisionStatus'] = { value: decisionStatus as string, module: scope };
+      fields['stage'] = { value: stage, module: scope };
+      fields['revision'] = { value: String(revision), module: scope };
+      fields['evidenceRevision'] = { value: String(evidenceRevision), module: scope };
+      fields['createdAtUtc'] = { value: createdAtUtc, module: scope };
+      const decisionId = body['decisionId'];
+      const decidedAtUtc = body['decidedAtUtc'];
+      if (decisionStatus === 'PendingHumanReview') {
+        if (decisionId !== null || decidedAtUtc !== null) return Object.freeze({ status: 'invalid-response' });
+      } else {
+        if (!isNonEmptyUuid(decisionId) || !isCaseDecisionTime(decidedAtUtc))
+          return Object.freeze({ status: 'invalid-response' });
+        fields['decidedAtUtc'] = { value: decidedAtUtc, module: scope };
       }
     } else if (request.screen === 'AD14') {
       if (body['moduleScope'] !== scope) return Object.freeze({ status: 'denied' });

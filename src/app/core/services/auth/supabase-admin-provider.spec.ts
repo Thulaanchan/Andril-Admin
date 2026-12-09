@@ -39,6 +39,24 @@ describe('Supabase Admin configuration', () => {
       { routePermissions: { 'settings/system': { permission: 'safety.ai.review' } } },
     ]) expect(parseAdminBrowserConfig({ ...publicConfig, ...change })).toBeNull();
   });
+
+  it('enables AI Safety only with explicit opt-in and exact Social route grants', () => {
+    const routePermissions = {
+      ...publicConfig.routePermissions,
+      'ai-safety': { permission: 'safety.ai.review', module: 'social' },
+      'ai-safety/:id': { permission: 'safety.ai.review', module: 'social' },
+      'ai-safety/:id/review': { permission: 'safety.ai.review', module: 'social' },
+    };
+    expect(parseAdminBrowserConfig(publicConfig)?.aiSafetyReviewEnabled).toBe(false);
+    expect(parseAdminBrowserConfig({ ...publicConfig, aiSafetyReviewEnabled: true })).toBeNull();
+    expect(parseAdminBrowserConfig({ ...publicConfig, aiSafetyReviewEnabled: 'true' })).toBeNull();
+    expect(parseAdminBrowserConfig({ ...publicConfig, routePermissions, aiSafetyReviewEnabled: true })?.aiSafetyReviewEnabled).toBe(true);
+    expect(parseAdminBrowserConfig({
+      ...publicConfig,
+      routePermissions: { ...routePermissions, 'ai-safety/:id': { permission: 'safety.ai.review', module: 'learning' } },
+      aiSafetyReviewEnabled: true,
+    })).toBeNull();
+  });
 });
 
 describe('Supabase Admin provider through controlled SDK and API seams', () => {

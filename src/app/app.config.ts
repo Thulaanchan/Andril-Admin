@@ -45,6 +45,7 @@ export const appConfig: ApplicationConfig = {
         AD05: { permission: 'users.standing.read' },
         AD14: { permission: 'moderation.case.read', module: 'social' },
         AD15: { permission: 'safety.ai.review', module: 'social' },
+        AD16: { permission: 'safety.ai.review', module: 'social' },
         AD26: { permission: 'system.health.read' },
         AD27: { permission: 'admin.audit.read' },
         AD34: { permission: 'system.health.read' },

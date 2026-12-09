@@ -7,7 +7,9 @@ import {
   RouterStateSnapshot,
 } from '@angular/router';
 import { describe, expect, it } from 'vitest';
+import { BackendEndpoint } from '../api/backend-endpoint';
 import {
+  adminAiSafetyReviewGuard,
   authenticatedGuard,
   verificationGuard,
   permissionGuard,
@@ -43,5 +45,37 @@ describe('Admin guard boundaries', () => {
       const result = TestBed.runInInjectionContext(() => guard(route, state));
       expect(result instanceof UrlTree).toBe(true);
     }
+  });
+
+  it('keeps AD15 and AD16 routes closed without healthy deployment opt-in and scoped grants', () => {
+    const endpoint = { healthVerified: false, adminBrowserConfig: { aiSafetyReviewEnabled: false } };
+    const session = {
+      hasSession: () => true,
+      allowsRoute: (path: string) => path === 'ai-safety/:id',
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: SessionBoundary, useValue: session },
+        { provide: BackendEndpoint, useValue: endpoint },
+      ],
+    });
+    const deniedTree = TestBed.runInInjectionContext(() => adminAiSafetyReviewGuard(
+      { routeConfig: { path: 'ai-safety/:id' } } as ActivatedRouteSnapshot,
+      {} as RouterStateSnapshot,
+    ));
+    expect(deniedTree instanceof UrlTree).toBe(true);
+    endpoint.healthVerified = true;
+    endpoint.adminBrowserConfig.aiSafetyReviewEnabled = true;
+    const allowed = TestBed.runInInjectionContext(() => adminAiSafetyReviewGuard(
+      { routeConfig: { path: 'ai-safety/:id' } } as ActivatedRouteSnapshot,
+      {} as RouterStateSnapshot,
+    ));
+    expect(allowed).toBe(true);
+    const wrongRoute = TestBed.runInInjectionContext(() => adminAiSafetyReviewGuard(
+      { routeConfig: { path: 'ai-safety/:id/review' } } as ActivatedRouteSnapshot,
+      {} as RouterStateSnapshot,
+    ));
+    expect(wrongRoute instanceof UrlTree).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { BackendEndpoint } from '../backend-endpoint';
+import { AdminAuthApi } from './admin-auth-api';
 import { AUTH_PROVIDER, PERMISSION_CATALOG } from '../../services/auth/auth-provider';
 import { PermissionGrant } from '../../models/permissions/permission';
 import {
@@ -47,7 +48,10 @@ describe('HttpAdminReviewProvider', () => {
         AdminReviewBoundary,
         { provide: ADMIN_REVIEW_PROVIDER, useExisting: HttpAdminReviewProvider },
         SessionBoundary,
-        { provide: BackendEndpoint, useValue: { apiBaseUrl } },
+        { provide: BackendEndpoint, useValue: {
+          apiBaseUrl,
+          adminBrowserConfig: { aiSafetyReviewEnabled: true },
+        } },
         {
           provide: AUTH_PROVIDER,
           useValue: {
@@ -70,6 +74,7 @@ describe('HttpAdminReviewProvider', () => {
             AD05: { permission: 'users.standing.read' },
             AD14: { permission: 'moderation.case.read', module: 'social' },
             AD15: { permission: 'safety.ai.review', module: 'social' },
+            AD16: { permission: 'safety.ai.review', module: 'social' },
           },
         },
         { provide: ADMIN_ACCESS_TOKEN, useValue: () => token },
@@ -168,6 +173,66 @@ describe('HttpAdminReviewProvider', () => {
         fields: { status: { value: 'PendingHumanReview', module: 'social' } },
       },
     ]);
+  });
+
+  it('loads only exact scoped AI flag details and rejects substituted or malformed data', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const detail = {
+      flagId: id,
+      moduleScope: 'social',
+      stage: 'UserInput',
+      contentDigest: 'must-not-be-projected',
+      evidenceRevision: 4,
+      revision: 7,
+      decisionStatus: 'PendingHumanReview',
+      decisionId: null,
+      decidedAtUtc: null,
+      createdAtUtc: '2026-12-09T08:00:00Z',
+      actorAccountId: 'must-not-be-projected',
+      conversationId: 'must-not-be-projected',
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json(detail))
+      .mockResolvedValueOnce(Response.json({ ...detail, moduleScope: 'learning' }))
+      .mockResolvedValueOnce(Response.json({ ...detail, revision: 0 }));
+    globalThis.fetch = fetchMock;
+    const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc');
+    await signIn([{ permission: 'safety.ai.review', module: 'social' }]);
+    const view = await provider.load({ screen: 'AD16', resourceId: id });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      `https://api.example.invalid/api/v1/admin/ai-safety/flags/${id}?moduleScope=social`,
+    );
+    expect(view.data?.resourceId).toBe(id);
+    expect(view.data?.fields).toEqual({
+      decisionStatus: { value: 'PendingHumanReview', module: 'social' },
+      stage: { value: 'UserInput', module: 'social' },
+      revision: { value: '7', module: 'social' },
+      evidenceRevision: { value: '4', module: 'social' },
+      createdAtUtc: { value: '2026-12-09T08:00:00Z', module: 'social' },
+    });
+    expect(JSON.stringify(view)).not.toContain('must-not-be-projected');
+    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({ status: 'not-found' });
+    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({ status: 'invalid-response' });
+  });
+
+  it('keeps both AI Safety reads unavailable without the deployment opt-in', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        HttpAdminReviewProvider,
+        { provide: BackendEndpoint, useValue: { apiBaseUrl: 'https://api.example.invalid', adminBrowserConfig: { aiSafetyReviewEnabled: false } } },
+        { provide: AdminAuthApi, useValue: { reviewGet: vi.fn() } },
+        { provide: SessionBoundary, useValue: { state: () => ({}), allows: () => true } },
+        { provide: ADMIN_ACCESS_TOKEN, useValue: () => 'aaa.bbb.ccc' },
+        { provide: ADMIN_REVIEW_REQUIREMENTS, useValue: { AD15: { permission: 'safety.ai.review', module: 'social' }, AD16: { permission: 'safety.ai.review', module: 'social' } } },
+      ],
+    });
+    const provider = TestBed.inject(HttpAdminReviewProvider);
+    expect((await provider.load({ screen: 'AD15' })).status).toBe('unavailable');
+    expect((await provider.load({ screen: 'AD16', resourceId: '11111111-1111-4111-8111-111111111111' })).status).toBe('unavailable');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('does not request either review without the exact permission and scope', async () => {

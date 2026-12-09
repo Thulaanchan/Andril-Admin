@@ -40,7 +40,7 @@ export function projectDeniedReview(
         authorizedModules: clean.data.authorizedModules,
         // These queue totals span all three modules; partial authority cannot reveal global aggregates.
         fields:
-          clean.data.authorizedModules.length === 3
+          clean.data.authorizedModules.length === 3 || policy.screen === 'AD16'
             ? allowedFields(clean.data.fields, policy.fields)
             : {},
         rows: clean.data.rows

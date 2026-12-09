@@ -9,6 +9,7 @@ import { canonicalRouteAliases } from './canonical-route-aliases';
 import {
   authenticatedGuard,
   businessUnavailableGuard,
+  adminAiSafetyReviewGuard,
   permissionGuard,
   verificationGuard,
 } from './core/guards/auth.guards';
@@ -273,7 +274,7 @@ export const routes: Routes = [
   },
   {
     path: 'ai-safety',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    canActivate: [authenticatedGuard, adminAiSafetyReviewGuard],
     data: { screen: 'AD15' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
@@ -282,7 +283,7 @@ export const routes: Routes = [
   },
   {
     path: 'ai-safety/:id',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    canActivate: [authenticatedGuard, adminAiSafetyReviewGuard],
     data: { screen: 'AD16' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
@@ -291,7 +292,7 @@ export const routes: Routes = [
   },
   {
     path: 'ai-safety/:id/review',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    canActivate: [authenticatedGuard, adminAiSafetyReviewGuard],
     data: { screen: 'AD16' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(

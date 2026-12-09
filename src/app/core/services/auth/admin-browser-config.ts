@@ -27,6 +27,7 @@ export interface AdminBrowserConfig {
   readonly enrollment: 'pre-enrolled' | 'allow-totp-enrollment';
   readonly landingPath: string;
   readonly readReviews?: readonly AdminRead[];
+  readonly aiSafetyReviewEnabled: boolean;
   readonly routePermissions: Readonly<Record<string, PermissionGrant>>;
 }
 
@@ -36,7 +37,7 @@ function object(value: unknown): value is Record<string, unknown> {
 
 export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | null {
   if (!object(value) || Object.keys(value).some((key) =>
-    !['projectUrl', 'publishableKey', 'enrollment', 'landingPath', 'routePermissions', 'readReviews'].includes(key)))
+    !['projectUrl', 'publishableKey', 'enrollment', 'landingPath', 'routePermissions', 'readReviews', 'aiSafetyReviewEnabled'].includes(key)))
     return null;
   const { projectUrl, publishableKey, enrollment, landingPath, routePermissions, readReviews } = value;
   if (
@@ -44,7 +45,8 @@ export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | nu
     typeof publishableKey !== 'string' || !/^sb_publishable_[A-Za-z0-9_-]{12,200}$/.test(publishableKey) ||
     (enrollment !== 'pre-enrolled' && enrollment !== 'allow-totp-enrollment') ||
     typeof landingPath !== 'string' || !/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(landingPath) ||
-    !object(routePermissions)
+    !object(routePermissions) ||
+    (value['aiSafetyReviewEnabled'] !== undefined && typeof value['aiSafetyReviewEnabled'] !== 'boolean')
   ) return null;
   const entries = Object.entries(routePermissions);
   if (!entries.length || entries.length > 79) return null;
@@ -77,9 +79,17 @@ export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | nu
       enabled.push(read);
     }
   }
+  const aiSafetyReviewEnabled = value['aiSafetyReviewEnabled'] === true;
+  if (aiSafetyReviewEnabled) {
+    const expected = { permission: 'safety.ai.review', module: 'social' };
+    for (const path of ['ai-safety', 'ai-safety/:id', 'ai-safety/:id/review']) {
+      const grant = approved[path];
+      if (grant?.permission !== expected.permission || grant.module !== expected.module) return null;
+    }
+  }
   return Object.freeze({
     ...(readReviews !== undefined ? { readReviews: Object.freeze(enabled) } : {}),
     projectUrl: new URL(projectUrl).origin, publishableKey, enrollment, landingPath,
-    routePermissions: Object.freeze(approved),
+    aiSafetyReviewEnabled, routePermissions: Object.freeze(approved),
   });
 }

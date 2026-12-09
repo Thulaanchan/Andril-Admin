@@ -20,5 +20,6 @@ describe('appConfig runtime wiring', () => {
     expect(requirements['AD34']?.permission).toBe('system.health.read');
     expect(requirements['AD27']?.permission).toBe('admin.audit.read');
     expect(requirements['AD05']?.permission).toBe('users.standing.read');
+    expect(requirements['AD16']).toEqual({ permission: 'safety.ai.review', module: 'social' });
   });
 });

@@ -1,202 +1,138 @@
-<app-admin-shell activeNavigation="aisafety"
-  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
-    {{ stateMessage() }}
-  </div>
+<app-admin-shell activeNavigation="aisafety">
+  <div class="h-state" [class.ready]="view().status === 'ready'" role="status">{{ stateTitle() }}</div>
+
   @if (view().status === 'ready' && resourceMatches()) {
-    <section class="h-screen screen-ad16">
+    <section class="h-screen screen-ad16" aria-labelledby="ad16-title">
       <div class="page-header-row">
         <div>
-          <div class="breadcrumb-nav">Admin / AI Safety / Case review</div>
+          <div class="breadcrumb-nav">Admin / AI Safety / Human flag review</div>
           <div class="page-title">
-            <h1 style="font: inherit; margin: 0">AI Safety Case Review</h1>
-            <span class="status-badge-active">Restricted evidence unavailable</span>
+            <h1 id="ad16-title">AI Safety Flag Review</h1>
+            <span class="status-badge-advisory">Human review required</span>
           </div>
-          <p class="case-reference">
-            Case {{ resourceId() || minimized().data?.resourceId }} · {{ caseModuleLabel() }}
-          </p>
-        </div>
-        <div class="header-actions">
-          <button type="button" class="btn-secondary" disabled>Return to Safety Cockpit</button
-          ><button
-            type="button"
-            class="btn-primary-action"
-            (click)="openReview('Review case decision')"
-          >
-            Review case decision
-          </button>
+          <p class="case-reference">Flag {{ resourceId() }} · {{ caseModuleLabel() }}</p>
         </div>
       </div>
+
+      @if (notice(); as message) {
+        <p class="ai-review-notice" [class.error]="message.kind === 'error'" role="status" aria-live="polite">
+          {{ message.text }}
+        </p>
+      }
+
+      @if (receipt(); as verified) {
+        <section class="ai-review-receipt" aria-label="Verified decision receipt">
+          <h2>Verified decision receipt</h2>
+          <p>{{ verified.decisionStatus }} · revision {{ verified.revision }} · {{ verified.decidedAtUtc }}</p>
+        </section>
+      }
+
       <div class="review-grid">
         <div class="evidence-column">
           <section class="panel-card">
-            <h2 class="panel-title">Incident Metadata &amp; Scope</h2>
-            <div class="restricted-evidence" role="status">
-              <p>Restricted evidence is unavailable for your authorized scope.</p>
-            </div>
+            <h2 class="panel-title">Verified flag metadata</h2>
+            <dl class="ai-review-metadata">
+              <div><dt>Flag status</dt><dd>{{ text('decisionStatus') }}</dd></div>
+              <div><dt>Module scope</dt><dd>{{ caseModuleLabel() }}</dd></div>
+              <div><dt>Signal stage</dt><dd>{{ text('stage') }}</dd></div>
+              <div><dt>Flag revision</dt><dd>{{ text('revision') }}</dd></div>
+              <div><dt>Evidence revision</dt><dd>{{ text('evidenceRevision') }}</dd></div>
+              <div><dt>Created</dt><dd>{{ text('createdAtUtc') }}</dd></div>
+              @if (text('decidedAtUtc') !== 'Unavailable') {
+                <div><dt>Decision recorded</dt><dd>{{ text('decidedAtUtc') }}</dd></div>
+              }
+            </dl>
           </section>
           <section class="panel-card">
-            <h2 class="panel-title">AI-03 Detection Metadata &amp; Explainability</h2>
-            <div class="restricted-evidence" role="status">
-              <p>Restricted evidence is unavailable for your authorized scope.</p>
-            </div>
-          </section>
-          <section class="panel-card evidence-denial">
-            <h2 class="panel-title">Authorized Evidence Preview (Permission-Scoped)</h2>
-            <div class="restricted-evidence" role="status">
-              <p>Restricted evidence is unavailable for your authorized scope.</p>
-            </div>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Incident Chronology &amp; Investigation Timeline</h2>
-            <div class="restricted-evidence" role="status">
-              <p>Restricted evidence is unavailable for your authorized scope.</p>
+            <h2 class="panel-title">Evidence review boundary</h2>
+            <div class="restricted-evidence" role="note">
+              The verified Admin flag contract returns minimized metadata only. It does not provide
+              source content, conversation details, model explanations, or an evidence preview.
+              Review source evidence only in a separately authorized system.
             </div>
           </section>
         </div>
+
         <div class="decision-column">
-          <section class="panel-card">
-            <h2 class="panel-title">Permitted Account Records (Scoped)</h2>
-            <div class="restricted-evidence" role="status">
-              <p>Restricted evidence is unavailable for your authorized scope.</p>
-            </div>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Human Reviewer Notes *</h2>
-            <textarea
-              class="form-textarea"
-              disabled
-              aria-label="Human reviewer notes unavailable"
-            ></textarea>
-            <p>Restricted reviewer notes are not loaded.</p>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Permitted Resolution Outcomes</h2>
-            <div class="option-list">
-              <label class="option-card"
-                ><input type="radio" disabled aria-label="Unavailable Dismiss flag" />
-                <div>
-                  <div class="option-title">Dismiss flag</div>
-                  <div class="option-desc">
-                    Human review and verified workflow required. No action performed.
-                  </div>
-                </div></label
-              ><label class="option-card"
-                ><input
-                  type="radio"
-                  disabled
-                  aria-label="Unavailable Record false positive (proposed)"
-                />
-                <div>
-                  <div class="option-title">Record false positive (proposed)</div>
-                  <div class="option-desc">
-                    Human review and verified workflow required. No action performed.
-                  </div>
-                </div></label
-              ><label class="option-card"
-                ><input
-                  type="radio"
-                  disabled
-                  aria-label="Unavailable Issue module-scoped warning"
-                />
-                <div>
-                  <div class="option-title">Issue module-scoped warning</div>
-                  <div class="option-desc">
-                    Human review and verified workflow required. No action performed.
-                  </div>
-                </div></label
-              ><label class="option-card"
-                ><input
-                  type="radio"
-                  disabled
-                  aria-label="Unavailable Proposed scoped restriction"
-                />
-                <div>
-                  <div class="option-title">Proposed scoped restriction</div>
-                  <div class="option-desc">
-                    Human review and verified workflow required. No action performed.
-                  </div>
-                </div></label
-              ><label class="option-card"
-                ><input type="radio" disabled aria-label="Unavailable Proposed escalation" />
-                <div>
-                  <div class="option-title">Proposed escalation</div>
-                  <div class="option-desc">
-                    Human review and verified workflow required. No action performed.
-                  </div>
-                </div></label
-              >
-            </div>
-            <div class="impact-preview-card">
-              No punitive outcome selected. AI is advisory; major sanctions require authorized human
-              review.
-            </div>
-            <label
-              >Audit justification<textarea
-                disabled
-                aria-label="Audit justification unavailable"
-              ></textarea></label
-            ><button
-              class="btn-danger-action"
-              type="button"
-              (click)="openReview('Resolve case decision')"
-            >
-              Review decision
-            </button>
-            <p>Flag decisions are unavailable until the reviewed flag revision can be verified.</p>
+          <section class="panel-card" aria-labelledby="human-decision-title">
+            <h2 class="panel-title" id="human-decision-title">Human reviewer decision</h2>
+            <p class="review-notice">
+              AI flags are advisory and are not proof of misconduct. A human reviewer must inspect
+              authorized evidence before recording any decision.
+            </p>
+
+            @if (text('decisionStatus') === 'PendingHumanReview') {
+              <fieldset class="ai-decision-options" [disabled]="!canDecide() || submitting() || !!receipt()">
+                <legend>Select a human-reviewed flag decision</legend>
+                @for (option of decisionOptions; track option.status) {
+                  <label class="ai-decision-option" [class.selected]="selectedDecision() === option.status">
+                    <input
+                      type="radio"
+                      name="ai-safety-decision"
+                      [value]="option.status"
+                      [checked]="selectedDecision() === option.status"
+                      (change)="selectDecision(option.status)"
+                    />
+                    <span><strong>{{ option.status }}</strong><small>{{ option.description }}</small></span>
+                  </label>
+                }
+              </fieldset>
+              <button class="btn-primary-action ai-review-confirm" type="button"
+                [disabled]="!canDecide() || !selectedDecision() || submitting() || !!receipt()"
+                (click)="reviewSelectedDecision()">
+                Review selected decision
+              </button>
+            } @else {
+              <p class="final-decision" role="status">This flag has a recorded decision: {{ text('decisionStatus') }}.</p>
+            }
+
+            @if (!canDecide() && text('decisionStatus') === 'PendingHumanReview') {
+              <p class="restricted-evidence" role="status">
+                A current Social-scope reviewer session, current MFA, and explicit deployment opt-in
+                are required before a decision can be submitted.
+              </p>
+            }
+            <p class="contract-note">
+              This API records the selected flag decision only. It does not remove content, suspend
+              an account, or enforce a ban. The contract has no reviewer-note or justification field.
+            </p>
           </section>
         </div>
       </div>
     </section>
   } @else {
-    <h1>AI Safety Case Review</h1>
+    <h1>AI Safety Flag Review</h1>
     @if (view().status === 'loading') {
       <app-loading-skeleton height="140px" />
     } @else {
       <app-empty-state
-        [heading]="stateMessage()"
-        description="No administrative action has been performed."
+        [heading]="stateTitle()"
+        description="Flag details are unavailable for this session and scope. No administrative action has been performed."
       />
     }
   }
+
   <app-modal
-    [layout]="reviewLayout()"
-    [open]="reviewOpen()"
-    [heading]="reviewHeading()"
-    (closed)="reviewOpen.set(false)"
-    ><p class="review-notice">
-      AI classifications and reports are advisory, not proof of misconduct. Major sanctions require
-      authorized human review.
+    [layout]="'dialog'"
+    [open]="confirmationOpen()"
+    heading="Confirm human AI safety decision"
+    (closed)="cancelConfirmation()">
+    <p class="review-notice">
+      Confirm that you personally reviewed the evidence available to you. The AI flag is advisory.
+      This action records a revision-bound human decision and does not execute an account or content mutation.
     </p>
     <dl class="review-summary">
-      <div>
-        <dt>Selected reference</dt>
-        <dd>{{ reviewResource() || resourceId() || 'No case selected' }}</dd>
-      </div>
-      <div>
-        <dt>Reporter authorization</dt>
-        <dd>Unavailable independently</dd>
-      </div>
-      <div>
-        <dt>Resource authorization</dt>
-        <dd>Unavailable independently</dd>
-      </div>
-      <div>
-        <dt>Evidence and explainability</dt>
-        <dd>Restricted evidence is unavailable for your authorized scope.</dd>
-      </div>
+      <div><dt>Flag</dt><dd>{{ resourceId() }}</dd></div>
+      <div><dt>Scope</dt><dd>{{ caseModuleLabel() }}</dd></div>
+      <div><dt>Decision</dt><dd>{{ selectedDecision() }}</dd></div>
+      <div><dt>Expected revision</dt><dd>{{ text('revision') }}</dd></div>
     </dl>
-    <label
-      >Human review notes<textarea
-        disabled
-        aria-label="Human review notes unavailable"
-      ></textarea></label
-    ><label
-      >Audit justification<input disabled aria-label="Audit justification unavailable"
-    /></label>
-    <p>
-      No sanctions, false-positive feedback, escalation, blocking, removal or stream termination has
-      been performed.
-    </p>
-    <button type="button" disabled>Confirm unavailable</button></app-modal
-  ></app-admin-shell
->
+    <div class="ai-review-modal-actions">
+      <button type="button" class="btn-secondary" [disabled]="submitting()" (click)="cancelConfirmation()">Cancel</button>
+      <button type="button" class="btn-primary-action" [disabled]="!canDecide() || !selectedDecision() || submitting()"
+        [attr.aria-busy]="submitting()" (click)="confirmDecision()">
+        {{ submitting() ? 'Submitting decision…' : 'Confirm human decision' }}
+      </button>
+    </div>
+  </app-modal>
+</app-admin-shell>

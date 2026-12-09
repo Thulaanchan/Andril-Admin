@@ -52,7 +52,8 @@ describe('AD16 FIX-01 denied response allowlist', () => {
     });
     f.componentRef.setInput('resourceId', 'learning-case');
     f.detectChanges();
-    expect(f.componentInstance.caseModuleLabel()).toBe('Learning');
+    expect(f.componentInstance.resourceMatches()).toBe(false);
+    expect(f.nativeElement.querySelector('.screen-ad16')).toBeNull();
     expect(f.componentInstance.reviewResource()).toBe('');
     expect(f.nativeElement.outerHTML).not.toContain('I-FIX01-PRIVATE');
   });

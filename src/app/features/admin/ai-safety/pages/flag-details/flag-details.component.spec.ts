@@ -9,9 +9,9 @@ describe('AD16 canonical safe presentation', () => {
     f.detectChanges();
     return f;
   }
-  it('renders its canonical heading and exactly one approved shell', () => {
+  it('renders the human flag review heading and exactly one approved shell', () => {
     const f = setup();
-    expect(f.nativeElement.querySelector('h1').textContent).toBe('AI Safety Case Review');
+    expect(f.nativeElement.querySelector('h1').textContent).toBe('AI Safety Flag Review');
     expect(f.nativeElement.querySelectorAll('app-admin-shell')).toHaveLength(1);
   });
   it.each(['loading', 'empty', 'unavailable', 'denied', 'error', 'not-found'])(
@@ -34,7 +34,7 @@ describe('AD16 canonical safe presentation', () => {
     const f = setup();
     f.componentRef.setInput('resourceId', 'unknown-case');
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Resource not found');
+    expect(f.nativeElement.textContent).toContain('Flag not found');
     expect(f.nativeElement.querySelector('.h-screen')).toBeNull();
   });
   it('rejects a snapshot for a different screen', () => {
@@ -42,19 +42,14 @@ describe('AD16 canonical safe presentation', () => {
     expect(f.nativeElement.querySelector('.h-screen')).toBeNull();
     expect(f.componentInstance.view().data).toBeUndefined();
   });
-  it('opens a read-only confirmation and clears its context when authorization is lost', () => {
+  it('does not show decision controls without a verified current flag revision', () => {
     const f = setup();
-    f.componentInstance.openReview('Human review', 'selected-case');
-    f.detectChanges();
-    expect(
-      [...f.nativeElement.querySelectorAll('button')].find(
-        (b: any) => b.textContent === 'Confirm unavailable',
-      ).disabled,
-    ).toBe(true);
-    f.componentRef.setInput('view', { status: 'denied' });
-    f.detectChanges();
-    expect(f.componentInstance.reviewOpen()).toBe(false);
-    expect(f.componentInstance.reviewResource()).toBe('');
-    expect(f.componentInstance.view().data).toBeUndefined();
+    expect(f.componentInstance.canDecide()).toBe(false);
+    expect(f.nativeElement.querySelector('.ai-decision-options')).toBeNull();
+    expect(f.componentInstance.confirmationOpen()).toBe(false);
+    const confirm = [...f.nativeElement.querySelectorAll('button')].find(
+      (b: any) => b.textContent.includes('Confirm human decision'),
+    ) as HTMLButtonElement;
+    expect(confirm?.disabled).toBe(true);
   });
 });
