@@ -24,7 +24,16 @@ export interface ReviewData {
   readonly authorizedModules: readonly ModuleScope[];
 }
 export interface ReviewView {
-  readonly status: 'ready' | 'loading' | 'empty' | 'unavailable' | 'denied' | 'error' | 'not-found';
+  readonly status:
+    | 'ready'
+    | 'loading'
+    | 'empty'
+    | 'unavailable'
+    | 'denied'
+    | 'error'
+    | 'not-found'
+    | 'invalid-input'
+    | 'invalid-response';
   readonly data?: ReviewData;
 }
 const REVIEW_CATEGORIES: readonly string[] = [

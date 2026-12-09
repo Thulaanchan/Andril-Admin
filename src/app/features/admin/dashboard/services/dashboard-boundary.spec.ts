@@ -64,6 +64,7 @@ describe('Dashboard data authorization and lifecycle', () => {
   it('clears completed data when the session is invalidated', async () => {
     await boundary.load();
     auth.set({ status: 'unauthenticated' });
+    expect(boundary.state()).toEqual({ status: 'unavailable' });
     TestBed.tick();
     expect(boundary.state()).toEqual({ status: 'unavailable' });
   });
@@ -134,5 +135,49 @@ describe('Dashboard data authorization and lifecycle', () => {
     expect(boundary.state().data?.reviews.every((item) => item.module === 'learning')).toBe(true);
     expect(boundary.state().data?.stats).toEqual([]);
     expect(boundary.state().data?.audit).toEqual([]);
+  });
+
+  const ready: DashboardView = {
+    status: 'ready',
+    readiness: { checkedAtUtc: '2026-12-08T08:00:00Z', modules: ['social'] },
+  };
+
+  it('clears readiness synchronously on session replacement while allowing the new lookup', async () => {
+    vi.mocked(provider.load).mockResolvedValue(ready);
+    await boundary.load();
+    auth.set({ status: 'authenticated' });
+    expect(boundary.state().readiness).toBeUndefined();
+    const lookup = boundary.load();
+    TestBed.tick();
+    await lookup;
+    expect(boundary.state()).toEqual(ready);
+  });
+
+  it('blocks a duplicate refresh and removes stale readiness when the current refresh fails', async () => {
+    vi.mocked(provider.load).mockResolvedValueOnce(ready);
+    await boundary.load();
+    let finish!: (view: DashboardView) => void;
+    vi.mocked(provider.load).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const refresh = boundary.refresh();
+    expect(boundary.state()).toEqual({ status: 'loading' });
+    expect(boundary.canRefresh()).toBe(false);
+    await boundary.refresh();
+    expect(provider.load).toHaveBeenCalledTimes(2);
+    finish({ status: 'unavailable' });
+    await refresh;
+    expect(boundary.state()).toEqual({ status: 'unavailable' });
+  });
+
+  it('blocks an expired refresh and clears the timestamp before effects run', async () => {
+    vi.mocked(provider.load).mockResolvedValue(ready);
+    await boundary.load();
+    auth.set({ status: 'expired' });
+    expect(boundary.state()).toEqual({ status: 'expired' });
+    await boundary.refresh();
+    expect(provider.load).toHaveBeenCalledTimes(1);
   });
 });

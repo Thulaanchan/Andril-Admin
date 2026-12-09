@@ -2,6 +2,7 @@ import {
   InjectionToken,
   Injectable,
   DestroyRef,
+  computed,
   effect,
   inject,
   signal,
@@ -40,13 +41,37 @@ export class DashboardBoundary {
   private readonly session = inject(SessionBoundary);
   private readonly provider = inject(DASHBOARD_PROVIDER);
   private readonly requirement = inject(DASHBOARD_REQUIREMENT);
-  private readonly current = signal<DashboardView>(Object.freeze({ status: 'unavailable' }));
-  readonly state = this.current.asReadonly();
+  private readonly unavailable: DashboardView = Object.freeze({ status: 'unavailable' });
+  private readonly expired: DashboardView = Object.freeze({ status: 'expired' });
+  private readonly current = signal<{
+    owner: ReturnType<SessionBoundary['state']>;
+    view: DashboardView;
+  }>({
+    owner: this.session.state(),
+    view: Object.freeze({ status: 'initial' }),
+  });
+  readonly state = computed(() => {
+    const session = this.session.state();
+    if (session.status === 'expired') return this.expired;
+    const { owner, view } = this.current();
+    return owner === session ? view : this.unavailable;
+  });
+  readonly canRefresh = computed(() => {
+    const session = this.session.state();
+    return (
+      session.status === 'authenticated' &&
+      (!session.session || session.session.expiresAt > Date.now()) &&
+      this.state().status !== 'loading' &&
+      this.allowed()
+    );
+  });
   private generation = 0;
   constructor() {
     effect(() => {
-      this.session.state();
-      untracked(() => this.clear());
+      const next = this.session.state();
+      untracked(() => {
+        if (this.current().owner !== next) this.clear();
+      });
     });
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
@@ -62,20 +87,26 @@ export class DashboardBoundary {
   }
   clear(): void {
     this.generation++;
-    this.current.set(Object.freeze({ status: 'unavailable' }));
+    this.publish(this.unavailable);
+  }
+  private publish(view: DashboardView): void {
+    this.current.set({ owner: this.session.state(), view });
+  }
+  async refresh(): Promise<void> {
+    if (this.canRefresh()) await this.load();
   }
   async load(): Promise<void> {
     const epoch = ++this.generation;
     const session = this.session.state();
     if (!this.allowed()) {
-      this.current.set(Object.freeze({ status: 'denied' }));
+      this.publish(Object.freeze({ status: 'denied' }));
       return;
     }
     if (!this.provider.available) {
-      this.current.set(Object.freeze({ status: 'unavailable' }));
+      this.publish(Object.freeze({ status: 'unavailable' }));
       return;
     }
-    this.current.set(Object.freeze({ status: 'loading' }));
+    this.publish(Object.freeze({ status: 'loading' }));
     try {
       const view = await this.provider.load();
       if (epoch !== this.generation) return;
@@ -85,8 +116,10 @@ export class DashboardBoundary {
       }
       const copy = structuredClone(view);
       const scope = this.requirement?.module;
-      if (scope && copy.data) {
-        this.current.set(
+      if (scope && copy.readiness) {
+        this.publish(this.unavailable);
+      } else if (scope && copy.data) {
+        this.publish(
           immutable({
             ...copy,
             data: {
@@ -99,9 +132,11 @@ export class DashboardBoundary {
             },
           }),
         );
-      } else this.current.set(immutable(copy));
+      } else this.publish(immutable(copy));
     } catch {
-      if (epoch === this.generation) this.current.set(Object.freeze({ status: 'unavailable' }));
+      if (epoch !== this.generation) return;
+      if (this.session.state() !== session || !this.allowed()) this.clear();
+      else this.publish(this.unavailable);
     }
   }
 }

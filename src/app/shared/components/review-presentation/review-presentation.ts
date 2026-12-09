@@ -100,6 +100,8 @@ export abstract class ReviewPresentation {
         denied: 'Administrative access denied',
         error: 'Unable to load records',
         'not-found': 'Resource not found',
+        'invalid-input': 'Invalid lookup identifier',
+        'invalid-response': 'Invalid service response',
       } as const
     )[this.view().status];
   }

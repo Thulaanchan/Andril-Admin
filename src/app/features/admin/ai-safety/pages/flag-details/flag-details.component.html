@@ -142,29 +142,7 @@
             >
               Review decision
             </button>
-            <div class="operator-action-bar" data-testid="ai-safety-operator-actions">
-              <label>
-                Outcome
-                <select
-                  aria-label="AI safety outcome"
-                  [value]="selectedOutcome()"
-                  (change)="selectedOutcome.set($any($event.target).value)"
-                >
-                  <option value="dismiss">Dismiss flag</option>
-                  <option value="escalate">Escalate flag</option>
-                  <option value="approve">Approve action</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                class="btn-primary"
-                [disabled]="!canSubmitDecision() || actionStatus() === 'submitting'"
-                (click)="submitOperatorDecision()"
-              >
-                Submit AI Safety Decision
-              </button>
-              <span role="status" data-testid="ai-safety-action-status">{{ actionStatus() }}</span>
-            </div>
+            <p>Flag decisions are unavailable until the reviewed flag revision can be verified.</p>
           </section>
         </div>
       </div>

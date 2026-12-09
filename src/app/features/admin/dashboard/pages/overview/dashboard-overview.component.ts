@@ -26,6 +26,7 @@ import { BreadcrumbsComponent } from '../../../shell/components/breadcrumbs/brea
 })
 export class DashboardOverviewComponent {
   readonly view = input<DashboardView>({ status: 'unavailable' });
+  readonly readinessOnly = input(false);
   readonly refreshEnabled = input(false);
   readonly refreshRequested = output<void>();
   readonly modules = MODULE_PRESENTATION;
@@ -45,6 +46,6 @@ export class DashboardOverviewComponent {
     return module === 'learning' ? '#0284C7' : module === 'hobbies' ? '#D97706' : '#E11D48';
   }
   refresh(): void {
-    if (this.refreshEnabled()) this.refreshRequested.emit();
+    if (this.refreshEnabled() && this.view().status !== 'loading') this.refreshRequested.emit();
   }
 }

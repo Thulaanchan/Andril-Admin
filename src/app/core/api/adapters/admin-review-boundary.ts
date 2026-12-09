@@ -1,5 +1,6 @@
 import {
   DestroyRef,
+  computed,
   Injectable,
   InjectionToken,
   effect,
@@ -49,16 +50,19 @@ export class AdminReviewBoundary {
   private readonly session = inject(SessionBoundary);
   private readonly provider = inject(ADMIN_REVIEW_PROVIDER);
   private readonly requirements = inject(ADMIN_REVIEW_REQUIREMENTS);
-  private readonly current = signal<ReviewView>(Object.freeze({ status: 'unavailable' }));
-  readonly state = this.current.asReadonly();
+  private readonly unavailable: ReviewView = Object.freeze({ status: 'unavailable' });
+  private readonly current = signal({ owner: this.session.state(), view: this.unavailable });
+  readonly state = computed(() => {
+    const { owner, view } = this.current();
+    return owner === this.session.state() ? view : this.unavailable;
+  });
   private generation = 0;
   constructor() {
-    let observed = this.session.state();
     effect(() => {
       const next = this.session.state();
-      if (next === observed) return;
-      observed = next;
-      untracked(() => this.clear());
+      untracked(() => {
+        if (this.current().owner !== next) this.clear();
+      });
     });
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
@@ -66,7 +70,10 @@ export class AdminReviewBoundary {
   }
   clear(): void {
     this.generation++;
-    this.current.set(Object.freeze({ status: 'unavailable' }));
+    this.publish(this.unavailable);
+  }
+  private publish(view: ReviewView): void {
+    this.current.set({ owner: this.session.state(), view });
   }
   async load(request: AdminReviewRequest): Promise<void> {
     const epoch = ++this.generation,
@@ -77,14 +84,14 @@ export class AdminReviewBoundary {
       this.session.hasSession() &&
       this.session.allows(requirement.permission, requirement.module);
     if (!allowed()) {
-      this.current.set(Object.freeze({ status: 'denied' }));
+      this.publish(Object.freeze({ status: 'denied' }));
       return;
     }
     if (!this.provider.available) {
-      this.current.set(Object.freeze({ status: 'unavailable' }));
+      this.publish(this.unavailable);
       return;
     }
-    this.current.set(Object.freeze({ status: 'loading' }));
+    this.publish(Object.freeze({ status: 'loading' }));
     try {
       const view = await this.provider.load({ ...request });
       if (epoch !== this.generation) return;
@@ -97,13 +104,15 @@ export class AdminReviewBoundary {
         (view.data?.screen !== request.screen ||
           (request.resourceId && view.data?.resourceId !== request.resourceId))
       ) {
-        this.current.set(Object.freeze({ status: 'not-found' }));
+        this.publish(Object.freeze({ status: 'not-found' }));
         return;
       }
       // A global registration view is never authority to load module data or evidence.
-      this.current.set(this.minimize(view, requirement.module ? [requirement.module] : []));
+      this.publish(this.minimize(view, requirement.module ? [requirement.module] : []));
     } catch {
-      if (epoch === this.generation) this.current.set(Object.freeze({ status: 'error' }));
+      if (epoch !== this.generation) return;
+      if (this.session.state() !== session || !allowed()) this.clear();
+      else this.publish(Object.freeze({ status: 'error' }));
     }
   }
 }

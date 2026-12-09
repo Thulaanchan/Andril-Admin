@@ -1,3 +1,49 @@
+@if (readinessOnly()) {
+  <app-page-header
+    heading="Operational Dashboard"
+    screen="AD03"
+    subtitle="Admin runtime readiness and module inventory."
+  >
+    <app-admin-breadcrumbs breadcrumbs />
+    <div actions class="header-actions">
+      <button type="button" class="btn-outline" [disabled]="!refreshEnabled() || view().status === 'loading'" (click)="refresh()">
+        Refresh readiness
+      </button>
+    </div>
+  </app-page-header>
+  <section class="panel-card" aria-labelledby="dashboard-readiness">
+    <h2 id="dashboard-readiness">Admin runtime readiness</h2>
+    @switch (view().status) {
+      @case ('ready') {
+        @if (view().readiness; as readiness) {
+          <p role="status"><app-status-badge text="Ready" tone="success" /></p>
+          <p>Last verified at <time [attr.datetime]="readiness.checkedAtUtc">{{ readiness.checkedAtUtc }}</time> (UTC)</p>
+          @if (readiness.modules.length) {
+            <h3>Module inventory</h3>
+            <ul>
+              @for (module of modules; track module.module) {
+                @if (readiness.modules.includes(module.module)) {
+                  <li>{{ module.name }}</li>
+                }
+              }
+            </ul>
+          }
+          <p>Readiness here covers the Admin runtime. Individual service and module health require separate checks.</p>
+        } @else { <p role="status">Current readiness is unknown.</p> }
+      }
+      @case ('loading') {
+        <p role="status">Checking readiness…</p>
+        <app-loading-skeleton height="48px" />
+      }
+      @case ('expired') { <p role="status">Session expired. Sign in to check readiness.</p> }
+      @case ('denied') { <p role="status">Access to readiness was denied.</p> }
+      @case ('invalid-response') { <p role="status">The readiness response could not be verified.</p> }
+      @case ('unavailable') { <p role="status">The readiness service is unavailable. Current readiness is unknown.</p> }
+      @case ('initial') { <p role="status">Readiness has yet to be checked.</p> }
+      @default { <p role="status">Current readiness is unknown.</p> }
+    }
+  </section>
+} @else {
 <app-page-header
   heading="Operational Dashboard"
   screen="AD03"
@@ -285,4 +331,5 @@
       </section>
     </div>
   </div>
+}
 }

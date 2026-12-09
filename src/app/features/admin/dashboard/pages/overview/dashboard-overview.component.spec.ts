@@ -76,3 +76,62 @@ describe('AD03 presentation independent of authority', () => {
     expect(spy).toHaveBeenCalledOnce();
   });
 });
+
+describe('AD03 authorized readiness presentation', () => {
+  function setup(view: unknown, refreshEnabled = false) {
+    const fixture = TestBed.createComponent(DashboardOverviewComponent);
+    fixture.componentRef.setInput('readinessOnly', true);
+    fixture.componentRef.setInput('refreshEnabled', refreshEnabled);
+    fixture.componentRef.setInput('view', view);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('shows only runtime readiness, its UTC timestamp and module inventory', () => {
+    const at = '2026-12-08T08:00:00Z';
+    const fixture = setup(
+      {
+        ...DASHBOARD_FIXTURE,
+        readiness: { checkedAtUtc: at, modules: ['social'], connectionString: 'private-host' },
+      },
+      true,
+    );
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('time')?.getAttribute('datetime')).toBe(at);
+    expect(root.querySelector('[role=status]')?.textContent).toContain('Ready');
+    expect(root.textContent).toContain('Module inventory');
+    expect(root.textContent).toContain('Social (18+)');
+    expect(root.textContent).not.toContain('248,320');
+    expect(root.textContent).not.toContain('private-host');
+    expect(root.querySelector('.kpi-grid')).toBeNull();
+    expect(root.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it.each([
+    ['initial', 'Readiness has yet to be checked'],
+    ['loading', 'Checking readiness'],
+    ['empty', 'Current readiness is unknown'],
+    ['expired', 'Session expired'],
+    ['denied', 'Access to readiness was denied'],
+    ['unavailable', 'The readiness service is unavailable'],
+    ['invalid-response', 'The readiness response could not be verified'],
+  ])('handles %s without displaying a previous timestamp or a ready badge', (status, message) => {
+    const fixture = setup({
+      status,
+      readiness: { checkedAtUtc: '2026-12-08T08:00:00Z', modules: ['social'] },
+    });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain(message);
+    expect(root.querySelector('time')).toBeNull();
+    expect(root.querySelector('app-status-badge')).toBeNull();
+  });
+
+  it('suppresses manual refresh while a check is in progress', () => {
+    const fixture = setup({ status: 'loading' }, true);
+    const refresh = vi.fn();
+    fixture.componentInstance.refreshRequested.subscribe(refresh);
+    fixture.componentInstance.refresh();
+    expect(fixture.nativeElement.querySelector('button').disabled).toBe(true);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});

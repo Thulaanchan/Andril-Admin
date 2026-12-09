@@ -1,3 +1,4 @@
+import type { HealthSummary } from '../../../../core/api/adapters/admin-read-result';
 import { ModuleScope } from '../../../../core/models/module-scope/module-scope';
 export interface DashboardStat {
   readonly value: string | null;
@@ -36,7 +37,16 @@ export interface DashboardPayload {
   readonly audit: readonly AuditSummary[];
 }
 export type DashboardView = {
-  readonly status: 'loading' | 'empty' | 'unavailable' | 'denied' | 'ready';
+  readonly status:
+    | 'initial'
+    | 'loading'
+    | 'empty'
+    | 'unavailable'
+    | 'denied'
+    | 'ready'
+    | 'expired'
+    | 'invalid-response';
+  readonly readiness?: HealthSummary;
   readonly data?: DashboardPayload;
 };
 export const MODULE_PRESENTATION = [

@@ -1,91 +1,217 @@
 import { Injectable, inject } from '@angular/core';
 import { ModuleScope, isModuleScope } from '../../models/module-scope/module-scope';
 import { AdminAuthApi } from './admin-auth-api';
+import {
+  isNonEmptyUuid as isModerationId,
+  isUtcTimestamp as isCaseDecisionTime,
+} from './api-field-validation';
 
-const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+export { isModerationId, isCaseDecisionTime };
 
-export type ModerationActionResult =
-  | { readonly kind: 'verified'; readonly value: Record<string, unknown> }
-  | { readonly kind: 'denied' | 'not-found' | 'unavailable' };
+export const caseDecisionKinds = {
+  1: 'NoViolation',
+  2: 'ContentRemoved',
+  3: 'AccountRestricted',
+  4: 'Escalated',
+} as const;
+
+export type CaseDecisionKind = keyof typeof caseDecisionKinds;
+export type CaseDecisionName = (typeof caseDecisionKinds)[CaseDecisionKind];
+
+export function isCaseDecisionName(value: unknown): value is CaseDecisionName {
+  return Object.values(caseDecisionKinds).some((name) => name === value);
+}
+
+export function isCaseDecision(value: number): value is CaseDecisionKind {
+  return Number.isInteger(value) && Object.hasOwn(caseDecisionKinds, value);
+}
+
+export function isModerationRevision(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+export interface CaseReference {
+  readonly caseId: string;
+  readonly moduleScope: ModuleScope;
+}
+
+export interface CaseAssignmentRequest {
+  readonly assigneeReviewerAccountId: string;
+  readonly expectedCaseRevision: number;
+  readonly expectedAssignmentRevision: number;
+}
+
+export interface CaseAssignmentReceipt {
+  readonly caseId: string;
+  readonly caseRevision: number;
+  readonly assignmentRevision: number;
+}
+
+export interface CaseDecisionRequest {
+  readonly decisionId: string;
+  readonly decisionKind: CaseDecisionKind;
+  readonly expectedCaseRevision: number;
+  readonly expectedAssignmentRevision: number;
+  readonly expectedEvidenceRevision: number;
+}
+
+export interface CaseDecisionReceipt {
+  readonly caseId: string;
+  readonly caseRevision: number;
+  readonly decisionKind: CaseDecisionName;
+  readonly decidedAtUtc: string;
+}
+
+export type ModerationActionResult<T> =
+  | { readonly kind: 'verified'; readonly value: T }
+  | { readonly kind: 'denied' | 'not-found' | 'conflict' | 'unavailable' };
 
 @Injectable({ providedIn: 'root' })
 export class HttpModerationActionsApi {
   private readonly authApi = inject(AdminAuthApi);
 
   async assignCase(
-    caseId: string,
-    payload: { moduleScope: ModuleScope; expectedRevision?: number },
+    { caseId, moduleScope }: CaseReference,
+    request: CaseAssignmentRequest,
     token: string,
-  ): Promise<ModerationActionResult> {
-    if (!uuid.test(caseId) || !isModuleScope(payload.moduleScope)) {
+  ): Promise<ModerationActionResult<CaseAssignmentReceipt>> {
+    const { assigneeReviewerAccountId, expectedCaseRevision, expectedAssignmentRevision } = request;
+    if (
+      !isModerationId(caseId) ||
+      !isModuleScope(moduleScope) ||
+      !isModerationId(assigneeReviewerAccountId) ||
+      ![expectedCaseRevision, expectedAssignmentRevision].every(
+        (revision) => isModerationRevision(revision) && revision < Number.MAX_SAFE_INTEGER,
+      )
+    )
       return { kind: 'denied' };
-    }
-    return this.authApi.reviewPost(
+
+    const result = await this.authApi.reviewPost(
       `/api/v1/moderation/cases/${caseId}/assign`,
       token,
-      payload,
+      { moduleScope, assigneeReviewerAccountId, expectedCaseRevision, expectedAssignmentRevision },
     );
+    if (result.kind === 'unavailable' && result.status === 409) return { kind: 'conflict' };
+    if (result.kind !== 'verified') return { kind: result.kind };
+
+    const body = result.value;
+    const caseRevision = expectedCaseRevision + 1;
+    const assignmentRevision = expectedAssignmentRevision + 1;
+    if (
+      body['caseId'] !== caseId ||
+      body['moduleScope'] !== moduleScope ||
+      body['state'] !== 'Assigned' ||
+      body['assignedReviewerAccountId'] !== assigneeReviewerAccountId ||
+      body['caseRevision'] !== caseRevision ||
+      body['assignmentRevision'] !== assignmentRevision
+    )
+      return { kind: 'unavailable' };
+
+    return { kind: 'verified', value: { caseId, caseRevision, assignmentRevision } };
   }
 
   async inspectEvidence(
-    caseId: string,
-    payload: { moduleScope: ModuleScope; expectedEvidenceRevision?: number },
+    { caseId, moduleScope }: CaseReference,
+    expectedEvidenceRevision: number,
     token: string,
-  ): Promise<ModerationActionResult> {
-    if (!uuid.test(caseId) || !isModuleScope(payload.moduleScope)) {
+  ): Promise<ModerationActionResult<number>> {
+    if (
+      !isModerationId(caseId) ||
+      !isModuleScope(moduleScope) ||
+      !isModerationRevision(expectedEvidenceRevision)
+    ) {
       return { kind: 'denied' };
     }
-    return this.authApi.reviewPost(
+    const result = await this.authApi.reviewPost(
       `/api/v1/moderation/cases/${caseId}/evidence`,
       token,
-      payload,
+      { moduleScope, expectedEvidenceRevision },
     );
+    if (result.kind !== 'verified') return { kind: result.kind };
+    const body = result.value;
+    return body['caseId'] === caseId &&
+      body['moduleScope'] === moduleScope &&
+      body['evidenceRevision'] === expectedEvidenceRevision
+      ? { kind: 'verified', value: expectedEvidenceRevision }
+      : { kind: 'unavailable' };
   }
 
   async recordCaseDecision(
-    caseId: string,
-    payload: {
-      decisionId: string;
-      moduleScope: ModuleScope;
-      decisionKind: number;
-      expectedRevision?: number;
-    },
+    { caseId, moduleScope }: CaseReference,
+    request: CaseDecisionRequest,
     token: string,
-  ): Promise<ModerationActionResult> {
+  ): Promise<ModerationActionResult<CaseDecisionReceipt>> {
+    const {
+      decisionId,
+      decisionKind,
+      expectedCaseRevision,
+      expectedAssignmentRevision,
+      expectedEvidenceRevision,
+    } = request;
     if (
-      !uuid.test(caseId) ||
-      !uuid.test(payload.decisionId) ||
-      !isModuleScope(payload.moduleScope) ||
-      !Number.isSafeInteger(payload.decisionKind)
+      !isModerationId(caseId) ||
+      !isModuleScope(moduleScope) ||
+      !isModerationId(decisionId) ||
+      !isCaseDecision(decisionKind) ||
+      ![expectedCaseRevision, expectedAssignmentRevision, expectedEvidenceRevision].every(
+        isModerationRevision,
+      ) ||
+      expectedCaseRevision >= Number.MAX_SAFE_INTEGER
     ) {
       return { kind: 'denied' };
     }
-    return this.authApi.reviewPost(
+    const result = await this.authApi.reviewPost(
       `/api/v1/moderation/cases/${caseId}/decisions`,
       token,
-      payload,
-      payload.decisionId,
+      {
+        moduleScope,
+        decisionId,
+        decisionKind,
+        expectedCaseRevision,
+        expectedAssignmentRevision,
+        expectedEvidenceRevision,
+      },
+      decisionId,
     );
+    if (result.kind === 'unavailable' && result.status === 409) return { kind: 'conflict' };
+    if (result.kind !== 'verified') return { kind: result.kind };
+
+    const body = result.value;
+    const decidedAtUtc = body['decidedAtUtc'];
+    const caseRevision = expectedCaseRevision + 1;
+    const name = caseDecisionKinds[decisionKind];
+    if (
+      body['caseId'] !== caseId ||
+      body['state'] !== 'Decided' ||
+      body['caseRevision'] !== caseRevision ||
+      body['decisionKind'] !== name ||
+      !isCaseDecisionTime(decidedAtUtc)
+    ) {
+      return { kind: 'unavailable' };
+    }
+    return { kind: 'verified', value: { caseId, caseRevision, decisionKind: name, decidedAtUtc } };
   }
 
-  async recordAiSafetyDecision(
-    flagId: string,
-    payload: { decisionId: string; moduleScope: ModuleScope; outcome: string },
+  async verifyCaseReceipt(
+    { caseId, moduleScope }: CaseReference,
+    receipt: CaseDecisionReceipt,
     token: string,
-  ): Promise<ModerationActionResult> {
-    if (
-      !uuid.test(flagId) ||
-      !uuid.test(payload.decisionId) ||
-      !isModuleScope(payload.moduleScope) ||
-      !payload.outcome.trim()
-    ) {
-      return { kind: 'denied' };
-    }
-    return this.authApi.reviewPost(
-      `/api/v1/admin/ai-safety/flags/${flagId}/decisions`,
+  ): Promise<boolean> {
+    if (!isModerationId(caseId) || !isModuleScope(moduleScope) || receipt.caseId !== caseId)
+      return false;
+    const result = await this.authApi.reviewGet(
+      `/api/v1/moderation/cases/${caseId}?moduleScope=${encodeURIComponent(moduleScope)}`,
       token,
-      payload,
-      payload.decisionId,
+    );
+    if (result.kind !== 'verified') return false;
+    const body = result.value;
+    return (
+      body['caseId'] === caseId &&
+      body['moduleScope'] === moduleScope &&
+      body['state'] === 'Decided' &&
+      body['caseRevision'] === receipt.caseRevision &&
+      body['decisionKind'] === receipt.decisionKind &&
+      body['decidedAtUtc'] === receipt.decidedAtUtc
     );
   }
 }

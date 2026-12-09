@@ -1,193 +1,199 @@
-<app-admin-shell activeNavigation="reports"
-  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
-    {{ stateMessage() }}
-  </div>
-  @if (view().status === 'ready' && resourceMatches()) {
+<app-admin-shell activeNavigation="reports">
+  <div class="h-state" [class.ready]="!!boundCase()" role="status">{{ stateMessage() }}</div>
+  @if (view().status === 'ready' && resourceMatches() && (boundCase() || !configuredCaseReview)) {
     <section class="h-screen screen-ad14">
       <div class="page-header-row">
-        <div>
-          <div class="breadcrumb-nav">
-            <button type="button" disabled>Admin</button> <span>{{ text('f0') }}</span>
-            <button type="button" disabled>Reports &amp; Complaints</button>
-            <span>{{ text('f1') }}</span> <span>{{ text('f2') }}</span>
-          </div>
-          <div class="page-title">
-            <h1 style="font: inherit; margin: 0">Report Investigation</h1>
-            <span class="status-badge-active"
-              ><svg
-                width="12"
-                height="12"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-              >
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-              {{ text('f4') }}</span
-            >
-          </div>
-        </div>
-        <div class="header-actions">
-          <button class="btn-secondary" type="button" disabled>← Return to Registry</button>
-          <button class="btn-secondary" type="button" disabled>Save Draft Notes</button>
-          <button
-            class="btn-secondary"
-            type="button"
-            (click)="openReview(&#x27;Request Further Review&#x27;)"
-          >
-            Request Further Review
-          </button>
-          <button
-            class="btn-danger-action"
-            type="button"
-            (click)="openReview(&#x27;Resolve Case →&#x27;)"
-          >
-            <span>{{ text('f5') }}</span> <span>{{ text('f6') }}</span>
-          </button>
+        <div class="page-title">
+          <h1>Report Investigation</h1>
+          <span class="status-badge-active">{{
+            receipt() ? 'Decided' : assignmentReceipt() ? 'Assigned' : text('status')
+          }}</span>
         </div>
       </div>
       <p class="case-reference">
-        Case {{ resourceId() || minimized().data?.resourceId || 'Unavailable' }} ·
-        {{ caseModuleLabel() }}
+        Case {{ boundCase()?.caseId || resourceId() || 'Unavailable' }} · {{ caseModuleLabel() }}
       </p>
+      @if (boundCase() && text('sourceReportId') !== 'Unavailable') {
+        <p class="case-reference">Source report {{ text('sourceReportId') }}</p>
+      }
+      @if (assignmentReceipt() || text('reviewerStatus') !== 'Unavailable') {
+        <p class="case-reference">
+          Reviewer status {{ assignmentReceipt() ? 'Assigned' : text('reviewerStatus') }}
+        </p>
+      }
       <div class="investigation-grid">
-        <div class="evidence-column">
+        @if (assignmentCase()) {
           <section class="panel-card">
-            <h2 class="panel-title">Incident Scope &amp; Context</h2>
-            <div class="meta-summary-grid">
-              <div>
-                <span class="meta-lbl">Reported resource</span>
-                <p>Resource authority unavailable</p>
-              </div>
-              <div>
-                <span class="meta-lbl">Complainant</span>
-                <p>Reporter authority unavailable independently</p>
-              </div>
-              <div>
-                <span class="meta-lbl">Case module</span>
-                <p>{{ caseModuleLabel() }}</p>
-              </div>
-            </div>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Authorized Evidence Preview (Report-Scoped)</h2>
-            <div class="restricted-evidence">
-              <p>
-                Resource authorization unavailable. No evidence, records or derived context are
-                loaded.
-              </p>
-            </div>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Incident Chronology &amp; Timeline</h2>
-            <div class="restricted-evidence">
-              <p>
-                Resource authorization unavailable. Evidence, reporter details, chronology,
-                summaries and derived metadata are not loaded.
-              </p>
-            </div>
-          </section>
-        </div>
-        <div class="decision-column">
-          <section class="panel-card">
-            <h2 class="panel-title">Permitted Account Records (Scoped)</h2>
-            <div class="restricted-evidence">
-              <p>
-                Resource authorization unavailable. No evidence, records or derived context are
-                loaded.
-              </p>
-            </div>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Internal Investigation Notes *</h2>
-            <textarea
-              disabled
+            <h2 class="panel-title">Reviewer assignment</h2>
+            <label for="ad14-reviewer-id">Eligible reviewer account ID</label>
+            <input
+              id="ad14-reviewer-id"
               class="form-textarea"
-              aria-label="Investigation notes unavailable"
-            ></textarea>
-            <p>Restricted notes and derived findings are not loaded.</p>
-          </section>
-          <section class="panel-card">
-            <h2 class="panel-title">Permitted Resolution Outcomes</h2>
-            <div class="option-list">
-              <label class="option-card"
-                ><input type="radio" disabled aria-label="Unavailable Dismiss complaint" />
-                <div>
-                  <div class="option-title">Dismiss complaint</div>
-                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
-                </div></label
-              ><label class="option-card"
-                ><input
-                  type="radio"
-                  disabled
-                  aria-label="Unavailable Issue module-scoped warning"
-                />
-                <div>
-                  <div class="option-title">Issue module-scoped warning</div>
-                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
-                </div></label
-              ><label class="option-card"
-                ><input
-                  type="radio"
-                  disabled
-                  aria-label="Unavailable Proposed scoped restriction"
-                />
-                <div>
-                  <div class="option-title">Proposed scoped restriction</div>
-                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
-                </div></label
-              ><label class="option-card"
-                ><input type="radio" disabled aria-label="Unavailable Proposed escalation" />
-                <div>
-                  <div class="option-title">Proposed escalation</div>
-                  <div class="option-desc">Verified workflow unavailable; no action performed.</div>
-                </div></label
-              >
-            </div>
-            <div class="impact-preview-card">
-              No outcome selected. Human review, module-scoped resource authority and verified
-              workflow are required.
-            </div>
-            <label
-              >Audit justification<textarea
-                disabled
-                aria-label="Audit justification unavailable"
-              ></textarea></label
-            ><button class="btn-danger-action" type="button" (click)="openReview('Resolve case')">
-              Review resolution
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="36"
+              [value]="reviewerId()"
+              (input)="reviewerId.set($any($event.target).value)"
+              aria-describedby="ad14-reviewer-help"
+              [attr.aria-invalid]="reviewerId().trim() && !reviewerIdValid() ? 'true' : null"
+              [disabled]="busy() || actionStatus() !== 'idle'"
+            />
+            <p id="ad14-reviewer-help">
+              {{
+                reviewerId().trim() && !reviewerIdValid()
+                  ? 'Enter a valid reviewer account ID.'
+                  : 'Enter an account ID already authorized to review this case.'
+              }}
+            </p>
+            <button
+              class="btn-secondary"
+              type="button"
+              (click)="openAssignmentConfirmation()"
+              [disabled]="busy() || actionStatus() !== 'idle' || !reviewerIdValid()"
+            >
+              Review assignment
             </button>
-            <div class="operator-action-bar" data-testid="report-details-operator-actions">
-              <button
-                type="button"
-                class="btn-secondary"
-                [disabled]="!canCaseAction('moderation.case.assign') || actionStatus() === 'submitting'"
-                (click)="triggerAssignCase()"
-              >
-                Assign Case
-              </button>
-              <button
-                type="button"
-                class="btn-secondary"
-                [disabled]="!canCaseAction('moderation.case.read') || actionStatus() === 'submitting'"
-                (click)="triggerInspectEvidence()"
-              >
-                Inspect Evidence
-              </button>
-              <button
-                type="button"
-                class="btn-primary"
-                [disabled]="!canCaseAction('moderation.case.decide') || actionStatus() === 'submitting'"
-                (click)="triggerRecordDecision()"
-              >
-                Record Case Decision
-              </button>
-              <span role="status" data-testid="report-details-action-status">{{ actionStatus() }}</span>
-            </div>
+            @if (assigning()) {
+              <div role="status">
+                @switch (actionStatus()) {
+                  @case ('submitting') {
+                    <p>Submitting assignment…</p>
+                  }
+                  @case ('denied') {
+                    <p>Assignment access denied. Reload the case before continuing.</p>
+                  }
+                  @case ('conflict') {
+                    <p>The case changed. Reload the case before assigning a reviewer.</p>
+                  }
+                  @case ('unavailable') {
+                    <p>
+                      The assignment could not be confirmed. Reload the case to check its status.
+                    </p>
+                  }
+                  @case ('applied') {
+                    @if (assignmentReceipt(); as result) {
+                      <p>
+                        Reviewer assignment confirmed. Case revision {{ result.caseRevision }}.
+                        Assignment revision {{ result.assignmentRevision }}. Reload the case to
+                        continue.
+                      </p>
+                    }
+                  }
+                }
+              </div>
+            }
           </section>
-        </div>
+        }
+        <section class="panel-card">
+          <h2 class="panel-title">Scoped evidence</h2>
+          <p>
+            A report or AI flag does not prove misconduct. Review the authorized evidence before
+            making a decision.
+          </p>
+          @if (currentCase()) {
+            <button
+              class="btn-secondary"
+              type="button"
+              (click)="inspectCaseEvidence()"
+              [disabled]="busy() || actionStatus() !== 'idle'"
+            >
+              Inspect minimized evidence
+            </button>
+          }
+          <div role="status">
+            @switch (evidenceStatus()) {
+              @case ('verified') {
+                <p>
+                  Authorized minimized evidence inspected. Revision
+                  {{ currentCase()?.expectedEvidenceRevision }}.
+                </p>
+              }
+              @case ('denied') {
+                <p>Evidence access denied.</p>
+              }
+              @case ('unavailable') {
+                <p>Evidence could not be verified.</p>
+              }
+              @default {
+                <p>No evidence has been loaded.</p>
+              }
+            }
+          </div>
+        </section>
+        <section class="panel-card">
+          <h2 class="panel-title">Human moderation decision</h2>
+          @if (currentCase()) {
+            <fieldset class="option-list" [disabled]="busy() || actionStatus() !== 'idle'">
+              <legend>Decision</legend>
+              @for (choice of choices; track choice.kind) {
+                <label class="option-card">
+                  <input
+                    type="radio"
+                    name="case-decision"
+                    [checked]="selectedDecision() === choice.kind"
+                    (change)="selectDecision(choice.kind)"
+                  />
+                  {{ choice.label }}
+                </label>
+              }
+            </fieldset>
+            <button
+              class="btn-danger-action"
+              type="button"
+              (click)="openConfirmation()"
+              [disabled]="busy() || !selectedDecision() || actionStatus() !== 'idle'"
+            >
+              Review decision
+            </button>
+          } @else {
+            <p>
+              Decisions require an assigned case and verified case, assignment and evidence
+              revisions.
+            </p>
+          }
+          <div role="status">
+            @switch (assigning() ? 'idle' : actionStatus()) {
+              @case ('submitting') {
+                <p>Submitting decision…</p>
+              }
+              @case ('denied') {
+                <p>Decision access denied. Reload the case before continuing.</p>
+              }
+              @case ('conflict') {
+                <p>The case changed. Reload it before making a new decision.</p>
+              }
+              @case ('unavailable') {
+                <p>
+                  The decision outcome could not be confirmed. Reload the case to check its status.
+                </p>
+              }
+              @case ('applied') {
+                @if (receipt(); as result) {
+                  <p>Decision recorded and confirmed.</p>
+                  <dl class="review-summary">
+                    <div>
+                      <dt>Case</dt>
+                      <dd>{{ result.caseId }}</dd>
+                    </div>
+                    <div>
+                      <dt>Decision</dt>
+                      <dd>{{ result.decisionKind }}</dd>
+                    </div>
+                    <div>
+                      <dt>Case revision</dt>
+                      <dd>{{ result.caseRevision }}</dd>
+                    </div>
+                    <div>
+                      <dt>Recorded at (UTC)</dt>
+                      <dd>{{ result.decidedAtUtc }}</dd>
+                    </div>
+                  </dl>
+                }
+              }
+            }
+          </div>
+        </section>
       </div>
     </section>
   } @else {
@@ -195,48 +201,106 @@
     @if (view().status === 'loading') {
       <app-loading-skeleton height="140px" />
     } @else {
-      <app-empty-state
-        [heading]="stateMessage()"
-        description="No administrative action has been performed."
-      />
+      <app-empty-state [heading]="stateMessage()" />
     }
   }
+  <section class="panel-card" aria-labelledby="ad14-decision-history">
+    <h2 class="panel-title" id="ad14-decision-history">Recorded decision</h2>
+    @let summary = history();
+    @switch (summary.status) {
+      @case ('recorded') {
+        <p>Latest decision in this case record.</p>
+        <dl class="review-summary">
+          <div>
+            <dt>Decision</dt>
+            <dd>{{ summary.label }}</dd>
+          </div>
+          <div>
+            <dt>Recorded at (UTC)</dt>
+            <dd>
+              <time [attr.datetime]="summary.time">{{ summary.time }}</time>
+            </dd>
+          </div>
+        </dl>
+      }
+      @default {
+        <p role="status">
+          @switch (summary.status) {
+            @case ('loading') {
+              Loading recorded decision…
+            }
+            @case ('none') {
+              No previous decision is recorded.
+            }
+            @case ('denied') {
+              Access to the recorded decision was denied.
+            }
+            @case ('expired') {
+              Session expired. Sign in to view the recorded decision.
+            }
+            @case ('invalid') {
+              The recorded decision is incomplete or could not be verified.
+            }
+            @case ('error') {
+              The recorded decision could not be loaded.
+            }
+            @default {
+              Recorded decision information is unavailable.
+            }
+          }
+        </p>
+      }
+    }
+  </section>
+  @if (canRefresh && resourceId()) {
+    <button
+      class="btn-secondary"
+      type="button"
+      (click)="reloadCase()"
+      [disabled]="busy() || view().status === 'loading'"
+    >
+      Reload case
+    </button>
+  }
   <app-modal
-    [layout]="reviewLayout()"
-    [open]="reviewOpen()"
-    [heading]="reviewHeading()"
-    (closed)="reviewOpen.set(false)"
-    ><p class="review-warning">
-      A report or AI flag does not prove wrongdoing. Human review and verified resource authority
-      are required.
-    </p>
-    <dl class="review-summary">
-      <div>
-        <dt>Case reference</dt>
-        <dd>{{ reviewResource() || resourceId() || 'No case selected' }}</dd>
-      </div>
-      <div>
-        <dt>Reporter authority</dt>
-        <dd>Unavailable independently</dd>
-      </div>
-      <div>
-        <dt>Reported-resource authority</dt>
-        <dd>Unavailable independently</dd>
-      </div>
-      <div>
-        <dt>Evidence and derived context</dt>
-        <dd>Not loaded</dd>
-      </div>
-    </dl>
-    <p>
-      Private chat archives, diaries, CVs and questionnaires are excluded. No notes, assignments,
-      sanctions or resolution changes have been saved.
-    </p>
-    <label
-      >Audit justification<textarea
-        disabled
-        aria-label="Resolution audit justification unavailable"
-      ></textarea></label
-    ><button type="button" disabled>Confirm unavailable</button></app-modal
-  ></app-admin-shell
->
+    [open]="!!confirming() || !!confirmingAssignment()"
+    [heading]="confirmingAssignment() ? 'Confirm reviewer assignment' : 'Confirm case decision'"
+    (closed)="cancelConfirmation()"
+  >
+    @if (confirming(); as review) {
+      <p>Record the selected human decision for case {{ review.record.caseId }}?</p>
+      <p>
+        {{ choices[review.kind - 1].label }} · Case revision
+        {{ review.record.expectedCaseRevision }}
+      </p>
+      <button class="btn-secondary" type="button" (click)="cancelConfirmation()">Cancel</button>
+      <button
+        class="btn-danger-action"
+        type="button"
+        (click)="submitConfirmedDecision()"
+        [disabled]="busy()"
+      >
+        Confirm decision
+      </button>
+    }
+    @if (confirmingAssignment(); as review) {
+      <p>
+        Assign the selected reviewer account ending in {{ review.assignee.slice(-8) }} to case
+        {{ review.record.caseId }}?
+      </p>
+      <p>
+        Case revision {{ review.record.expectedCaseRevision }} · Assignment revision
+        {{ review.record.expectedAssignmentRevision }}
+      </p>
+      <button class="btn-secondary" type="button" (click)="cancelConfirmation()">Cancel</button>
+      <button
+        class="btn-danger-action"
+        type="button"
+        (click)="submitConfirmedAssignment()"
+        [disabled]="busy()"
+      >
+        Confirm assignment
+      </button>
+    }
+  </app-modal>
+</app-admin-shell>

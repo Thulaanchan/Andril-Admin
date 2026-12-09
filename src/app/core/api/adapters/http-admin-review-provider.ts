@@ -1,9 +1,13 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { ModuleScope, isModuleScope } from '../../models/module-scope/module-scope';
+import { ModuleScope } from '../../models/module-scope/module-scope';
 import { SessionBoundary } from '../../state/session/session-boundary';
 import { BackendEndpoint } from '../backend-endpoint';
 import { AdminAuthApi } from './admin-auth-api';
+import { accountStandingPermission, projectAccountStanding } from './account-standing';
+import { isNonEmptyUuid } from './api-field-validation';
+import { isCaseDecisionName, isCaseDecisionTime } from './http-moderation-actions-api';
 import {
+  ADMIN_REVIEW_REQUIREMENTS,
   AdminReviewProvider,
   AdminReviewRequest,
 } from './admin-review-boundary';
@@ -27,59 +31,63 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
   private readonly authApi = inject(AdminAuthApi);
   private readonly session = inject(SessionBoundary);
   private readonly accessToken = inject(ADMIN_ACCESS_TOKEN);
+  private readonly requirements = inject(ADMIN_REVIEW_REQUIREMENTS);
 
   get available(): boolean {
     return !!this.endpoint.apiBaseUrl;
   }
 
-  async load(request: AdminReviewRequest): Promise<ReviewView> {
-    const origin = this.endpoint.apiBaseUrl;
+  async load(input: AdminReviewRequest): Promise<ReviewView> {
+    const request = { ...input };
+    if (!this.available) return Object.freeze({ status: 'unavailable' });
     const token = this.accessToken();
-    if (!origin) return Object.freeze({ status: 'unavailable' });
     if (!token || !bearer.test(token)) return Object.freeze({ status: 'denied' });
 
-    const authorizedModules = this.authorizedModules();
-    const target = this.resolvePath(request, authorizedModules);
-    if (!target) return Object.freeze({ status: 'unavailable' });
+    const scoped = request.screen === 'AD14' || request.screen === 'AD15';
+    const requirement = this.requirements[request.screen];
+    const scope = scoped ? requirement?.module : undefined;
+    const session = this.session.state();
+    const standing = request.screen === 'AD05';
+    const allowsReview = () => {
+      if (standing)
+        return (
+          requirement?.permission === accountStandingPermission &&
+          requirement.module === undefined &&
+          this.session.allows(accountStandingPermission)
+        );
+      return !scoped || (!!scope && this.session.allows(requirement.permission, scope));
+    };
+    if (!allowsReview()) return Object.freeze({ status: 'denied' });
+    if (standing && !isNonEmptyUuid(request.resourceId))
+      return Object.freeze({ status: 'invalid-input' });
 
-    const result = await this.authApi.reviewGet(target.path, token);
+    const path = this.resolvePath(request, scope);
+    if (!path) return Object.freeze({ status: 'unavailable' });
+
+    const result = await this.authApi.reviewGet(path, token);
+    if (this.session.state() !== session || this.accessToken() !== token || !allowsReview()) {
+      return Object.freeze({ status: 'denied' });
+    }
     if (result.kind === 'denied') return Object.freeze({ status: 'denied' });
     if (result.kind === 'not-found') return Object.freeze({ status: 'not-found' });
-    if (result.kind !== 'verified') return Object.freeze({ status: 'unavailable' });
-    return this.mapResponse(request, result.value, authorizedModules);
+    if (result.kind !== 'verified')
+      return Object.freeze({
+        status: standing && result.malformed ? 'invalid-response' : 'unavailable',
+      });
+    return this.mapResponse(request, result.value, scope);
   }
 
-  private authorizedModules(): readonly ModuleScope[] {
-    const state = this.session.state();
-    if (state.status !== 'authenticated' || !state.session) return [];
-    const modules = new Set<ModuleScope>();
-    for (const grant of state.session.grants) {
-      if (grant.module && isModuleScope(grant.module)) {
-        modules.add(grant.module);
-      }
-    }
-    return [...modules];
-  }
-
-  private resolvePath(
-    request: AdminReviewRequest,
-    authorizedModules: readonly ModuleScope[],
-  ): { path: string } | null {
+  private resolvePath(request: AdminReviewRequest, scope?: ModuleScope): string | null {
     switch (request.screen) {
       case 'AD05':
-        if (!request.resourceId || !uuid.test(request.resourceId)) return null;
-        return { path: `/api/v1/admin/users/${request.resourceId}/standing` };
-      case 'AD15': {
-        const scope = authorizedModules[0] ?? 'social';
-        return {
-          path:
-            '/api/v1/admin/ai-safety/flags?moduleScope=' +
-            encodeURIComponent(scope),
-        };
-      }
+        if (!isNonEmptyUuid(request.resourceId)) return null;
+        return `/api/v1/admin/users/${request.resourceId.toLowerCase()}/standing`;
+      case 'AD15':
+        if (!scope) return null;
+        return `/api/v1/admin/ai-safety/flags?moduleScope=${encodeURIComponent(scope)}`;
       case 'AD14':
-        if (!request.resourceId || !uuid.test(request.resourceId)) return null;
-        return { path: `/api/v1/moderation/cases/${request.resourceId}` };
+        if (!scope || !request.resourceId || !uuid.test(request.resourceId)) return null;
+        return `/api/v1/moderation/cases/${request.resourceId}?moduleScope=${encodeURIComponent(scope)}`;
       default:
         return null;
     }
@@ -88,32 +96,85 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
   private mapResponse(
     request: AdminReviewRequest,
     body: Record<string, unknown>,
-    authorizedModules: readonly ModuleScope[],
+    scope?: ModuleScope,
   ): ReviewView {
     const fields: Record<string, DisplayField> = {};
     const rows: ReviewRow[] = [];
 
     if (request.screen === 'AD05') {
-      fields['ownerState'] = { value: String(body['ownerState'] ?? '') };
-      fields['ownerRevision'] = { value: String(body['ownerRevision'] ?? '') };
+      const standing = request.resourceId && projectAccountStanding(request.resourceId, body);
+      if (!standing) return Object.freeze({ status: 'invalid-response' });
+      fields['accountId'] = { value: standing.accountId };
+      fields['ownerState'] = { value: standing.ownerState };
+      fields['ownerRevision'] = { value: String(standing.ownerRevision) };
+      if (standing.changedAtUtc !== null) fields['changedAtUtc'] = { value: standing.changedAtUtc };
     } else if (request.screen === 'AD15') {
-      const flags = Array.isArray(body['flags']) ? body['flags'] : [];
-      for (const flag of flags) {
+      if (!Array.isArray(body['flags'])) return Object.freeze({ status: 'unavailable' });
+      for (const flag of body['flags']) {
         if (!flag || typeof flag !== 'object') continue;
         const item = flag as Record<string, unknown>;
-        const id = typeof item['flagId'] === 'string' ? item['flagId'] : String(rows.length);
+        const id = item['flagId'];
+        const status = item['decisionStatus'];
+        if (
+          item['moduleScope'] !== scope ||
+          typeof id !== 'string' ||
+          !uuid.test(id) ||
+          status !== 'PendingHumanReview'
+        ) {
+          continue;
+        }
         rows.push({
           id,
           variant: 0,
-          fields: {
-            status: { value: String(item['status'] ?? '') },
-            category: { value: String(item['category'] ?? '') },
-          },
+          module: scope,
+          fields: { status: { value: status, module: scope } },
         });
       }
     } else if (request.screen === 'AD14') {
-      fields['status'] = { value: String(body['status'] ?? '') };
-      fields['caseId'] = { value: String(body['caseId'] ?? request.resourceId ?? '') };
+      if (body['moduleScope'] !== scope) return Object.freeze({ status: 'denied' });
+      const caseId = body['caseId'];
+      if (typeof caseId !== 'string' || caseId.toLowerCase() !== request.resourceId?.toLowerCase())
+        return Object.freeze({ status: 'not-found' });
+      const state = body['state'];
+      if (typeof state !== 'string' || !['Open', 'Assigned', 'Decided', 'Closed'].includes(state))
+        return Object.freeze({ status: 'unavailable' });
+
+      const reviewer = body['assignedReviewerAccountId'];
+      if (reviewer === null || (typeof reviewer === 'string' && uuid.test(reviewer))) {
+        fields['reviewerStatus'] = {
+          value: reviewer === null ? 'Unassigned' : 'Assigned',
+          module: scope,
+        };
+      }
+      const kind = body['decisionKind'];
+      const time = body['decidedAtUtc'];
+      if ((state === 'Open' || state === 'Assigned') && (kind != null || time != null))
+        return Object.freeze({ status: 'unavailable' });
+      if (isCaseDecisionName(kind) && isCaseDecisionTime(time)) {
+        fields['decisionKind'] = { value: kind, module: scope };
+        fields['decidedAtUtc'] = { value: time, module: scope };
+        fields['historyState'] = { value: 'recorded', module: scope };
+      } else {
+        const explicitlyEmpty = kind === null && time === null;
+        const absent = kind === undefined && time === undefined;
+        const historyState = absent
+          ? 'unavailable'
+          : explicitlyEmpty && state !== 'Decided'
+            ? 'none'
+            : 'invalid';
+        fields['historyState'] = { value: historyState, module: scope };
+      }
+
+      fields['status'] = { value: state, module: scope };
+      fields['caseId'] = { value: caseId, module: scope };
+      const reportId = body['sourceReportId'];
+      if (typeof reportId === 'string' && uuid.test(reportId))
+        fields['sourceReportId'] = { value: reportId, module: scope };
+      for (const key of ['caseRevision', 'assignmentRevision', 'evidenceRevision']) {
+        const revision = body[key];
+        if (typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0)
+          fields[key] = { value: String(revision), module: scope };
+      }
     }
 
     return Object.freeze({
@@ -121,9 +182,10 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
       data: {
         screen: request.screen,
         resourceId: request.resourceId ?? null,
+        resourceModule: scope,
         fields,
         rows,
-        authorizedModules,
+        authorizedModules: scope ? [scope] : [],
       },
     });
   }

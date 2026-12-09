@@ -1,11 +1,31 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { BackendEndpoint } from '../backend-endpoint';
-import { HttpModerationActionsApi } from './http-moderation-actions-api';
+import { CaseDecisionKind, HttpModerationActionsApi } from './http-moderation-actions-api';
 
-const CASE_ID = '11111111-1111-4111-8111-111111111111';
-const DECISION_ID = '22222222-2222-4222-8222-222222222222';
-const FLAG_ID = '33333333-3333-4333-8333-333333333333';
+const caseId = '11111111-1111-4111-8111-111111111111';
+const decisionId = '22222222-2222-4222-8222-222222222222';
+const record = { caseId, moduleScope: 'social' } as const;
+const command = {
+  decisionId,
+  decisionKind: 4,
+  expectedCaseRevision: 7,
+  expectedAssignmentRevision: 2,
+  expectedEvidenceRevision: 3,
+} as const;
+const receipt = {
+  caseId,
+  caseRevision: 8,
+  decisionKind: 'Escalated',
+  decidedAtUtc: '2026-12-01T00:00:00.123456Z',
+} as const;
+const response = {
+  ...receipt,
+  state: 'Decided',
+  accountId: 'private-account',
+  evidence: 'private-details',
+};
+const token = 'aaa.bbb.ccc';
 
 describe('HttpModerationActionsApi', () => {
   const originalFetch = globalThis.fetch;
@@ -14,74 +34,165 @@ describe('HttpModerationActionsApi', () => {
     globalThis.fetch = originalFetch;
   });
 
-  function setup(apiBaseUrl = 'https://api.example.invalid') {
-    TestBed.resetTestingModule();
+  function setup() {
     TestBed.configureTestingModule({
       providers: [
-        HttpModerationActionsApi,
-        { provide: BackendEndpoint, useValue: { apiBaseUrl } },
+        { provide: BackendEndpoint, useValue: { apiBaseUrl: 'https://api.example.invalid' } },
       ],
     });
     return TestBed.inject(HttpModerationActionsApi);
   }
 
-  it('posts moderation case assignment, decision, and AI safety flag decision', async () => {
-    const fetchMock = vi.fn().mockImplementation(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ status: 'recorded' }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      ),
-    );
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
-
+  it('posts exact verified case decision fields and validates a redacted receipt against a scoped read', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(response))
+      .mockResolvedValueOnce(Response.json({ ...response, moduleScope: 'social' }));
+    globalThis.fetch = fetchMock;
     const api = setup();
-    expect(
-      (await api.assignCase(CASE_ID, { moduleScope: 'social' }, 'aaa.bbb.ccc')).kind,
-    ).toBe('verified');
-    expect(
-      (
-        await api.recordCaseDecision(
-          CASE_ID,
-          { decisionId: DECISION_ID, moduleScope: 'social', decisionKind: 1 },
-          'aaa.bbb.ccc',
-        )
-      ).kind,
-    ).toBe('verified');
-    expect(
-      (
-        await api.recordAiSafetyDecision(
-          FLAG_ID,
-          { decisionId: DECISION_ID, moduleScope: 'hobbies', outcome: 'dismissed' },
-          'aaa.bbb.ccc',
-        )
-      ).kind,
-    ).toBe('verified');
-
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const result = await api.recordCaseDecision(record, command, token);
+    expect(result).toEqual({ kind: 'verified', value: receipt });
     expect(fetchMock.mock.calls[0][0]).toBe(
-      `https://api.example.invalid/api/v1/moderation/cases/${CASE_ID}/assign`,
+      `https://api.example.invalid/api/v1/moderation/cases/${caseId}/decisions`,
     );
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer ' + token);
+    expect(new Headers(init.headers).get('Idempotency-Key')).toBe(decisionId);
+    expect(JSON.parse(init.body as string)).toEqual({ ...command, moduleScope: 'social' });
+    expect(await api.verifyCaseReceipt(record, receipt, token)).toBe(true);
     expect(fetchMock.mock.calls[1][0]).toBe(
-      `https://api.example.invalid/api/v1/moderation/cases/${CASE_ID}/decisions`,
-    );
-    expect(fetchMock.mock.calls[2][0]).toBe(
-      `https://api.example.invalid/api/v1/admin/ai-safety/flags/${FLAG_ID}/decisions`,
+      `https://api.example.invalid/api/v1/moderation/cases/${caseId}?moduleScope=social`,
     );
   });
 
-  it('fails closed on invalid identifiers without issuing network calls', async () => {
-    const fetchMock = vi.fn();
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
-
+  it.each([401, 403, 409, 503])('maps HTTP %s safely without retries', async (status) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('private-error', { status }));
+    globalThis.fetch = fetchMock;
     const api = setup();
-    const res = await api.inspectEvidence(
-      'invalid',
-      { moduleScope: 'social' },
-      'aaa.bbb.ccc',
+    expect(await api.recordCaseDecision(record, command, token)).toEqual({
+      kind: status === 409 ? 'conflict' : status === 503 ? 'unavailable' : 'denied',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects invalid decisions, identifiers and missing revisions at the transport boundary', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    expect(
+      (
+        await api.recordCaseDecision(
+          record,
+          { ...command, decisionKind: 99 as CaseDecisionKind },
+          token,
+        )
+      ).kind,
+    ).toBe('denied');
+    expect(
+      (await api.recordCaseDecision(record, { ...command, expectedAssignmentRevision: 0 }, token))
+        .kind,
+    ).toBe('denied');
+    expect((await api.inspectEvidence({ ...record, caseId: 'invalid' }, 3, token)).kind).toBe(
+      'denied',
     );
-    expect(res.kind).toBe('denied');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects substituted or malformed receipts and a foreign scope on confirmation', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...response, caseId: decisionId }))
+      .mockResolvedValueOnce(Response.json({ ...response, caseRevision: 7 }))
+      .mockResolvedValueOnce(Response.json({ ...response, decidedAtUtc: 'private string' }))
+      .mockResolvedValueOnce(Response.json({ ...response, moduleScope: 'learning' }));
+    const api = setup();
+    for (let i = 0; i < 3; i++) {
+      expect(await api.recordCaseDecision(record, command, token)).toEqual({ kind: 'unavailable' });
+    }
+    expect(await api.verifyCaseReceipt(record, receipt, token)).toBe(false);
+  });
+
+  it('checks the evidence revision, case and module and projects no private evidence data', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ ...record, evidenceRevision: 3, minimizedSummaryDigest: 'redacted' }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...record, evidenceRevision: 3, moduleScope: 'learning' }),
+      )
+      .mockResolvedValueOnce(Response.json({ ...record, evidenceRevision: 2 }));
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    expect(await api.inspectEvidence(record, 3, token)).toEqual({ kind: 'verified', value: 3 });
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `https://api.example.invalid/api/v1/moderation/cases/${caseId}/evidence`,
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      moduleScope: 'social',
+      expectedEvidenceRevision: 3,
+    });
+    expect(await api.inspectEvidence(record, 3, token)).toEqual({ kind: 'unavailable' });
+    expect(await api.inspectEvidence(record, 3, token)).toEqual({ kind: 'unavailable' });
+  });
+
+  const assignment = {
+    assigneeReviewerAccountId: decisionId,
+    expectedCaseRevision: 7,
+    expectedAssignmentRevision: 2,
+  };
+  const assigned = {
+    caseId,
+    moduleScope: 'social',
+    state: 'Assigned',
+    assignedReviewerAccountId: decisionId,
+    caseRevision: 8,
+    assignmentRevision: 3,
+    reviewerIdentity: 'private',
+  };
+
+  it('uses only the verified assignment DTO and verifies a redacted assignment response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(assigned));
+    globalThis.fetch = fetchMock;
+    expect(await setup().assignCase(record, assignment, token)).toEqual({
+      kind: 'verified',
+      value: { caseId, caseRevision: 8, assignmentRevision: 3 },
+    });
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe(`https://api.example.invalid/api/v1/moderation/cases/${caseId}/assign`);
+    expect(request.method).toBe('POST');
+    expect(new Headers(request.headers).get('Authorization')).toBe('Bearer ' + token);
+    expect(JSON.parse(request.body)).toEqual({ ...assignment, moduleScope: 'social' });
+  });
+
+  it.each([
+    { caseId: decisionId },
+    { moduleScope: 'hobbies' },
+    { moduleScope: undefined },
+    { assignedReviewerAccountId: caseId },
+    { assignmentRevision: 2 },
+    { state: 'Decided' },
+  ])('rejects an unbound assignment response %j', async (override) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(Response.json({ ...assigned, ...override }));
+    expect(await setup().assignCase(record, assignment, token)).toEqual({ kind: 'unavailable' });
+  });
+
+  it('fails closed for unsupported assignment input, numeric-string decision and backend conflict', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('private body', { status: 409 }));
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    expect(
+      await api.assignCase(record, { ...assignment, expectedAssignmentRevision: 0 }, token),
+    ).toEqual({ kind: 'denied' });
+    expect(
+      await api.recordCaseDecision(
+        record,
+        { ...command, decisionKind: '4' as unknown as CaseDecisionKind },
+        token,
+      ),
+    ).toEqual({ kind: 'denied' });
+    expect(await api.assignCase(record, assignment, token)).toEqual({ kind: 'conflict' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

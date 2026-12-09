@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../../../../../app.routes';
 import { describe, it, expect, vi } from 'vitest';
 import { ReportsComponent } from './reports.component';
 import { AD13_FIXTURE } from '../../../../../../../tests/fixtures/ad13.fixture';
@@ -23,5 +25,13 @@ describe('Report registry investigation binding', () => {
       path: '/reports',
       resourceId: f.componentInstance.visibleRows()[0].id,
     });
+  });
+
+  it('routes an anonymous appeal URL to not-found without mounting a moderation surface', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/appeals/11111111-1111-4111-8111-111111111111');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-not-found-page');
+    expect(harness.routeNativeElement?.querySelector('app-admin-shell')).toBeNull();
   });
 });

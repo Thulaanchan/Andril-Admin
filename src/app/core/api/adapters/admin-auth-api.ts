@@ -4,7 +4,7 @@ import { AdminRead, adminReads } from '../../services/auth/admin-reads';
 import { AdminReadResult, projectAdminRead } from './admin-read-result';
 import { BackendEndpoint } from '../backend-endpoint';
 
-type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied' | 'unavailable'; status?: 401 | 403 };
+type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied'; status?: 401 | 403 } | { kind: 'unavailable'; status?: 409; malformed?: true };
 type ReviewResult<T> = Result<T> | { kind: 'not-found' };
 
 interface CurrentSession {
@@ -148,10 +148,17 @@ export class AdminAuthApi {
       if (mapNotFound && response.status === 404) {
         throw new Error('__not_found__');
       }
+      if (post && response.status === 409) return { kind: 'unavailable', status: 409 };
       if (response.status === 204) return { kind: 'verified', value: {} };
       if (response.status !== 200) return unavailable;
-      const body: unknown = await response.json();
-      if (!body || typeof body !== 'object' || Array.isArray(body)) return unavailable;
+      const malformed = options === true ? { kind: 'unavailable', malformed: true } as const : unavailable;
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch (error) {
+        return error instanceof SyntaxError ? malformed : unavailable;
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return malformed;
       return { kind: 'verified', value: body as Record<string, unknown> };
     } catch (err) {
       if (err instanceof Error && err.message === '__not_found__') {

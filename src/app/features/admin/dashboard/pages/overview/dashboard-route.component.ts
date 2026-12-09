@@ -7,7 +7,11 @@ import { DashboardBoundary } from '../../services/dashboard-boundary';
   standalone: true,
   imports: [AdminShellComponent, DashboardOverviewComponent],
   template: `<app-admin-shell (logoutRequested)="data.clear()"
-    ><app-dashboard-overview [view]="data.state()" (refreshRequested)="data.load()"
+    ><app-dashboard-overview
+      [view]="data.state()"
+      [readinessOnly]="true"
+      [refreshEnabled]="data.canRefresh()"
+      (refreshRequested)="data.refresh()"
   /></app-admin-shell>`,
 })
 export class DashboardRouteComponent {

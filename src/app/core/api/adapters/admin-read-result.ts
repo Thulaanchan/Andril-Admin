@@ -1,7 +1,8 @@
 import { isModuleScope, ModuleScope } from '../../models/module-scope/module-scope';
 import { AdminRead } from '../../services/auth/admin-reads';
+import { isUtcTimestamp } from './api-field-validation';
 
-interface HealthSummary {
+export interface HealthSummary {
   readonly checkedAtUtc: string;
   readonly modules: readonly ModuleScope[];
 }
@@ -26,7 +27,7 @@ function isTimestamp(value: unknown): value is string {
 export function projectAdminRead(read: AdminRead, body: Record<string, unknown>): AdminReadResult {
   if (read === 'health') {
     const { status, checkedAtUtc, modules } = body;
-    if (status !== 'ready' || !isTimestamp(checkedAtUtc) ||
+    if (status !== 'ready' || !isUtcTimestamp(checkedAtUtc) ||
         !Array.isArray(modules) || !modules.every(isModuleScope)) return { kind: 'unavailable' };
     return { kind: 'ready', health: { checkedAtUtc, modules: [...new Set(modules)] } };
   }

@@ -71,6 +71,7 @@ describe('Admin review authority and request lifecycle', () => {
   it('clears completed data on expiry or logout', async () => {
     await boundary.load({ screen: 'AD05' });
     auth.set({ status: 'expired' });
+    expect(boundary.state().data).toBeUndefined();
     TestBed.tick();
     expect(boundary.state().data).toBeUndefined();
   });
@@ -128,5 +129,15 @@ describe('Admin review authority and request lifecycle', () => {
     await boundary.load({ screen });
     expect(provider.load).not.toHaveBeenCalled();
     expect(boundary.state()).toEqual({ status: 'denied' });
+  });
+
+  it('does not clear a new session lookup while the session-change effect catches up', async () => {
+    await boundary.load({ screen: 'AD05' });
+    auth.set({ status: 'authenticated' });
+    expect(boundary.state().data).toBeUndefined();
+    const lookup = boundary.load({ screen: 'AD05' });
+    TestBed.tick();
+    await lookup;
+    expect(boundary.state().status).toBe('ready');
   });
 });

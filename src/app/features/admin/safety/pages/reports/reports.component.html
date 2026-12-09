@@ -666,7 +666,11 @@
     } @else {
       <app-empty-state
         [heading]="stateMessage()"
-        description="No administrative action has been performed."
+        [description]="
+          view().status === 'unavailable'
+            ? 'The Admin report registry is unavailable. An authorized case reference is required for case investigation.'
+            : 'No report records are available for this view.'
+        "
       />
     }
   }

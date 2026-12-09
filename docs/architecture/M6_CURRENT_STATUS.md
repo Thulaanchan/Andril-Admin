@@ -1,0 +1,54 @@
+# M6 current status
+
+9 December 2026 · Task 01 and Task 04
+
+## Verified baseline
+
+| Repository | Observed revision | Evidence |
+| --- | --- | --- |
+| Andril-Admin, Admin | `366796b3e357994efa4d4fa72e7e4c705d7a4a3d` | Clean checkout fast-forwarded to origin/Admin before local edits. [Foundation checks](https://github.com/Thulaanchan/Andril-Admin/actions/runs/48119542158) |
+| Andril-Backend, Develop | `206a7c257f82d9eba1d253c819c3f15881b3ece8` | Remote and disposable source checkout matched. [Backend CI](https://github.com/Thulaanchan/Andril-Backend/actions/runs/48160889483) |
+| Andril-Frontend, default main | `5e44a995a6b1605524b2d288453523456d1bc3f4` | Verified remote HEAD. No Flutter implementation work was in scope. |
+
+PR #886 is merged and its exact head passed all Member-02 jobs. Admin PR #25 adds trusted session synchronization before reading standing. See [Security audit](M6_ADMIN_SECURITY_AUDIT.md). Reused [the architecture handoff](M6-FE-BE-001.md) and backend OpenAPI and work tracker at the revisions above. The standalone approved BRD v2.4-R1 and separate owner approval records were not recovered from the checked project material. Traceability uses task IDs and recorded backend work IDs.
+
+## Feature status
+
+| Feature | Classification | Observed scope and acceptance gap |
+| --- | --- | --- |
+| Admin auth, MFA and session | Implemented but not integrated | Angular SDK, owner-session synchronization/standing, permission evaluation, logout and denial are implemented. Hosted browser acceptance pending. |
+| Dashboard | Mock only | Layout and fixture metrics. The business guard holds the route while a verified Admin aggregate contract is missing. |
+| User management | Partially implemented | AD05 has a named-user standing read. Search/list, restriction workflows and privacy requests lack approved production wiring. |
+| User reports and complaints | Partially implemented | Scoped case metadata adapter and presentation. The queue, assignment, evidence and decision workflow need contract-aligned wiring and review. |
+| Content moderation | Partially implemented | Case backend separates metadata, assignment, minimized evidence and decisions. Current production route gate remains. |
+| AI scam and harassment review | Partially implemented | Scoped pending flags and human-review UI. Exact scoped review writes, per-flag evidence disclosure and authorized runtime acceptance remain open. |
+| Human review queue | Partially implemented | Scoped AI pending-list contract. General report queue/search and escalation workflow remain unavailable. |
+| Appeals | Missing | No verified Admin appeal route/action contract used by Angular. |
+| Map moderation | Implemented and verified | Targeted frontend regression and backend CI evidence. Authenticated browser and end-to-end audit/publication/reward checks pending. |
+| Group moderation | Blocked by dependency | Classroom, Club and Zone layouts exist behind the business guard. Require an exact Admin-owned queue/action and permission mapping for each surface. |
+| Live stream moderation | Blocked by dependency | Chat/live UI exists behind the business guard. Require authorized queue, evidence and review-action contracts. |
+| Financial monitoring | Blocked by dependency | Transactions and refunds are gated. User-facing finance endpoints provide no Admin authority for these screens. |
+| Audit logs | Implemented but not integrated | Grant and revoke history only. Global owner-confirmed route mapping and isolated acceptance required. |
+| System health | Implemented but not integrated | Global read adapter exists. Deployment opt-in and isolated acceptance required. |
+
+Implementation anchors are `src/app/app.routes.ts`, `src/app/app.config.ts`, `src/app/features/admin` and `src/app/core/api/adapters`. See the [pending work tracker](M6_PENDING_WORK_TRACKER.md) for owners and release criteria.
+
+## M6-P0-02 human moderation
+
+AD14 is implemented for local verification against the published backend contract. Human decisions use an assigned case and its three loaded revisions. The UI verifies the scoped receipt before showing success and displays only the audited evidence revision. AD15 retains its scoped read, while its related flag decision entry has no submit control. The backend flag write lacks an expected revision and the inspected runtime exposes no exact flag detail read for rebinding. Existing production route gates remain in force. See [API dependencies](M6_API_DEPENDENCIES.md) and [implementation](M6_IMPLEMENTATION_SUMMARY.md).
+
+## M6-P0-03 lifecycle checkpoint
+
+AD14 now supports review, assignment and reassignment for eligible case states. The authorized case read projects the linked report reference and reviewer assignment status. No reviewer identity is projected. Existing AD14 decisions, AD15 read and Map moderation remain in place. AD13 still lacks an Admin report queue, lookup and server filter or pagination contract. Appeals lack a verified Admin transport and route. All existing route gates remain in place. See [API dependencies](M6_API_DEPENDENCIES.md).
+
+## M6-P0-04 read checkpoint
+
+AD14 shows the latest recorded decision and its UTC time from the existing scoped case read. Current case status and local action receipts remain separate. AD14 assignment, decisions, AD15 pending reads and the AD15 write gate, Map moderation and production route guards remain in place. The shared review boundary immediately withholds results when the session changes. Existing live dependencies remain open. See [security evidence](M6_ADMIN_SECURITY_AUDIT.md).
+
+## M6-P0-05 read checkpoint
+
+AD05 now renders a read-only account-wide standing record for the exact selected account. The adapter validates lifecycle state, revision and nullable change time. The original canonical presentation remains available to the test-only presentation configuration. The existing business route gate remains in place. AD14 decisions and history, AD15 pending reads and write gate, and Map are preserved. See [standing contract](M6_API_DEPENDENCIES.md) and [QA](M6_QA_TEST_REPORT.md).
+
+## M6-P0-06 readiness checkpoint
+
+The existing Dashboard now has a dedicated live readiness presentation for a verified global session. It shows the verified UTC check and product module inventory, with no KPI or dependency-health values on that surface. The business guard and existing visual presentation fixtures remain in place. AD05, AD14, AD15 and Map behavior remain covered. See [contract evidence](M6_API_DEPENDENCIES.md) and [QA](M6_QA_TEST_REPORT.md).

@@ -1,5 +1,30 @@
-<app-admin-shell activeNavigation="users"
-  ><div class="h-state" [class.ready]="view().status === 'ready'" role="status">
+<app-admin-shell activeNavigation="users">
+  @if (standingConfigured) {
+    <section class="h-screen screen-ad05" aria-labelledby="ad05-standing-heading">
+      <header class="page-header">
+        <h1 class="page-title" id="ad05-standing-heading">Account standing</h1>
+      </header>
+      <p class="h-state" [class.ready]="!!standing()" role="status">{{ standingMessage() }}</p>
+      @if (standing(); as account) {
+        <div class="panel-card">
+          <dl class="review-summary">
+            <div><dt>Account ID</dt><dd>{{ account.accountId }}</dd></div>
+            <div><dt>Standing</dt><dd>{{ account.ownerState }}</dd></div>
+            <div><dt>Revision</dt><dd>{{ account.ownerRevision }}</dd></div>
+            @if (account.changedAtUtc; as changedAt) {
+              <div><dt>Changed at (UTC)</dt><dd><time [attr.datetime]="changedAt">{{ changedAt }}</time></dd></div>
+            }
+          </dl>
+        </div>
+      } @else if (loadingStanding()) {
+        <app-loading-skeleton height="140px" />
+      }
+      @if (canReloadStanding()) {
+        <button type="button" class="btn-outline" (click)="reloadStanding()">Reload standing</button>
+      }
+    </section>
+  } @else {
+  <div class="h-state" [class.ready]="view().status === 'ready'" role="status">
     {{ stateMessage() }}
   </div>
   @if (view().status === 'ready' && resourceMatches()) {
@@ -453,6 +478,6 @@
  <dl class="review-summary"><div><dt>Selected resource</dt><dd>{{reviewResource() || resourceId() || 'No resource selected'}}</dd></div><div><dt>Action</dt><dd>{{reviewHeading()}}</dd></div><div><dt>Verified workflow</dt><dd>Unavailable</dd></div><div><dt>Audit reference</dt><dd>Unavailable</dd></div></dl>
  <section class="review-scope"><h3>Module and privacy scope</h3><p>Learning, Hobbies and Social require independent authority. Private profiles, conversations and evidence are not loaded by this review.</p></section>
  <p>No account, restriction, erasure or audit mutation has been performed.</p><button type="button" disabled>Confirm unavailable</button>
- </app-modal
-  ></app-admin-shell
->
+  </app-modal>
+  }
+</app-admin-shell>

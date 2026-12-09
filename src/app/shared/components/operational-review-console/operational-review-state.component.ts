@@ -26,6 +26,14 @@ const messages: Readonly<
     title: 'Unable to load review data',
     detail: 'The result could not be verified. Provider details are not shown.',
   },
+  'invalid-input': {
+    title: 'Invalid lookup identifier',
+    detail: 'Check the identifier and try again.',
+  },
+  'invalid-response': {
+    title: 'Unable to verify review data',
+    detail: 'Try a fresh lookup. Service response details are withheld.',
+  },
   'not-found': {
     title: 'Requested record unavailable',
     detail: 'The requested resource could not be matched to this screen.',
