@@ -177,338 +177,340 @@
         </div>
       </div>
       <div class="table-card">
-        <table class="user-table">
-          <thead>
-            <tr>
-              <th style="width: 40px">
-                <input
-                  type="checkbox"
-                  style="accent-color: #01999a"
-                  disabled
-                  aria-label="Unavailable administrative control"
-                />
-              </th>
-              <th>Account Identifier &amp; Primary Email</th>
-              <th>Module Entitlements</th>
-              <th>Account Status</th>
-              <th>Trust &amp; Verification</th>
-              <th>Registered Date</th>
-              <th>Last Auth Session</th>
-              <th style="text-align: right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of visibleRows(); track row.id) {
-              @switch (row.variant) {
-                @case (0) {
-                  <tr>
-                    <td>
-                      <input
-                        type="checkbox"
-                        style="accent-color: #01999a"
-                        disabled
-                        aria-label="Unavailable administrative control"
-                      />
-                    </td>
-                    <td>
-                      <div class="account-cell">
-                        <div class="avatar-thumb" aria-hidden="true" style="background: #e5f3ff; color: #0284c7">
-                          <span>{{ iconText('f25', row) }}</span>
-                        </div>
-                        <div class="acc-details">
-                          <span class="acc-email">{{ text('f26', row) }}</span>
-                          <span class="acc-id"
-                            >{{ text('f27', row) }} <span>{{ text('f28', row) }}</span></span
-                          >
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="modules-stack">
-                        <span class="mod-pill learning">{{ text('f29', row) }}</span>
-                        <span class="mod-pill hobbies">{{ text('f30', row) }}</span>
-                        <span class="mod-pill social">{{ text('f31', row) }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="status-badge status-active">{{ text('f32', row) }}</span>
-                    </td>
-                    <td>
-                      <span class="verif-pill">{{ text('f33', row) }}</span>
-                    </td>
-                    <td>{{ text('f34', row) }}</td>
-                    <td>{{ text('f35', row) }}</td>
-                    <td style="text-align: right">
-                      <div class="row-actions" style="justify-content: flex-end">
-                        <button
-                          class="btn-table-action"
-                          type="button"
-                          (click)="openReview(&#x27;View Details →&#x27;, row.id)"
-                        >
-                          View Details →
-                        </button>
-                        <button
-                          class="btn-table-restrict"
-                          type="button"
-                          (click)="openReview(&#x27;Restrict&#x27;, row.id)"
-                        >
-                          Restrict
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-                @case (1) {
-                  <tr>
-                    <td>
-                      <input
-                        type="checkbox"
-                        style="accent-color: #01999a"
-                        disabled
-                        aria-label="Unavailable administrative control"
-                      />
-                    </td>
-                    <td>
-                      <div class="account-cell">
-                        <div class="avatar-thumb" aria-hidden="true" style="background: #ffe1d4; color: #d97706">
-                          <span>{{ iconText('f36', row) }}</span>
-                        </div>
-                        <div class="acc-details">
-                          <span class="acc-email">{{ text('f37', row) }}</span>
-                          <span class="acc-id"
-                            >{{ text('f38', row) }} <span>{{ text('f39', row) }}</span></span
-                          >
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="modules-stack">
-                        <span class="mod-pill learning">{{ text('f40', row) }}</span>
-                        <span class="mod-pill hobbies">{{ text('f41', row) }}</span>
-                        <span class="mod-pill disabled">{{ text('f42', row) }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="status-badge status-active">{{ text('f43', row) }}</span>
-                    </td>
-                    <td>
-                      <span class="verif-pill">{{ text('f44', row) }}</span>
-                    </td>
-                    <td>{{ text('f45', row) }}</td>
-                    <td>{{ text('f46', row) }}</td>
-                    <td style="text-align: right">
-                      <div class="row-actions" style="justify-content: flex-end">
-                        <button
-                          class="btn-table-action"
-                          type="button"
-                          (click)="openReview(&#x27;View Details →&#x27;, row.id)"
-                        >
-                          View Details →
-                        </button>
-                        <button
-                          class="btn-table-restrict"
-                          type="button"
-                          (click)="openReview(&#x27;Restrict&#x27;, row.id)"
-                        >
-                          Restrict
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-                @case (2) {
-                  <tr>
-                    <td>
-                      <input
-                        type="checkbox"
-                        style="accent-color: #01999a"
-                        disabled
-                        aria-label="Unavailable administrative control"
-                      />
-                    </td>
-                    <td>
-                      <div class="account-cell">
-                        <div class="avatar-thumb" aria-hidden="true" style="background: #ffe4e6; color: #e11d48">
-                          <span>{{ iconText('f47', row) }}</span>
-                        </div>
-                        <div class="acc-details">
-                          <span class="acc-email">{{ text('f48', row) }}</span>
-                          <span class="acc-id"
-                            >{{ text('f49', row) }} <span>{{ text('f50', row) }}</span></span
-                          >
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="modules-stack">
-                        <span class="mod-pill learning">{{ text('f51', row) }}</span>
-                        <span class="mod-pill hobbies">{{ text('f52', row) }}</span>
-                        <span class="mod-pill social">{{ text('f53', row) }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="status-badge status-review">{{ text('f54', row) }}</span>
-                    </td>
-                    <td>
-                      <span style="font-size: 12px; color: #d97706; font-weight: 600">{{
-                        text('f55', row)
-                      }}</span>
-                    </td>
-                    <td>{{ text('f56', row) }}</td>
-                    <td>{{ text('f57', row) }}</td>
-                    <td style="text-align: right">
-                      <div class="row-actions" style="justify-content: flex-end">
-                        <button
-                          class="btn-table-action"
-                          type="button"
-                          (click)="openReview(&#x27;View Details →&#x27;, row.id)"
-                        >
-                          View Details →
-                        </button>
-                        <button
-                          class="btn-table-restrict"
-                          type="button"
-                          (click)="openReview(&#x27;Restrict&#x27;, row.id)"
-                        >
-                          Restrict
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-                @case (3) {
-                  <tr>
-                    <td>
-                      <input
-                        type="checkbox"
-                        style="accent-color: #01999a"
-                        disabled
-                        aria-label="Unavailable administrative control"
-                      />
-                    </td>
-                    <td>
-                      <div class="account-cell">
-                        <div class="avatar-thumb" aria-hidden="true" style="background: #fee2e2; color: #dc2626">
-                          <span>{{ iconText('f58', row) }}</span>
-                        </div>
-                        <div class="acc-details">
-                          <span class="acc-email">{{ text('f59', row) }}</span>
-                          <span class="acc-id"
-                            >{{ text('f60', row) }} <span>{{ text('f61', row) }}</span></span
-                          >
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="modules-stack">
-                        <span class="mod-pill learning">{{ text('f62', row) }}</span>
-                        <span class="mod-pill hobbies">{{ text('f63', row) }}</span>
-                        <span class="mod-pill social">{{ text('f64', row) }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="status-badge status-suspended">{{ text('f65', row) }}</span>
-                    </td>
-                    <td>
-                      <span style="font-size: 12px; color: #dc2626; font-weight: 600">{{
-                        text('f66', row)
-                      }}</span>
-                    </td>
-                    <td>{{ text('f67', row) }}</td>
-                    <td>{{ text('f68', row) }}</td>
-                    <td style="text-align: right">
-                      <div class="row-actions" style="justify-content: flex-end">
-                        <button
-                          class="btn-table-action"
-                          type="button"
-                          (click)="openReview(&#x27;View Details →&#x27;, row.id)"
-                        >
-                          View Details →
-                        </button>
-                        <button
-                          class="btn-table-restrict"
-                          style="background: #ecfdf5; color: #059669; border-color: #a7f3d0"
-                          type="button"
+        <div class="table-scroll" role="region" aria-label="User accounts" tabindex="0">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th style="width: 40px">
+                  <input
+                    type="checkbox"
+                    style="accent-color: #01999a"
+                    disabled
+                    aria-label="Unavailable administrative control"
+                  />
+                </th>
+                <th>Account Identifier &amp; Primary Email</th>
+                <th>Module Entitlements</th>
+                <th>Account Status</th>
+                <th>Trust &amp; Verification</th>
+                <th>Registered Date</th>
+                <th>Last Auth Session</th>
+                <th class="action-column" scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleRows(); track row.id) {
+                @switch (row.variant) {
+                  @case (0) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          style="accent-color: #01999a"
                           disabled
-                        >
-                          Reactivate
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-                @case (4) {
-                  <tr>
-                    <td>
-                      <input
-                        type="checkbox"
-                        style="accent-color: #01999a"
-                        disabled
-                        aria-label="Unavailable administrative control"
-                      />
-                    </td>
-                    <td>
-                      <div class="account-cell">
-                        <div class="avatar-thumb" aria-hidden="true" style="background: #ecfdf5; color: #059669">
-                          <span>{{ iconText('f69', row) }}</span>
+                          aria-label="Unavailable administrative control"
+                        />
+                      </td>
+                      <td>
+                        <div class="account-cell">
+                          <div class="avatar-thumb" aria-hidden="true" style="background: #e5f3ff; color: #0284c7">
+                            <span>{{ iconText('f25', row) }}</span>
+                          </div>
+                          <div class="acc-details">
+                            <span class="acc-email">{{ text('f26', row) }}</span>
+                            <span class="acc-id"
+                              >{{ text('f27', row) }} <span>{{ text('f28', row) }}</span></span
+                            >
+                          </div>
                         </div>
-                        <div class="acc-details">
-                          <span class="acc-email">{{ text('f70', row) }}</span>
-                          <span class="acc-id"
-                            >{{ text('f71', row) }} <span>{{ text('f72', row) }}</span></span
+                      </td>
+                      <td>
+                        <div class="modules-stack">
+                          <span class="mod-pill learning">{{ text('f29', row) }}</span>
+                          <span class="mod-pill hobbies">{{ text('f30', row) }}</span>
+                          <span class="mod-pill social">{{ text('f31', row) }}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="status-badge status-active">{{ text('f32', row) }}</span>
+                      </td>
+                      <td>
+                        <span class="verif-pill">{{ text('f33', row) }}</span>
+                      </td>
+                      <td>{{ text('f34', row) }}</td>
+                      <td>{{ text('f35', row) }}</td>
+                      <td class="action-column">
+                        <div class="row-actions">
+                          <button
+                            class="btn-table-action"
+                            type="button"
+                            (click)="openReview(&#x27;View Details →&#x27;, row.id)"
                           >
+                            View Details →
+                          </button>
+                          <button
+                            class="btn-table-restrict"
+                            type="button"
+                            (click)="openReview(&#x27;Restrict&#x27;, row.id)"
+                          >
+                            Restrict
+                          </button>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="modules-stack">
-                        <span class="mod-pill learning">{{ text('f73', row) }}</span>
-                        <span class="mod-pill hobbies">{{ text('f74', row) }}</span>
-                        <span class="mod-pill disabled">{{ text('f75', row) }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="status-badge status-active">{{ text('f76', row) }}</span>
-                    </td>
-                    <td>
-                      <span style="font-size: 12px; color: #64748b">{{ text('f77', row) }}</span>
-                    </td>
-                    <td>{{ text('f78', row) }}</td>
-                    <td>{{ text('f79', row) }}</td>
-                    <td style="text-align: right">
-                      <div class="row-actions" style="justify-content: flex-end">
-                        <button
-                          class="btn-table-action"
-                          type="button"
-                          (click)="openReview(&#x27;View Details →&#x27;, row.id)"
-                        >
-                          View Details →
-                        </button>
-                        <button
-                          class="btn-table-restrict"
-                          type="button"
-                          (click)="openReview(&#x27;Restrict&#x27;, row.id)"
-                        >
-                          Restrict
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                  }
+                  @case (1) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          style="accent-color: #01999a"
+                          disabled
+                          aria-label="Unavailable administrative control"
+                        />
+                      </td>
+                      <td>
+                        <div class="account-cell">
+                          <div class="avatar-thumb" aria-hidden="true" style="background: #ffe1d4; color: #d97706">
+                            <span>{{ iconText('f36', row) }}</span>
+                          </div>
+                          <div class="acc-details">
+                            <span class="acc-email">{{ text('f37', row) }}</span>
+                            <span class="acc-id"
+                              >{{ text('f38', row) }} <span>{{ text('f39', row) }}</span></span
+                            >
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="modules-stack">
+                          <span class="mod-pill learning">{{ text('f40', row) }}</span>
+                          <span class="mod-pill hobbies">{{ text('f41', row) }}</span>
+                          <span class="mod-pill disabled">{{ text('f42', row) }}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="status-badge status-active">{{ text('f43', row) }}</span>
+                      </td>
+                      <td>
+                        <span class="verif-pill">{{ text('f44', row) }}</span>
+                      </td>
+                      <td>{{ text('f45', row) }}</td>
+                      <td>{{ text('f46', row) }}</td>
+                      <td class="action-column">
+                        <div class="row-actions">
+                          <button
+                            class="btn-table-action"
+                            type="button"
+                            (click)="openReview(&#x27;View Details →&#x27;, row.id)"
+                          >
+                            View Details →
+                          </button>
+                          <button
+                            class="btn-table-restrict"
+                            type="button"
+                            (click)="openReview(&#x27;Restrict&#x27;, row.id)"
+                          >
+                            Restrict
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                  @case (2) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          style="accent-color: #01999a"
+                          disabled
+                          aria-label="Unavailable administrative control"
+                        />
+                      </td>
+                      <td>
+                        <div class="account-cell">
+                          <div class="avatar-thumb" aria-hidden="true" style="background: #ffe4e6; color: #e11d48">
+                            <span>{{ iconText('f47', row) }}</span>
+                          </div>
+                          <div class="acc-details">
+                            <span class="acc-email">{{ text('f48', row) }}</span>
+                            <span class="acc-id"
+                              >{{ text('f49', row) }} <span>{{ text('f50', row) }}</span></span
+                            >
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="modules-stack">
+                          <span class="mod-pill learning">{{ text('f51', row) }}</span>
+                          <span class="mod-pill hobbies">{{ text('f52', row) }}</span>
+                          <span class="mod-pill social">{{ text('f53', row) }}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="status-badge status-review">{{ text('f54', row) }}</span>
+                      </td>
+                      <td>
+                        <span style="font-size: 12px; color: #d97706; font-weight: 600">{{
+                          text('f55', row)
+                        }}</span>
+                      </td>
+                      <td>{{ text('f56', row) }}</td>
+                      <td>{{ text('f57', row) }}</td>
+                      <td class="action-column">
+                        <div class="row-actions">
+                          <button
+                            class="btn-table-action"
+                            type="button"
+                            (click)="openReview(&#x27;View Details →&#x27;, row.id)"
+                          >
+                            View Details →
+                          </button>
+                          <button
+                            class="btn-table-restrict"
+                            type="button"
+                            (click)="openReview(&#x27;Restrict&#x27;, row.id)"
+                          >
+                            Restrict
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                  @case (3) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          style="accent-color: #01999a"
+                          disabled
+                          aria-label="Unavailable administrative control"
+                        />
+                      </td>
+                      <td>
+                        <div class="account-cell">
+                          <div class="avatar-thumb" aria-hidden="true" style="background: #fee2e2; color: #dc2626">
+                            <span>{{ iconText('f58', row) }}</span>
+                          </div>
+                          <div class="acc-details">
+                            <span class="acc-email">{{ text('f59', row) }}</span>
+                            <span class="acc-id"
+                              >{{ text('f60', row) }} <span>{{ text('f61', row) }}</span></span
+                            >
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="modules-stack">
+                          <span class="mod-pill learning">{{ text('f62', row) }}</span>
+                          <span class="mod-pill hobbies">{{ text('f63', row) }}</span>
+                          <span class="mod-pill social">{{ text('f64', row) }}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="status-badge status-suspended">{{ text('f65', row) }}</span>
+                      </td>
+                      <td>
+                        <span style="font-size: 12px; color: #dc2626; font-weight: 600">{{
+                          text('f66', row)
+                        }}</span>
+                      </td>
+                      <td>{{ text('f67', row) }}</td>
+                      <td>{{ text('f68', row) }}</td>
+                      <td class="action-column">
+                        <div class="row-actions">
+                          <button
+                            class="btn-table-action"
+                            type="button"
+                            (click)="openReview(&#x27;View Details →&#x27;, row.id)"
+                          >
+                            View Details →
+                          </button>
+                          <button
+                            class="btn-table-restrict"
+                            style="background: #ecfdf5; color: #059669; border-color: #a7f3d0"
+                            type="button"
+                            disabled
+                          >
+                            Reactivate
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                  @case (4) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          style="accent-color: #01999a"
+                          disabled
+                          aria-label="Unavailable administrative control"
+                        />
+                      </td>
+                      <td>
+                        <div class="account-cell">
+                          <div class="avatar-thumb" aria-hidden="true" style="background: #ecfdf5; color: #059669">
+                            <span>{{ iconText('f69', row) }}</span>
+                          </div>
+                          <div class="acc-details">
+                            <span class="acc-email">{{ text('f70', row) }}</span>
+                            <span class="acc-id"
+                              >{{ text('f71', row) }} <span>{{ text('f72', row) }}</span></span
+                            >
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="modules-stack">
+                          <span class="mod-pill learning">{{ text('f73', row) }}</span>
+                          <span class="mod-pill hobbies">{{ text('f74', row) }}</span>
+                          <span class="mod-pill disabled">{{ text('f75', row) }}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="status-badge status-active">{{ text('f76', row) }}</span>
+                      </td>
+                      <td>
+                        <span style="font-size: 12px; color: #64748b">{{ text('f77', row) }}</span>
+                      </td>
+                      <td>{{ text('f78', row) }}</td>
+                      <td>{{ text('f79', row) }}</td>
+                      <td class="action-column">
+                        <div class="row-actions">
+                          <button
+                            class="btn-table-action"
+                            type="button"
+                            (click)="openReview(&#x27;View Details →&#x27;, row.id)"
+                          >
+                            View Details →
+                          </button>
+                          <button
+                            class="btn-table-restrict"
+                            type="button"
+                            (click)="openReview(&#x27;Restrict&#x27;, row.id)"
+                          >
+                            Restrict
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
                 }
               }
-            }
-            @if (filteredRows().length === 0) {
-              <tr>
-                <td colspan="12">
-                  <app-empty-state
-                    heading="No matching records"
-                    description="Adjust the search or filters."
-                  />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+              @if (filteredRows().length === 0) {
+                <tr>
+                  <td colspan="8">
+                    <app-empty-state
+                      heading="No matching records"
+                      description="Adjust the search or filters."
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
         <app-pagination
           [total]="filteredRows().length"
           [page]="page()"
