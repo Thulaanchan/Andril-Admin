@@ -94,3 +94,7 @@ The frontend adds a native keyboard-accessible return link from AD14 Learning/Ho
 ## M6-P0-12 Backend Develop boundary check — 9 December 2026
 
 A fresh read-only `git ls-remote` confirmed Backend `Develop` remains `95735a2c44cc5dd2a3ed932340271c2d50aff8ac`, identical to the task baseline. No new handover or remote revision is available to add Admin report registry, appeals, case-audit, group moderation, live-stream, Admin-wide finance, or Admin Flight Points contracts. Existing verified known-case, AD15/AD16, Map, System Health, and grant/revocation audit integrations remain unchanged. Do not infer Admin authority from user-owned endpoints or activate a gated route without owner-approved permission mapping and deployment opt-in.
+
+## M6-P0-13 final Backend Develop and handover check — 9 December 2026
+
+`git ls-remote` reconfirmed Backend `Develop` at `95735a2c44cc5dd2a3ed932340271c2d50aff8ac`; no commits after the P0-12 baseline require a source diff. Recent PR review: #940 is an unmerged recipient-scoped direct incoming-call discovery endpoint, not Admin live-stream moderation; #939 is unmerged Social owner preference work; #938 and #937 are merged CI eligibility and disposable rehearsal/provisioning changes. No newly available M6 Admin contract or approved isolated runtime handover was found. The exact remaining per-area contracts and responsible owners are recorded in `M6-P0-13-final-integration-handover.md`. Existing Admin route gates remain closed pending owner-confirmed permission mappings and deployment opt-ins.
