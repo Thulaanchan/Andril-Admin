@@ -10,7 +10,7 @@
 | P1 | Task 04, B04-T06 | M2 confirm landing and grant-audit mapping. M5 confirm deployment opt-ins. M6 capture authenticated evidence. | Validate exact global permissions and scoped denial. Label grant/revoke as the full extent of the displayed audit dataset. Verify health availability and protected refresh. |
 | P1 | Task 04 | M6 with M2/M3/M4 domain owners. Dashboard metrics, user discovery or actions, appeal, group, live stream and financial gaps await contract and policy verification. | Confirm API inventory with owner, map exact permission and scope, implement only supported actions and prove unauthorized records and actions are denied. |
 
-Next M6 implementation is contract-aligned human moderation for an already verified case lookup. The case workflow needs exact revision-bound requests and redacted receipts. AI review decisions use their separate command contract. Verify these locally while route activation and integrated runtime evidence remain pending.
+The P0-10 delta adds gated known-case lookup entry points for Learning and Hobbies. It does not provide or imply a live queue. The existing AD14 component handles detail, human assignment and decision where the backend permits them. Exact deployment route mappings and hosted acceptance remain pending.
 
 ## M6-P0-02 continuation
 
@@ -67,4 +67,33 @@ The Admin report registry, appeal workflow, and moderation audit-feed read remai
 
 ## M6-P0-09 AD15 follow-up — 9 December 2026
 
-The AD15/AD16 revision-bound human review implementation is locally complete and remains deployment-disabled until the verified Social-only route mapping and explicit `aiSafetyReviewEnabled` setting are supplied. Gitleaks v8.30.1 passed the full pending-patch, CI-01 staged, and P0-09 worktree/staged scans with zero findings. CI-01 is published at 0a00002073b9d3419311a121cd04d7d767513424 and exact-head Foundation run [#95](https://github.com/Thulaanchan/Andril-Admin/actions/runs/48273779735) passed. Next: complete local P0-09 checks and publication, then run isolated authenticated sign-in/TOTP, scoped flag lookup, decision conflict, logout/revocation, and post-revocation acceptance against the deployed backend; record attributable redacted evidence. M2/M5 own the isolated runtime, policy activation, and test identities. Do not treat controlled frontend test doubles as live acceptance.
+The AD15/AD16 revision-bound human review implementation is published at `06e16f84c2bc30c804718af4f69da45974cdff8a`. CI-01 is published at `0a00002073b9d3419311a121cd04d7d767513424`; exact-head Foundation run [#95](https://github.com/Thulaanchan/Andril-Admin/actions/runs/48273779735) passed. P0-09 exact-head Foundation run [#96](https://github.com/Thulaanchan/Andril-Admin/actions/runs/48275859157) passed. The AD15/AD16 routes remain deployment-disabled until the Social-only permission route mappings and explicit `aiSafetyReviewEnabled` setting are supplied. M2/M5 still own isolated sign-in/TOTP accounts, policy activation and revocation acceptance. Do not treat controlled frontend test doubles as live acceptance.
+
+## M6-P0-10 functional completion — 9 December 2026
+
+Current checkpoint was verified on Admin at `06e16f84c2bc30c804718af4f69da45974cdff8a`; remote Admin matched before this patch. Backend Develop is `e834bb68cd6f1c379b9aaeedc8cdc61950d019f7`. This batch adds known-case lookup forms and exact scoped detail routes for Learning and Hobbies; it reuses the existing AD14 case read, human assignment, minimized evidence and revision-bound decision workflow. The route paths require explicit `moderation.case.read` grants for the matching module and exact `routePermissions` entries. Routes are not activated by this code change. The P0-10 delta test run passed 130/130 tests across five focused suites.
+
+### Target workflow inventory and completion measure
+
+The denominator is the ten P0-10 workstreams listed below. For the local implementation percentage, a complete integration path scores 1 and a limited case-by-ID path scores 0.5. The backend contract coverage counts workstreams with a verified backend contract and a corresponding frontend API path. Hosted acceptance counts only actual isolated authenticated backend tests; test doubles and local builds do not count.
+
+| Workstream | Local status | Verified backend contract | Hosted acceptance | Remaining dependency / owner |
+| --- | --- | --- | --- | --- |
+| Learning moderation | PARTIAL — known case UUID lookup only | Scoped case detail and commands exist; no queue | Not run | Admin case queue and approved route mapping; M2/backend moderation owner, M5 runtime |
+| Hobbies and Club moderation | PARTIAL — Hobbies case UUID lookup only | Scoped case detail exists; no Club queue | Not run | Club queue contract and route mapping; M2/backend moderation owner |
+| Group moderation | BLOCKED / presentation-only | No Admin group list/detail/action contract | Not run | Group moderation contract and policy; backend group owner coordinated by M2 |
+| Live stream moderation | BLOCKED / presentation-only | No Admin live-stream evidence or decision contract | Not run | Communication moderation contract; M4 with M2 policy |
+| Financial monitoring | BLOCKED / gated | Existing reconciliation read is caller-account scoped, not Admin monitoring | Not run | Admin-scoped finance read contract and scope; backend Economy owner coordinated by M3/M2 |
+| Admin report registry | BLOCKED | No Admin list/detail contract | Not run | Scoped registry DTO, evidence disclosure and paging; M2/backend safety owner |
+| Appeals management | BLOCKED | No appeal queue/detail/decision contract | Not run | Owner-approved appeal scope and revision-bound command; M2/backend safety owner |
+| Moderation audit | BLOCKED | No case/revision audit-feed read; grant audit is separate | Not run | Authorized case audit query and DTO; M2/backend moderation owner |
+| Map moderation | IMPLEMENTED LOCALLY / hosted evidence pending | Hobbies Map moderation adapter and endpoint already verified | Not run in this batch | Isolated publication/audit/reward acceptance; M3/M5 |
+| Flight Points monitoring | BLOCKED / presentation-only | No Admin ledger contract; user balance/history is not Admin authority | Not run | Admin ledger read scope/DTO; backend Economy owner coordinated by M3/M2 |
+
+Local implementation coverage is **20% weighted** (two 0.5 case-by-ID paths plus the existing complete Map path, out of ten). Verified backend/API coverage is **30%** (Learning known-case, Hobbies known-case and Map workstreams). Hosted acceptance for this P0-10 batch is **0%**; there was no isolated hosted runtime, approved route mapping or test-account evidence available. AD15/AD16 are preserved and excluded from the ten-workstream denominator.
+
+No fresh screenshots of the newly gated lookup screens were captured: doing so would require bypassing the actual route guard or an authorized isolated session plus deployment route mappings. The previous 79-screen visual evidence was not relabeled as current P0-10 evidence. Add authenticated screenshots after M2/M5 supply the isolated runtime and exact route mappings.
+
+### P0-10 verification and publication checkpoint
+
+Local verification completed on the P0-10 patch: 846 Angular tests passed across 89 files, including the five focused suites (130 tests); development and production builds passed; application and spec TypeScript checks passed; the production verifier passed; all 20 production-isolation tests passed; full and production-only npm audits reported zero vulnerabilities; and Gitleaks 8.30.1 reported no findings. The repository-side source diff passed `git diff --check`. These are local results, not hosted or authenticated acceptance; exact-head CI is recorded separately at publication. The existing QA gallery receives a functional-delta note and inventory only; the prior 79-screen acceptance results are unchanged.

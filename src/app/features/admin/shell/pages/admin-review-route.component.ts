@@ -30,6 +30,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { reviewResourceId } from './review-resource-id';
 import { NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { isModuleScope, ModuleScope } from '../../../../core/models/module-scope/module-scope';
 import {
   AdminReviewBoundary,
   ADMIN_REVIEW_MINIMIZER,
@@ -124,8 +125,9 @@ export class AdminReviewRouteComponent {
   readonly boundary = inject(AdminReviewBoundary);
   private readonly route = inject(ActivatedRoute);
   private readonly provider = inject(SupabaseAdminProvider);
-  readonly protectedRead = (['health', 'grantAudit'] as const).find((read) =>
-    this.route.snapshot.routeConfig?.path === adminReads[read].route &&
+  readonly protectedRead = (['health', 'grantAudit'] as const).find(
+    (read) =>
+      this.route.snapshot.routeConfig?.path === adminReads[read].route &&
       (read === 'health' || this.provider.readEnabled(read)),
   );
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
@@ -134,6 +136,10 @@ export class AdminReviewRouteComponent {
     this.route.snapshot.routeConfig?.path?.includes('/:id');
   private readonly resourceId = computed(() => reviewResourceId(this.params().get('id')));
   readonly screen = this.route.snapshot.data['screen'] as string;
+  private readonly requestModuleScope: ModuleScope | undefined =
+    this.screen === 'AD14' && isModuleScope(this.route.snapshot.data['moduleScope'])
+      ? this.route.snapshot.data['moduleScope']
+      : undefined;
   readonly component: Type<unknown> = (
     {
       AD04: UserListComponent,
@@ -178,7 +184,13 @@ export class AdminReviewRouteComponent {
     const resourceId = this.resourceId();
     const view: ReviewView =
       this.requiresResource && !resourceId ? { status: 'not-found' } : this.boundary.state();
-    return this.acceptsResource ? { view, resourceId } : { view };
+    return this.acceptsResource
+      ? {
+          view,
+          resourceId,
+          ...(this.requestModuleScope ? { moduleScope: this.requestModuleScope } : {}),
+        }
+      : { view };
   });
 
   constructor() {
@@ -191,6 +203,7 @@ export class AdminReviewRouteComponent {
         void this.boundary.load({
           screen: this.screen,
           ...(resourceId ? { resourceId } : {}),
+          ...(this.requestModuleScope ? { moduleScope: this.requestModuleScope } : {}),
         });
       });
     });

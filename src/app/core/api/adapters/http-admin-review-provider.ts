@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { ModuleScope } from '../../models/module-scope/module-scope';
+import { isModuleScope, ModuleScope } from '../../models/module-scope/module-scope';
 import { SessionBoundary } from '../../state/session/session-boundary';
 import { BackendEndpoint } from '../backend-endpoint';
 import { AdminAuthApi } from './admin-auth-api';
@@ -40,15 +40,27 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
   async load(input: AdminReviewRequest): Promise<ReviewView> {
     const request = { ...input };
     if (!this.available) return Object.freeze({ status: 'unavailable' });
-    if ((request.screen === 'AD15' || request.screen === 'AD16') &&
-        this.endpoint.adminBrowserConfig?.aiSafetyReviewEnabled !== true)
+    if (
+      (request.screen === 'AD15' || request.screen === 'AD16') &&
+      this.endpoint.adminBrowserConfig?.aiSafetyReviewEnabled !== true
+    )
       return Object.freeze({ status: 'unavailable' });
     const token = this.accessToken();
     if (!token || !bearer.test(token)) return Object.freeze({ status: 'denied' });
 
-    const scoped = request.screen === 'AD14' || request.screen === 'AD15' || request.screen === 'AD16';
+    if (
+      request.moduleScope !== undefined &&
+      (request.screen !== 'AD14' || !isModuleScope(request.moduleScope))
+    )
+      return Object.freeze({ status: 'denied' });
+    const scoped =
+      request.screen === 'AD14' || request.screen === 'AD15' || request.screen === 'AD16';
     const requirement = this.requirements[request.screen];
-    const scope = scoped ? requirement?.module : undefined;
+    const scope = scoped
+      ? request.screen === 'AD14'
+        ? (request.moduleScope ?? requirement?.module)
+        : requirement?.module
+      : undefined;
     const session = this.session.state();
     const standing = request.screen === 'AD05';
     const allowsReview = () => {
@@ -139,17 +151,32 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     } else if (request.screen === 'AD16') {
       const flagId = body['flagId'];
       const decisionStatus = body['decisionStatus'];
-      if (typeof flagId !== 'string' || flagId.toLowerCase() !== request.resourceId?.toLowerCase() ||
-          body['moduleScope'] !== scope ||
-          !['PendingHumanReview', 'Cleared', 'ContentRemoved', 'AccountRestricted', 'Escalated'].includes(String(decisionStatus)))
+      if (
+        typeof flagId !== 'string' ||
+        flagId.toLowerCase() !== request.resourceId?.toLowerCase() ||
+        body['moduleScope'] !== scope ||
+        ![
+          'PendingHumanReview',
+          'Cleared',
+          'ContentRemoved',
+          'AccountRestricted',
+          'Escalated',
+        ].includes(String(decisionStatus))
+      )
         return Object.freeze({ status: 'not-found' });
       const revision = body['revision'];
       const evidenceRevision = body['evidenceRevision'];
       const stage = body['stage'];
       const createdAtUtc = body['createdAtUtc'];
-      if (!Number.isSafeInteger(revision) || (revision as number) < 1 ||
-          !Number.isSafeInteger(evidenceRevision) || (evidenceRevision as number) < 1 ||
-          typeof stage !== 'string' || !stage.trim() || !isCaseDecisionTime(createdAtUtc))
+      if (
+        !Number.isSafeInteger(revision) ||
+        (revision as number) < 1 ||
+        !Number.isSafeInteger(evidenceRevision) ||
+        (evidenceRevision as number) < 1 ||
+        typeof stage !== 'string' ||
+        !stage.trim() ||
+        !isCaseDecisionTime(createdAtUtc)
+      )
         return Object.freeze({ status: 'invalid-response' });
       fields['decisionStatus'] = { value: decisionStatus as string, module: scope };
       fields['stage'] = { value: stage, module: scope };
@@ -159,7 +186,8 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
       const decisionId = body['decisionId'];
       const decidedAtUtc = body['decidedAtUtc'];
       if (decisionStatus === 'PendingHumanReview') {
-        if (decisionId !== null || decidedAtUtc !== null) return Object.freeze({ status: 'invalid-response' });
+        if (decisionId !== null || decidedAtUtc !== null)
+          return Object.freeze({ status: 'invalid-response' });
       } else {
         if (!isNonEmptyUuid(decisionId) || !isCaseDecisionTime(decidedAtUtc))
           return Object.freeze({ status: 'invalid-response' });

@@ -48,10 +48,13 @@ describe('HttpAdminReviewProvider', () => {
         AdminReviewBoundary,
         { provide: ADMIN_REVIEW_PROVIDER, useExisting: HttpAdminReviewProvider },
         SessionBoundary,
-        { provide: BackendEndpoint, useValue: {
-          apiBaseUrl,
-          adminBrowserConfig: { aiSafetyReviewEnabled: true },
-        } },
+        {
+          provide: BackendEndpoint,
+          useValue: {
+            apiBaseUrl,
+            adminBrowserConfig: { aiSafetyReviewEnabled: true },
+          },
+        },
         {
           provide: AUTH_PROVIDER,
           useValue: {
@@ -191,7 +194,8 @@ describe('HttpAdminReviewProvider', () => {
       actorAccountId: 'must-not-be-projected',
       conversationId: 'must-not-be-projected',
     };
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(Response.json(detail))
       .mockResolvedValueOnce(Response.json({ ...detail, moduleScope: 'learning' }))
       .mockResolvedValueOnce(Response.json({ ...detail, revision: 0 }));
@@ -211,8 +215,12 @@ describe('HttpAdminReviewProvider', () => {
       createdAtUtc: { value: '2026-12-09T08:00:00Z', module: 'social' },
     });
     expect(JSON.stringify(view)).not.toContain('must-not-be-projected');
-    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({ status: 'not-found' });
-    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({ status: 'invalid-response' });
+    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({
+      status: 'not-found',
+    });
+    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({
+      status: 'invalid-response',
+    });
   });
 
   it('keeps both AI Safety reads unavailable without the deployment opt-in', async () => {
@@ -222,16 +230,31 @@ describe('HttpAdminReviewProvider', () => {
     TestBed.configureTestingModule({
       providers: [
         HttpAdminReviewProvider,
-        { provide: BackendEndpoint, useValue: { apiBaseUrl: 'https://api.example.invalid', adminBrowserConfig: { aiSafetyReviewEnabled: false } } },
+        {
+          provide: BackendEndpoint,
+          useValue: {
+            apiBaseUrl: 'https://api.example.invalid',
+            adminBrowserConfig: { aiSafetyReviewEnabled: false },
+          },
+        },
         { provide: AdminAuthApi, useValue: { reviewGet: vi.fn() } },
         { provide: SessionBoundary, useValue: { state: () => ({}), allows: () => true } },
         { provide: ADMIN_ACCESS_TOKEN, useValue: () => 'aaa.bbb.ccc' },
-        { provide: ADMIN_REVIEW_REQUIREMENTS, useValue: { AD15: { permission: 'safety.ai.review', module: 'social' }, AD16: { permission: 'safety.ai.review', module: 'social' } } },
+        {
+          provide: ADMIN_REVIEW_REQUIREMENTS,
+          useValue: {
+            AD15: { permission: 'safety.ai.review', module: 'social' },
+            AD16: { permission: 'safety.ai.review', module: 'social' },
+          },
+        },
       ],
     });
     const provider = TestBed.inject(HttpAdminReviewProvider);
     expect((await provider.load({ screen: 'AD15' })).status).toBe('unavailable');
-    expect((await provider.load({ screen: 'AD16', resourceId: '11111111-1111-4111-8111-111111111111' })).status).toBe('unavailable');
+    expect(
+      (await provider.load({ screen: 'AD16', resourceId: '11111111-1111-4111-8111-111111111111' }))
+        .status,
+    ).toBe('unavailable');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -275,6 +298,39 @@ describe('HttpAdminReviewProvider', () => {
     });
     expect(await provider.load(request)).toEqual({ status: 'denied' });
     expect(await provider.load(request)).toEqual({ status: 'not-found' });
+  });
+
+  it.each(['learning', 'hobbies'] as const)(
+    'loads a known %s case only under that explicit module permission',
+    async (moduleScope) => {
+      const id = '33333333-3333-4333-8333-333333333333';
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(Response.json({ caseId: id, moduleScope, state: 'Open' }));
+      globalThis.fetch = fetchMock;
+      const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc');
+      await signIn([{ permission: 'moderation.case.read', module: moduleScope }]);
+
+      const view = await provider.load({ screen: 'AD14', resourceId: id, moduleScope });
+
+      expect(String(fetchMock.mock.calls[0][0])).toBe(
+        `https://api.example.invalid/api/v1/moderation/cases/${id}?moduleScope=${moduleScope}`,
+      );
+      expect(view.data?.resourceModule).toBe(moduleScope);
+      expect(view.data?.authorizedModules).toEqual([moduleScope]);
+    },
+  );
+
+  it('rejects a scope override on another screen before making a request', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc');
+    await signIn([{ permission: 'safety.ai.review', module: 'social' }]);
+
+    expect(await provider.load({ screen: 'AD15', moduleScope: 'learning' })).toEqual({
+      status: 'denied',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('discards a scoped response received after logout', async () => {

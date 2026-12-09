@@ -1,0 +1,39 @@
+<app-admin-shell activeNavigation="reports">
+  <main class="case-lookup" aria-labelledby="case-lookup-title">
+    <p class="eyebrow">{{ moduleLabel() }} moderation</p>
+    <h1 id="case-lookup-title">Look up an existing case</h1>
+    <p class="intro">
+      This screen opens one known case ID using the authorized {{ moduleLabel() }} scope. A live
+      searchable case queue is not available in the current backend contract.
+    </p>
+    <form class="lookup-form" (submit)="openCase($event)">
+      <label for="moderation-case-id">Case ID</label>
+      <input
+        id="moderation-case-id"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        maxlength="36"
+        placeholder="Enter an existing case UUID"
+        [value]="caseId()"
+        (input)="caseId.set($any($event.target).value)"
+        [attr.aria-invalid]="caseId().trim() && !validCaseId() ? 'true' : null"
+        aria-describedby="case-id-help"
+      />
+      <p id="case-id-help" class="help" role="status">
+        @if (!moduleScope()) {
+          This route has no approved module scope.
+        } @else if (caseId().trim() && !validCaseId()) {
+          Enter a valid UUID. No case has been requested.
+        } @else {
+          Lookup is limited to {{ moduleLabel() }}. The server checks the case scope, reviewer
+          assignment, permission, session and MFA.
+        }
+      </p>
+      <button class="primary" type="submit" [disabled]="!moduleScope() || !validCaseId()">
+        Open case
+      </button>
+    </form>
+  </main>
+</app-admin-shell>

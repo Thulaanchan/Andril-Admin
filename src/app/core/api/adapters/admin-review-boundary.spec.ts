@@ -33,7 +33,10 @@ describe('Admin review authority and request lifecycle', () => {
         { provide: ADMIN_REVIEW_PROVIDER, useValue: provider },
         {
           provide: ADMIN_REVIEW_REQUIREMENTS,
-          useValue: { AD05: { permission: 'test.review.read' } },
+          useValue: {
+            AD05: { permission: 'test.review.read' },
+            AD14: { permission: 'moderation.case.read', module: 'social' },
+          },
         },
       ],
     });
@@ -57,6 +60,39 @@ describe('Admin review authority and request lifecycle', () => {
     await boundary.load({ screen: 'AD05' });
     expect(boundary.state().data?.authorizedModules).toEqual([]);
     expect(Object.values(boundary.state().data!.fields).every((f) => !f.module)).toBe(true);
+  });
+  it('uses the explicit AD14 route scope for permission checks and projection', async () => {
+    const view: ReviewView = {
+      status: 'ready',
+      data: {
+        screen: 'AD14',
+        resourceId: '33333333-3333-4333-8333-333333333333',
+        resourceModule: 'learning',
+        fields: {},
+        rows: [],
+        authorizedModules: ['learning', 'hobbies'],
+      },
+    };
+    provider.load = vi.fn(async () => view);
+
+    await boundary.load({
+      screen: 'AD14',
+      resourceId: '33333333-3333-4333-8333-333333333333',
+      moduleScope: 'learning',
+    });
+
+    expect(provider.load).toHaveBeenCalledWith({
+      screen: 'AD14',
+      resourceId: '33333333-3333-4333-8333-333333333333',
+      moduleScope: 'learning',
+    });
+    expect(boundary.state().data?.authorizedModules).toEqual(['learning']);
+    expect(boundary.state().data?.resourceModule).toBe('learning');
+  });
+  it('does not allow a scope override on other screens', async () => {
+    await boundary.load({ screen: 'AD05', moduleScope: 'learning' });
+    expect(provider.load).not.toHaveBeenCalled();
+    expect(boundary.state()).toEqual({ status: 'denied' });
   });
   it('returns genuine not-found for a mismatched resource or screen', async () => {
     await boundary.load({ screen: 'AD05', resourceId: 'unknown' });

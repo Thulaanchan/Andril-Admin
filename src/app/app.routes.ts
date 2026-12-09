@@ -232,6 +232,64 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'moderation/cases/learning',
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: {
+      permission: 'moderation.case.read',
+      module: 'learning',
+      moduleScope: 'learning',
+    },
+    loadComponent: () =>
+      import('./features/admin/safety/pages/scoped-case-lookup/scoped-case-lookup.component').then(
+        (m) => m.ScopedCaseLookupComponent,
+      ),
+    title: 'Learning Case Lookup | Andril Admin',
+  },
+  {
+    path: 'moderation/cases/learning/:id',
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: {
+      screen: 'AD14',
+      permission: 'moderation.case.read',
+      module: 'learning',
+      moduleScope: 'learning',
+    },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Learning Case Investigation | Andril Admin',
+  },
+  {
+    path: 'moderation/cases/hobbies',
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: {
+      permission: 'moderation.case.read',
+      module: 'hobbies',
+      moduleScope: 'hobbies',
+    },
+    loadComponent: () =>
+      import('./features/admin/safety/pages/scoped-case-lookup/scoped-case-lookup.component').then(
+        (m) => m.ScopedCaseLookupComponent,
+      ),
+    title: 'Hobbies Case Lookup | Andril Admin',
+  },
+  {
+    path: 'moderation/cases/hobbies/:id',
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: {
+      screen: 'AD14',
+      permission: 'moderation.case.read',
+      module: 'hobbies',
+      moduleScope: 'hobbies',
+    },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Hobbies Case Investigation | Andril Admin',
+  },
+  {
     path: 'reports/:id',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
     data: { screen: 'AD14' },

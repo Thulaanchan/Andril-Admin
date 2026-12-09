@@ -10,6 +10,7 @@ import { AdminAuthApi } from '../../../../../core/api/adapters/admin-auth-api';
 import { HttpModerationActionsApi } from '../../../../../core/api/adapters/http-moderation-actions-api';
 import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
 import { AuthState } from '../../../../../core/models/auth/auth-state';
+import { ModuleScope } from '../../../../../core/models/module-scope/module-scope';
 import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -24,6 +25,7 @@ const receipt = {
 describe('AD14 human moderation', () => {
   function setup({
     module = 'social',
+    routeScope = null as ModuleScope | null,
     returnedCase = id,
     evidenceRevision = '3',
     assignmentRevision = '2',
@@ -85,8 +87,8 @@ describe('AD14 human moderation', () => {
         data: {
           screen: 'AD14',
           resourceId: id,
-          resourceModule: 'social',
-          authorizedModules: ['social'],
+          resourceModule: routeScope ?? 'social',
+          authorizedModules: [routeScope ?? 'social'],
           rows: [],
           fields: {
             caseId: { value: returnedCase },
@@ -100,6 +102,7 @@ describe('AD14 human moderation', () => {
       });
       fixture.detectChanges();
     };
+    fixture.componentRef.setInput('moduleScope', routeScope);
     showCase();
     const component = fixture.componentInstance;
     const confirm = () => {
@@ -143,6 +146,24 @@ describe('AD14 human moderation', () => {
     expect(verify).toHaveBeenCalledTimes(1);
     expect(component.receipt()).toEqual(receipt);
     expect(component.actionStatus()).toBe('applied');
+  });
+
+  it('binds Learning case decisions to the explicit Learning route scope', async () => {
+    const { component, confirm, permission, decide } = setup({
+      module: 'learning',
+      routeScope: 'learning',
+    });
+    expect(component.boundCase()?.moduleScope).toBe('learning');
+
+    confirm();
+    await component.submitConfirmedDecision();
+
+    expect(permission).toHaveBeenCalledWith('aaa.bbb.ccc', 'moderation.case.decide', 'learning');
+    expect(decide).toHaveBeenCalledWith(
+      expect.objectContaining({ caseId: id, moduleScope: 'learning' }),
+      expect.anything(),
+      'aaa.bbb.ccc',
+    );
   });
 
   it('uses the dialog cancel control without sending an authenticated decision', async () => {
@@ -239,7 +260,11 @@ describe('AD14 human moderation', () => {
       expect(decide).toHaveBeenCalledTimes(1);
       expect(component.receipt()).toBeUndefined();
       await component.reloadCase();
-      expect(reload).toHaveBeenCalledWith({ screen: 'AD14', resourceId: id });
+      expect(reload).toHaveBeenCalledWith({
+        screen: 'AD14',
+        resourceId: id,
+        moduleScope: 'social',
+      });
     },
   );
 
@@ -354,7 +379,11 @@ describe('AD14 human moderation', () => {
     confirm();
     expect(component.confirming()).toBeNull();
     await component.reloadCase();
-    expect(reload).toHaveBeenCalledWith({ screen: 'AD14', resourceId: id });
+    expect(reload).toHaveBeenCalledWith({
+      screen: 'AD14',
+      resourceId: id,
+      moduleScope: 'social',
+    });
   });
 
   it('keeps decisions available at the safe assignment revision limit and disables reassignment', async () => {

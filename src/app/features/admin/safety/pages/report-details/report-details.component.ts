@@ -1,4 +1,13 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ReviewPresentation } from '../../../../../shared/components/review-presentation/review-presentation';
 import { ReviewView } from '../../../../../shared/components/review-presentation/review-view';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
@@ -25,6 +34,7 @@ import {
 } from '../../../../../core/api/adapters/http-moderation-actions-api';
 import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
 import { AuthState } from '../../../../../core/models/auth/auth-state';
+import { isModuleScope, ModuleScope } from '../../../../../core/models/module-scope/module-scope';
 import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
 
 interface CaseSnapshot extends CaseReference {
@@ -73,6 +83,12 @@ export class ReportDetailsComponent extends ReviewPresentation {
   } | null>(null);
 
   readonly reviewerId = signal('');
+  readonly moduleScope = input<ModuleScope | null>(null);
+  private readonly reviewScope = computed(() => {
+    const requested = this.moduleScope();
+    if (requested !== null) return isModuleScope(requested) ? requested : null;
+    return this.requirement?.module ?? null;
+  });
   readonly reviewerIdValid = computed(() => isModerationId(this.reviewerId().trim()));
   readonly selectedDecision = signal<CaseDecisionKind | null>(null);
   readonly busy = signal(false);
@@ -89,14 +105,16 @@ export class ReportDetailsComponent extends ReviewPresentation {
     const view = this.view();
     const owner = this.session.state();
     const loaded = this.loaded();
-    const scope = this.requirement?.module;
+    const scope = this.reviewScope();
+    const permission = this.requirement?.permission;
     const id = this.resourceId();
     const data = this.minimized().data;
     if (
       loaded?.view !== view ||
       loaded.owner !== owner ||
       !scope ||
-      !this.session.allows(this.requirement.permission, scope) ||
+      !permission ||
+      !this.session.allows(permission, scope) ||
       !isModerationId(id) ||
       data?.resourceId !== id ||
       data.screen !== 'AD14' ||
@@ -236,8 +254,9 @@ export class ReportDetailsComponent extends ReviewPresentation {
 
   async reloadCase(): Promise<void> {
     const id = this.resourceId();
-    if (!this.busy() && isModerationId(id))
-      await this.boundary?.load({ screen: 'AD14', resourceId: id });
+    const moduleScope = this.reviewScope();
+    if (!this.busy() && isModerationId(id) && moduleScope)
+      await this.boundary?.load({ screen: 'AD14', resourceId: id, moduleScope });
   }
 
   async inspectCaseEvidence(): Promise<void> {

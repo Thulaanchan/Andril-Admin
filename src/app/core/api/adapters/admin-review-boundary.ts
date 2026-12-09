@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { SessionBoundary } from '../../state/session/session-boundary';
-import { ModuleScope } from '../../models/module-scope/module-scope';
+import { isModuleScope, ModuleScope } from '../../models/module-scope/module-scope';
 import {
   ReviewView,
   minimizeReview,
@@ -18,6 +18,8 @@ import {
 export interface AdminReviewRequest {
   readonly screen: string;
   readonly resourceId?: string;
+  /** Explicit scope is supported only by the verified AD14 case-detail contract. */
+  readonly moduleScope?: ModuleScope;
 }
 export interface AdminReviewRequirement {
   readonly permission: string;
@@ -79,10 +81,18 @@ export class AdminReviewBoundary {
     const epoch = ++this.generation,
       session = this.session.state(),
       requirement = this.requirements[request.screen];
+    const scope =
+      request.screen === 'AD14'
+        ? (request.moduleScope ?? requirement?.module)
+        : requirement?.module;
+    const invalidScopeOverride =
+      request.moduleScope !== undefined &&
+      (request.screen !== 'AD14' || !isModuleScope(request.moduleScope));
     const allowed = () =>
       !!requirement &&
+      !invalidScopeOverride &&
       this.session.hasSession() &&
-      this.session.allows(requirement.permission, requirement.module);
+      this.session.allows(requirement.permission, scope);
     if (!allowed()) {
       this.publish(Object.freeze({ status: 'denied' }));
       return;
@@ -108,7 +118,7 @@ export class AdminReviewBoundary {
         return;
       }
       // A global registration view is never authority to load module data or evidence.
-      this.publish(this.minimize(view, requirement.module ? [requirement.module] : []));
+      this.publish(this.minimize(view, scope ? [scope] : []));
     } catch {
       if (epoch !== this.generation) return;
       if (this.session.state() !== session || !allowed()) this.clear();
