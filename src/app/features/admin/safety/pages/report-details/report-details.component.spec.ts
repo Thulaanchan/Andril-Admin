@@ -166,6 +166,19 @@ describe('AD14 human moderation', () => {
     );
   });
 
+  it.each(['learning', 'hobbies'] as const)(
+    'provides a return link for the dedicated %s case lookup route',
+    (routeScope) => {
+      const { component } = setup({ module: routeScope, routeScope });
+      expect(component.caseLookupPath()).toBe(`/moderation/cases/${routeScope}`);
+    },
+  );
+
+  it('does not invent a Social lookup route for the legacy report path', () => {
+    const { component } = setup();
+    expect(component.caseLookupPath()).toBeNull();
+  });
+
   it('uses the dialog cancel control without sending an authenticated decision', async () => {
     const { fixture, component, confirm, decide } = setup();
     confirm();

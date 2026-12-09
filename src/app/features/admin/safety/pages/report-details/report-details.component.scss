@@ -6,6 +6,21 @@
   flex-direction: column;
   gap: 20px;
 }
+:host .case-lookup-back {
+  align-self: flex-start;
+  color: #01999a;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+:host .case-lookup-back:hover {
+  text-decoration: underline;
+}
+:host .case-lookup-back:focus-visible {
+  outline: 3px solid #75c9c9;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
 :host .page-header-row {
   display: flex;
   align-items: flex-start;

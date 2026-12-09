@@ -1,4 +1,7 @@
 <app-admin-shell activeNavigation="reports">
+  @if (caseLookupPath(); as lookupPath) {
+    <a class="case-lookup-back" [href]="lookupPath">Back to {{ caseModuleLabel() }} case lookup</a>
+  }
   <div class="h-state" [class.ready]="!!boundCase()" role="status">{{ stateMessage() }}</div>
   @if (view().status === 'ready' && resourceMatches() && (boundCase() || !configuredCaseReview)) {
     <section class="h-screen screen-ad14">
