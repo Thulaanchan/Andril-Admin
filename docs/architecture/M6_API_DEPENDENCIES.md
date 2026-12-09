@@ -90,3 +90,7 @@ The official Backend `Develop` head advanced to `95735a2c44cc5dd2a3ed932340271c2
 The OpenAPI `POST /api/v1/moderation/cases` operation opens a bound case; it is not a queue or list. `POST /api/v1/admin/learning/catalogue/publications` is a publication command requiring the Learning permission, MFA, and Product approval; its 204 response does not provide a catalogue read or review queue. No new Admin screen integration was safe to enable from these commands. Report registry, appeals, case audit, Admin group/live-stream review, Admin-wide financial monitoring, and Admin Flight Points ledger remain contract blockers.
 
 The frontend adds a native keyboard-accessible return link from AD14 Learning/Hobbies details to the corresponding known-case lookup. The link is limited to those route scopes and still passes through both route guards; no Social lookup route is inferred.
+
+## M6-P0-12 Backend Develop boundary check — 9 December 2026
+
+A fresh read-only `git ls-remote` confirmed Backend `Develop` remains `95735a2c44cc5dd2a3ed932340271c2d50aff8ac`, identical to the task baseline. No new handover or remote revision is available to add Admin report registry, appeals, case-audit, group moderation, live-stream, Admin-wide finance, or Admin Flight Points contracts. Existing verified known-case, AD15/AD16, Map, System Health, and grant/revocation audit integrations remain unchanged. Do not infer Admin authority from user-owned endpoints or activate a gated route without owner-approved permission mapping and deployment opt-in.
