@@ -829,11 +829,14 @@
       </div>
       <div role="status">
         @switch (actionStatus()) {
-          @case ('loading') { <p>Loading pending contribution�</p> }
+          @case ('invalid') { <p>Enter a valid UUID for both the attraction and contribution.</p> }
+          @case ('loading') { <p>Loading pending contribution…</p> }
           @case ('not-found') { <p>No accessible pending contribution was found for these IDs.</p> }
           @case ('denied') { <p>Access denied. Check your current moderation permission.</p> }
+          @case ('conflict') { <p>The contribution changed. Reload it before making another decision.</p> }
+          @case ('ineligible') { <p>The contribution is ineligible for this decision. Reload it to review its current status.</p> }
           @case ('unavailable') { <p>The operation could not be confirmed. Reload the contribution before trying again.</p> }
-          @case ('submitting') { <p>Submitting decision�</p> }
+          @case ('submitting') { <p>Submitting decision…</p> }
           @case ('applied') { <p>The server recorded the decision.</p> }
         }
       </div>

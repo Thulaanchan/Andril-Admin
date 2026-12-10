@@ -102,13 +102,50 @@ describe('Map moderation workflow', () => {
     expect(api.decideContribution).not.toHaveBeenCalled();
   });
 
-  it('reports an unconfirmed write safely and requires a fresh lookup before retry', async () => {
+  it('ignores an older lookup after its selection was cleared and a new request started', async () => {
     const { component, api } = setup();
+    let finishOld!: (result: MapModerationResult) => void;
+    let finishNew!: (result: MapModerationResult) => void;
+    api.getPendingContribution
+      .mockReturnValueOnce(new Promise<MapModerationResult>((resolve) => { finishOld = resolve; }))
+      .mockReturnValueOnce(new Promise<MapModerationResult>((resolve) => { finishNew = resolve; }));
+
+    const old = component.inspectSelectedContribution();
+    component.clearPending();
+    const current = component.inspectSelectedContribution();
+    finishOld({ kind: 'verified', value: record });
+    await old;
+    expect(component.actionStatus()).toBe('loading');
+    expect(component.pending()).toBeUndefined();
+
+    finishNew({ kind: 'verified', value: { ...record, revision: 18 } });
+    await current;
+    expect(component.pending()?.revision).toBe(18);
+  });
+
+  it('shows invalid identifiers without contacting the backend', async () => {
+    const { component, api, fixture } = setup();
+    component.selectedContributionId.set('invalid');
+    await component.inspectSelectedContribution();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent)
+      .toContain('Enter a valid UUID');
+    expect(api.getPendingContribution).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['unavailable', 'The operation could not be confirmed'],
+    ['conflict', 'The contribution changed'],
+    ['ineligible', 'The contribution is ineligible'],
+  ] as const)('shows %s and requires a fresh lookup before retry', async (kind, message) => {
+    const { component, api, fixture } = setup();
     await component.inspectSelectedContribution();
     component.openDecisionConfirmation();
-    api.decideContribution.mockResolvedValueOnce({ kind: 'unavailable' });
+    api.decideContribution.mockResolvedValueOnce({ kind });
     await component.submitContributionDecision();
-    expect(component.actionStatus()).toBe('unavailable');
+    expect(component.actionStatus()).toBe(kind);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(message);
     expect(component.pending()).toBeUndefined();
     await component.submitContributionDecision();
     expect(api.decideContribution).toHaveBeenCalledTimes(1);
