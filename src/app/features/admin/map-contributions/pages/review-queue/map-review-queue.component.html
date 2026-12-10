@@ -202,7 +202,7 @@
       <div class="queue-toolbar">
         <div class="filter-group">
           <button
-            class="pill-tab active"
+            class="pill-tab"
             type="button"
             (click)="selectedTab.set(&#x27;Pending Review&#x27;)"
             [attr.aria-pressed]="selectedTab() === &#x27;Pending Review&#x27;"
@@ -217,7 +217,7 @@
             [attr.aria-pressed]="selectedTab() === &#x27;First Explorer Candidates&#x27;"
             [class.active]="selectedTab() === &#x27;First Explorer Candidates&#x27;"
           >
-            First Explorer Candidates (4)
+            First Explorer Candidates
           </button>
           <button
             class="pill-tab"

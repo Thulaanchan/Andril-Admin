@@ -94,14 +94,20 @@ describe('Protected Admin read view', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('table')).toBeTruthy();
     const component = fixture.componentInstance;
-    component.refresh();
-    component.refresh();
+    const page: HTMLElement = fixture.nativeElement;
+    const refresh = page.querySelector<HTMLButtonElement>(
+      'section[aria-labelledby=admin-read-heading] button',
+    )!;
+    refresh.click();
+    refresh.click();
     expect(component.view().kind).toBe('loading');
     fixture.detectChanges();
+    expect(refresh.disabled).toBe(true);
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('backend could not provide');
+    expect(refresh.disabled).toBe(false);
     expect(readReview).toHaveBeenCalledTimes(2);
     expect(
       [

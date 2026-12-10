@@ -45,12 +45,26 @@ describe('AD15 telemetry and safe case navigation', () => {
     f.detectChanges();
     expect(f.nativeElement.querySelector('.bar-scam')).toBeNull();
   });
-  it('emits exact selected-case navigation intent without granting authority', () => {
+  it('previews the selected row and navigates only when its review button is clicked', () => {
     const f = setup();
     const spy = vi.fn();
     f.componentInstance.navigationRequested.subscribe(spy);
-    f.componentInstance.navigateTo('/ai-safety', f.componentInstance.visibleRows()[0].id);
+    const page: HTMLElement = f.nativeElement;
+    const [preview, review] = page.querySelectorAll<HTMLButtonElement>('tbody tr .table-action-btn');
+    preview.click();
+    f.detectChanges();
+    const dialog = page.querySelector<HTMLDialogElement>('dialog[open]')!;
+    expect(dialog.textContent).toContain('TEST-AI-001');
+    expect(spy).not.toHaveBeenCalled();
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Close dialog"]')!.click();
+    f.detectChanges();
+    expect(dialog.open).toBe(false);
+    review.click();
     expect(spy).toHaveBeenCalledWith({ path: '/ai-safety', resourceId: 'TEST-AI-001' });
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith([
+      '/ai-safety',
+      'TEST-AI-001',
+    ]);
   });
   it('withholds global aggregates and unscoped records under partial module authority', () => {
     const f = setup();

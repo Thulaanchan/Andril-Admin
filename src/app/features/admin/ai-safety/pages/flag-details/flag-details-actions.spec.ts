@@ -61,8 +61,10 @@ describe('AD16 human decision confirmation', () => {
     expect(fixture.nativeElement.querySelectorAll('.ai-decision-option')).toHaveLength(4);
     expect(record).not.toHaveBeenCalled();
 
-    component.selectDecision('ContentRemoved');
-    component.reviewSelectedDecision();
+    const element: HTMLElement = fixture.nativeElement;
+    element.querySelector<HTMLInputElement>('input[value="ContentRemoved"]')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.ai-review-confirm')!.click();
     fixture.detectChanges();
     expect(component.confirmationOpen()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Expected revision');
@@ -80,6 +82,61 @@ describe('AD16 human decision confirmation', () => {
     });
     expect(fixture.nativeElement.textContent).toContain('Human decision recorded and verified against a fresh flag read.');
     expect(fixture.nativeElement.textContent).not.toContain('must-not');
+  });
+
+  it('does not send a decision unless the selected action was reviewed', async () => {
+    const { fixture, record } = setup(vi.fn().mockResolvedValue({ kind: 'denied' }));
+    fixture.componentInstance.selectDecision('Escalated');
+    await fixture.componentInstance.confirmDecision();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('closes a confirmation when the loaded flag revision changes', async () => {
+    const { fixture, record } = setup(vi.fn().mockResolvedValue({ kind: 'denied' }));
+    const component = fixture.componentInstance;
+    component.selectDecision('Escalated');
+    component.reviewSelectedDecision();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog[open]')).toBeTruthy();
+    fixture.componentRef.setInput('view', {
+      ...readyView,
+      data: {
+        ...readyView.data,
+        fields: {
+          ...readyView.data.fields,
+          revision: { value: '8', module: 'social' },
+        },
+      },
+    });
+    fixture.detectChanges();
+    await component.confirmDecision();
+    expect(fixture.nativeElement.querySelector('dialog[open]')).toBeNull();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('drops an obsolete response if a different flag opens in the same session', async () => {
+    let finish!: (value: unknown) => void;
+    const { fixture, load } = setup(
+      vi.fn().mockReturnValue(new Promise((resolve) => { finish = resolve; })),
+    );
+    const component = fixture.componentInstance;
+    component.selectDecision('Cleared');
+    component.reviewSelectedDecision();
+    const pending = component.confirmDecision();
+    const nextId = '22222222-2222-4222-8222-222222222222';
+    fixture.componentRef.setInput('resourceId', nextId);
+    fixture.componentRef.setInput('view', {
+      ...readyView,
+      data: { ...readyView.data, resourceId: nextId },
+    });
+    fixture.detectChanges();
+    finish({
+      kind: 'verified',
+      receipt: { decisionStatus: 'Cleared', revision: 8, decidedAtUtc: '2026-12-09T08:00:00Z' },
+    });
+    await pending;
+    expect(component.receipt()).toBeNull();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('supports cancellation without an HTTP decision', () => {
@@ -118,6 +175,27 @@ describe('AD16 human decision confirmation', () => {
     expect(load).toHaveBeenCalledWith({ screen: 'AD16', resourceId: flagId });
     expect(component.receipt()).toBeNull();
     expect(component.notice()?.text).toContain('changed before');
+    expect(component.canDecide()).toBe(false);
+  });
+
+  it('requires fresh flag data after an ambiguous decision and a failed refresh', async () => {
+    const record = vi.fn().mockResolvedValue({ kind: 'unavailable' });
+    const load = vi.fn().mockRejectedValue(new Error('test-only refresh failure'));
+    const { fixture } = setup(record, load);
+    const component = fixture.componentInstance;
+    component.selectDecision('Cleared');
+    component.reviewSelectedDecision();
+    await component.confirmDecision();
+    fixture.detectChanges();
+
+    expect(component.submitting()).toBe(false);
+    expect(component.canDecide()).toBe(false);
+    expect(component.receipt()).toBeNull();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('The flag could not be refreshed.');
+    expect(page.querySelector<HTMLButtonElement>('.ai-review-confirm')!.disabled).toBe(true);
+    await component.confirmDecision();
+    expect(record).toHaveBeenCalledOnce();
   });
 
   it('drops an obsolete response after the local session owner changes', async () => {

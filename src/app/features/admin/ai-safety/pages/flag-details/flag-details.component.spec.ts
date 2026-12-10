@@ -50,6 +50,6 @@ describe('AD16 canonical safe presentation', () => {
     const confirm = [...f.nativeElement.querySelectorAll('button')].find(
       (b: any) => b.textContent.includes('Confirm human decision'),
     ) as HTMLButtonElement;
-    expect(confirm?.disabled).toBe(true);
+    expect(confirm).toBeUndefined();
   });
 });

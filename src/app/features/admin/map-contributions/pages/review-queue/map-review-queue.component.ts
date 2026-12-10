@@ -70,6 +70,7 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   constructor() {
     super();
     this.pageSize.set(6);
+    this.selectedTab.set('Pending Review');
   }
 
   canModerateMap(): boolean {

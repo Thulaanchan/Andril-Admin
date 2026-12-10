@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
+import { AD10_FIXTURE } from '../../../../../../../tests/fixtures/ad10.fixture';
 import { routes } from '../../../../../app.routes';
 import { MapReviewQueueComponent } from './map-review-queue.component';
 import { HttpMapModerationApi, MapModerationResult } from '../../../../../core/api/adapters/http-map-moderation-api';
@@ -52,24 +53,59 @@ describe('Map moderation workflow', () => {
     await component.submitContributionDecision();
     expect(api.decideContribution).not.toHaveBeenCalled();
 
-    await component.inspectSelectedContribution();
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const operator = page.querySelector<HTMLElement>('section[aria-labelledby=map-operator-heading]')!;
+    operator.querySelector<HTMLButtonElement>('.operator-action-bar .btn-secondary')!.click();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Review revision');
     expect(fixture.nativeElement.textContent).toContain('17');
     await component.submitContributionDecision();
     expect(api.decideContribution).not.toHaveBeenCalled();
 
-    component.selectedAction.set(2);
-    component.openDecisionConfirmation();
-    const first = component.submitContributionDecision();
-    await component.submitContributionDecision();
-    await first;
+    const decision = operator.querySelector<HTMLSelectElement>('select')!;
+    decision.value = '2';
+    decision.dispatchEvent(new Event('change', { bubbles: true }));
+    operator.querySelector<HTMLButtonElement>('.operator-action-bar .btn-primary')!.click();
+    fixture.detectChanges();
+    const dialog = page.querySelector<HTMLDialogElement>('dialog[open]')!;
+    expect(dialog.textContent).toContain('Reject contribution');
+    const confirm = dialog.querySelector<HTMLButtonElement>('.btn-primary')!;
+    confirm.click();
+    confirm.click();
+    await fixture.whenStable();
     expect(api.decideContribution).toHaveBeenCalledExactlyOnceWith(
       attractionId, contributionId, { decisionId: expect.any(String), action: 2, expectedRevision: 17 },
       'aaa.bbb.ccc',
     );
     expect(component.actionStatus()).toBe('applied');
     expect(component.pending()).toBeUndefined();
+  });
+
+  it('filters authorized tab rows without displaying an invented Explorer count', () => {
+    const { fixture, component, api } = setup();
+    fixture.componentRef.setInput('view', AD10_FIXTURE);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const [pending, explorer, approved] = page.querySelectorAll<HTMLButtonElement>(
+      '.queue-toolbar .pill-tab',
+    );
+    expect(pending.getAttribute('aria-pressed')).toBe('true');
+    expect(explorer.textContent?.trim()).toBe('First Explorer Candidates');
+
+    explorer.click();
+    fixture.detectChanges();
+    expect(explorer.getAttribute('aria-pressed')).toBe('true');
+    expect(pending.getAttribute('aria-pressed')).toBe('false');
+    expect(component.visibleRows().map((row) => row.id)).toEqual(['TEST-AD10-001', 'TEST-AD10-006']);
+
+    approved.click();
+    fixture.detectChanges();
+    expect(approved.getAttribute('aria-pressed')).toBe('true');
+    expect(component.visibleRows()).toEqual([]);
+    expect(api.getPendingContribution).not.toHaveBeenCalled();
+    expect(api.decideContribution).not.toHaveBeenCalled();
   });
 
   it('rejects a substituted response and disables confirmation after a record selection changes', async () => {

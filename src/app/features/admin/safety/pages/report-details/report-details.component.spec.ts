@@ -127,11 +127,18 @@ describe('AD14 human moderation', () => {
   }
 
   it('requires human review and submits the three loaded revisions with a verified case receipt', async () => {
-    const { component, confirm, permission, decide, verify } = setup();
+    const { component, fixture, permission, decide, verify } = setup();
     await component.submitConfirmedDecision();
     expect(decide).not.toHaveBeenCalled();
-    confirm();
-    await component.submitConfirmedDecision();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLInputElement>('input[name="case-decision"]')!.click();
+    fixture.detectChanges();
+    const review = [...page.querySelectorAll<HTMLButtonElement>('button.btn-danger-action')]
+      .find((button) => button.textContent?.trim() === 'Review decision')!;
+    review.click();
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('dialog[open] .btn-danger-action')!.click();
+    await fixture.whenStable();
     expect(permission).toHaveBeenCalledWith('aaa.bbb.ccc', 'moderation.case.decide', 'social');
     expect(decide).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ caseId: id, moduleScope: 'social' }),
