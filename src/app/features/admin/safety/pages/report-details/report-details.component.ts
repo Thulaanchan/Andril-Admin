@@ -91,7 +91,9 @@ export class ReportDetailsComponent extends ReviewPresentation {
   });
   readonly caseLookupPath = computed(() => {
     const scope = this.reviewScope();
-    return scope === 'learning' || scope === 'hobbies' ? `/moderation/cases/${scope}` : null;
+    return scope === 'learning' || scope === 'hobbies' || scope === 'social'
+      ? `/moderation/cases/${scope}`
+      : null;
   });
   readonly reviewerIdValid = computed(() => isModerationId(this.reviewerId().trim()));
   readonly selectedDecision = signal<CaseDecisionKind | null>(null);

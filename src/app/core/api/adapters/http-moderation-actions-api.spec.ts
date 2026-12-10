@@ -25,6 +25,18 @@ const response = {
   accountId: 'private-account',
   evidence: 'private-details',
 };
+const queuedCase = {
+  caseId,
+  sourceReportId: decisionId,
+  moduleScope: 'social',
+  state: 'Open',
+  caseRevision: 1,
+  assignmentRevision: 1,
+  evidenceRevision: 1,
+  assignedReviewerAccountId: null,
+  decisionKind: null,
+  decidedAtUtc: null,
+};
 const token = 'aaa.bbb.ccc';
 
 describe('HttpModerationActionsApi', () => {
@@ -42,6 +54,52 @@ describe('HttpModerationActionsApi', () => {
     });
     return TestBed.inject(HttpModerationActionsApi);
   }
+
+  it('reads bounded module metadata from the verified queue contract', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ cases: [queuedCase] }));
+    globalThis.fetch = fetchMock;
+    const result = await setup().listCases('social', token, 25);
+    expect(result).toEqual({ kind: 'verified', value: [queuedCase] });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      'https://api.example.invalid/api/v1/moderation/cases?moduleScope=social&limit=25',
+    );
+    expect(init.method).toBe('GET');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer ' + token);
+  });
+
+  it.each([
+    { moduleScope: 'learning' },
+    { caseId: 'invalid' },
+    { extraPrivateField: 'should not render' },
+    { caseRevision: 0 },
+  ])('rejects substituted, malformed or extra queue fields %j', async (override) => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(Response.json({ cases: [{ ...queuedCase, ...override }] }));
+    expect(await setup().listCases('social', token)).toEqual({ kind: 'unavailable' });
+  });
+
+  it('rejects invalid scopes, limits, and oversized queue responses before use', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ cases: Array(26).fill(queuedCase) }));
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    expect(await api.listCases('social', token, 51)).toEqual({ kind: 'denied' });
+    expect(await api.listCases('invalid' as never, token)).toEqual({ kind: 'denied' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await api.listCases('social', token, 25)).toEqual({ kind: 'unavailable' });
+  });
+
+  it.each([
+    [401, 'denied'],
+    [403, 'denied'],
+    [503, 'unavailable'],
+  ] as const)('maps queue HTTP %s to a safe %s state', async (status, expected) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response('private error', { status }));
+    expect(await setup().listCases('social', token)).toEqual({ kind: expected });
+  });
 
   it('posts exact verified case decision fields and validates a redacted receipt against a scoped read', async () => {
     const fetchMock = vi

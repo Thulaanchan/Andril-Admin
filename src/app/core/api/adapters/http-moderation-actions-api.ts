@@ -35,6 +35,17 @@ export interface CaseReference {
   readonly moduleScope: ModuleScope;
 }
 
+export interface ModerationCaseSummary extends CaseReference {
+  readonly sourceReportId: string;
+  readonly state: 'Open' | 'Assigned' | 'Decided' | 'Closed';
+  readonly caseRevision: number;
+  readonly assignmentRevision: number;
+  readonly evidenceRevision: number;
+  readonly assignedReviewerAccountId: string | null;
+  readonly decisionKind: CaseDecisionName | null;
+  readonly decidedAtUtc: string | null;
+}
+
 export interface CaseAssignmentRequest {
   readonly assigneeReviewerAccountId: string;
   readonly expectedCaseRevision: number;
@@ -69,6 +80,78 @@ export type ModerationActionResult<T> =
 @Injectable({ providedIn: 'root' })
 export class HttpModerationActionsApi {
   private readonly authApi = inject(AdminAuthApi);
+
+  async listCases(
+    moduleScope: ModuleScope,
+    token: string,
+    limit = 25,
+  ): Promise<ModerationActionResult<readonly ModerationCaseSummary[]>> {
+    if (!isModuleScope(moduleScope) || !Number.isInteger(limit) || limit < 1 || limit > 50)
+      return { kind: 'denied' };
+    const result = await this.authApi.reviewGet(
+      `/api/v1/moderation/cases?moduleScope=${encodeURIComponent(moduleScope)}&limit=${limit}`,
+      token,
+    );
+    if (result.kind !== 'verified') return { kind: result.kind };
+    const body = result.value;
+    const keys = Object.keys(body);
+    if (
+      keys.length !== 1 ||
+      keys[0] !== 'cases' ||
+      !Array.isArray(body['cases']) ||
+      body['cases'].length > limit
+    )
+      return { kind: 'unavailable' };
+    const cases: ModerationCaseSummary[] = [];
+    for (const value of body['cases']) {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        return { kind: 'unavailable' };
+      const item = value as Record<string, unknown>;
+      const expectedKeys = [
+        'caseId',
+        'sourceReportId',
+        'moduleScope',
+        'state',
+        'caseRevision',
+        'assignmentRevision',
+        'evidenceRevision',
+        'assignedReviewerAccountId',
+        'decisionKind',
+        'decidedAtUtc',
+      ];
+      if (
+        Object.keys(item).length !== expectedKeys.length ||
+        expectedKeys.some((key) => !Object.hasOwn(item, key)) ||
+        item['moduleScope'] !== moduleScope ||
+        !isModerationId(item['caseId']) ||
+        !isModerationId(item['sourceReportId']) ||
+        !['Open', 'Assigned', 'Decided', 'Closed'].includes(String(item['state'])) ||
+        ![item['caseRevision'], item['assignmentRevision'], item['evidenceRevision']].every(
+          isModerationRevision,
+        ) ||
+        (item['assignedReviewerAccountId'] !== null &&
+          !isModerationId(item['assignedReviewerAccountId'])) ||
+        (item['decisionKind'] !== null && !isCaseDecisionName(item['decisionKind'])) ||
+        (item['decidedAtUtc'] !== null && !isCaseDecisionTime(item['decidedAtUtc']))
+      )
+        return { kind: 'unavailable' };
+      cases.push(
+        Object.freeze({
+          caseId: item['caseId'] as string,
+          sourceReportId: item['sourceReportId'] as string,
+          moduleScope,
+          state: item['state'] as ModerationCaseSummary['state'],
+          caseRevision: item['caseRevision'] as number,
+          assignmentRevision: item['assignmentRevision'] as number,
+          evidenceRevision: item['evidenceRevision'] as number,
+          assignedReviewerAccountId: item['assignedReviewerAccountId'] as string | null,
+          decisionKind: item['decisionKind'] as CaseDecisionName | null,
+          decidedAtUtc: item['decidedAtUtc'] as string | null,
+        }),
+      );
+    }
+    return { kind: 'verified', value: Object.freeze(cases) };
+  }
 
   async assignCase(
     { caseId, moduleScope }: CaseReference,

@@ -290,6 +290,35 @@ export const routes: Routes = [
     title: 'Hobbies Case Investigation | Andril Admin',
   },
   {
+    path: 'moderation/cases/social',
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: {
+      permission: 'moderation.case.read',
+      module: 'social',
+      moduleScope: 'social',
+    },
+    loadComponent: () =>
+      import('./features/admin/safety/pages/scoped-case-lookup/scoped-case-lookup.component').then(
+        (m) => m.ScopedCaseLookupComponent,
+      ),
+    title: 'Social Case Lookup | Andril Admin',
+  },
+  {
+    path: 'moderation/cases/social/:id',
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: {
+      screen: 'AD14',
+      permission: 'moderation.case.read',
+      module: 'social',
+      moduleScope: 'social',
+    },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Social Case Investigation | Andril Admin',
+  },
+  {
     path: 'reports/:id',
     canActivate: [authenticatedGuard, businessUnavailableGuard],
     data: { screen: 'AD14' },

@@ -1,23 +1,42 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { isNonEmptyUuid } from '../../../../../core/api/adapters/api-field-validation';
 import { isModuleScope, ModuleScope } from '../../../../../core/models/module-scope/module-scope';
+import {
+  HttpModerationActionsApi,
+  ModerationCaseSummary,
+} from '../../../../../core/api/adapters/http-moderation-actions-api';
+import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
+import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
+
+type QueueState =
+  | {
+      readonly status: 'loading' | 'denied' | 'expired' | 'unavailable';
+      readonly cases: readonly ModerationCaseSummary[];
+    }
+  | { readonly status: 'empty' | 'ready'; readonly cases: readonly ModerationCaseSummary[] };
 
 @Component({
   selector: 'app-scoped-case-lookup',
   standalone: true,
-  imports: [AdminShellComponent],
+  imports: [AdminShellComponent, RouterLink],
   templateUrl: './scoped-case-lookup.component.html',
   styleUrl: './scoped-case-lookup.component.scss',
 })
 export class ScopedCaseLookupComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionBoundary);
+  private readonly moderationApi = inject(HttpModerationActionsApi);
+  private readonly accessToken = inject(ADMIN_ACCESS_TOKEN);
+  private readonly lifetime = inject(DestroyRef);
+  private generation = 0;
+  readonly queue = signal<QueueState>({ status: 'loading', cases: [] });
   readonly caseId = signal('');
   readonly moduleScope = computed<ModuleScope | null>(() => {
     const value = this.route.snapshot.data['moduleScope'];
-    return isModuleScope(value) && (value === 'learning' || value === 'hobbies') ? value : null;
+    return isModuleScope(value) ? value : null;
   });
   readonly validCaseId = computed(() => isNonEmptyUuid(this.caseId().trim()));
   readonly moduleLabel = computed(() =>
@@ -25,8 +44,92 @@ export class ScopedCaseLookupComponent {
       ? 'Learning'
       : this.moduleScope() === 'hobbies'
         ? 'Hobbies'
-        : 'Unavailable',
+        : this.moduleScope() === 'social'
+          ? 'Social'
+          : 'Unavailable',
   );
+  readonly availableModules = computed(() =>
+    (['learning', 'hobbies', 'social'] as const)
+      .filter((scope) => this.session.allows('moderation.case.read', scope))
+      .map((scope) => ({
+        scope,
+        label: scope === 'learning' ? 'Learning' : scope === 'hobbies' ? 'Hobbies' : 'Social',
+      })),
+  );
+
+  constructor() {
+    effect(() => {
+      const scope = this.moduleScope();
+      const state = this.session.state();
+      untracked(() => {
+        if (state.status === 'authenticated' && scope) void this.refreshQueue();
+        else {
+          this.generation++;
+          this.queue.set({
+            status: state.status === 'expired' ? 'expired' : 'denied',
+            cases: [],
+          });
+        }
+      });
+    });
+    this.lifetime.onDestroy(() => this.generation++);
+  }
+
+  async refreshQueue(): Promise<void> {
+    const scope = this.moduleScope();
+    const session = this.session.state();
+    const token = this.accessToken();
+    const epoch = ++this.generation;
+    if (
+      !scope ||
+      !token ||
+      !this.session.hasSession() ||
+      !this.session.allows('moderation.case.read', scope)
+    ) {
+      this.queue.set({ status: session.status === 'expired' ? 'expired' : 'denied', cases: [] });
+      return;
+    }
+    this.queue.set({ status: 'loading', cases: [] });
+    try {
+      const result = await this.moderationApi.listCases(scope, token);
+      if (this.lifetime.destroyed || epoch !== this.generation) return;
+      if (
+        this.session.state() !== session ||
+        this.accessToken() !== token ||
+        !this.session.hasSession() ||
+        !this.session.allows('moderation.case.read', scope)
+      ) {
+        this.queue.set({
+          status: this.session.state().status === 'expired' ? 'expired' : 'denied',
+          cases: [],
+        });
+        return;
+      }
+      if (result.kind === 'verified') {
+        this.queue.set({ status: result.value.length ? 'ready' : 'empty', cases: result.value });
+      } else {
+        this.queue.set({
+          status:
+            result.kind === 'denied'
+              ? this.session.state().status === 'expired'
+                ? 'expired'
+                : 'denied'
+              : 'unavailable',
+          cases: [],
+        });
+      }
+    } catch {
+      if (!this.lifetime.destroyed && epoch === this.generation)
+        this.queue.set({ status: 'unavailable', cases: [] });
+    }
+  }
+
+  openQueuedCase(item: ModerationCaseSummary): void {
+    const scope = this.moduleScope();
+    if (!scope || item.moduleScope !== scope || !this.session.allows('moderation.case.read', scope))
+      return;
+    void this.router.navigate([`/moderation/cases/${scope}`, item.caseId]);
+  }
 
   async openCase(event?: Event): Promise<boolean> {
     event?.preventDefault();

@@ -174,9 +174,9 @@ describe('AD14 human moderation', () => {
     },
   );
 
-  it('does not invent a Social lookup route for the legacy report path', () => {
+  it('provides a Social lookup route for the approved Social investigation flow', () => {
     const { component } = setup();
-    expect(component.caseLookupPath()).toBeNull();
+    expect(component.caseLookupPath()).toBe('/moderation/cases/social');
   });
 
   it('uses the dialog cancel control without sending an authenticated decision', async () => {
