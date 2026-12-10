@@ -15,6 +15,7 @@ const command = {
 } as const;
 const receipt = {
   caseId,
+  moduleScope: 'social',
   caseRevision: 8,
   decisionKind: 'Escalated',
   decidedAtUtc: '2026-12-01T00:00:00.123456Z',
@@ -69,13 +70,20 @@ describe('HttpModerationActionsApi', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('rejects a decision receipt that explicitly names a different module', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue(Response.json({ ...response, moduleScope: 'learning' }));
+  it.each(['learning', undefined])('rejects a decision receipt with scope %s', async (scope) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(Response.json({ ...response, moduleScope: scope }));
     expect(await setup().recordCaseDecision(record, command, token)).toEqual({
       kind: 'unavailable',
     });
+  });
+
+  it('rejects a receipt for another module before requesting confirmation', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    expect(
+      await setup().verifyCaseReceipt(record, { ...receipt, moduleScope: 'learning' }, token),
+    ).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('reads bounded module metadata from the verified queue contract', async () => {
@@ -128,7 +136,7 @@ describe('HttpModerationActionsApi', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(Response.json(response))
-      .mockResolvedValueOnce(Response.json({ ...response, moduleScope: 'social' }));
+      .mockResolvedValueOnce(Response.json(response));
     globalThis.fetch = fetchMock;
     const api = setup();
     const result = await api.recordCaseDecision(record, command, token);

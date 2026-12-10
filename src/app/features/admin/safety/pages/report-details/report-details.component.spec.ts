@@ -17,6 +17,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const otherId = '22222222-2222-4222-8222-222222222222';
 const receipt = {
   caseId: id,
+  moduleScope: 'social',
   caseRevision: 8,
   decisionKind: 'NoViolation',
   decidedAtUtc: '2026-12-01T00:00:00Z',

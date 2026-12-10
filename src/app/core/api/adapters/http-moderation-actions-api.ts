@@ -69,6 +69,7 @@ export interface CaseDecisionRequest {
 
 export interface CaseDecisionReceipt {
   readonly caseId: string;
+  readonly moduleScope: ModuleScope;
   readonly caseRevision: number;
   readonly decisionKind: CaseDecisionName;
   readonly decidedAtUtc: string;
@@ -275,7 +276,7 @@ export class HttpModerationActionsApi {
     const name = caseDecisionKinds[decisionKind];
     if (
       body['caseId'] !== caseId ||
-      (Object.hasOwn(body, 'moduleScope') && body['moduleScope'] !== moduleScope) ||
+      body['moduleScope'] !== moduleScope ||
       body['state'] !== 'Decided' ||
       body['caseRevision'] !== caseRevision ||
       body['decisionKind'] !== name ||
@@ -283,7 +284,10 @@ export class HttpModerationActionsApi {
     ) {
       return { kind: 'unavailable' };
     }
-    return { kind: 'verified', value: { caseId, caseRevision, decisionKind: name, decidedAtUtc } };
+    return {
+      kind: 'verified',
+      value: { caseId, moduleScope, caseRevision, decisionKind: name, decidedAtUtc },
+    };
   }
 
   async verifyCaseReceipt(
@@ -291,8 +295,14 @@ export class HttpModerationActionsApi {
     receipt: CaseDecisionReceipt,
     token: string,
   ): Promise<boolean> {
-    if (!isModerationId(caseId) || !isModuleScope(moduleScope) || receipt.caseId !== caseId)
+    if (
+      !isModerationId(caseId) ||
+      !isModuleScope(moduleScope) ||
+      receipt.caseId !== caseId ||
+      receipt.moduleScope !== moduleScope
+    ) {
       return false;
+    }
     const result = await this.authApi.reviewGet(
       `/api/v1/moderation/cases/${caseId}?moduleScope=${encodeURIComponent(moduleScope)}`,
       token,
