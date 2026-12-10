@@ -130,9 +130,11 @@
           <input
             type="text"
             aria-label="Target subject"
+            aria-required="true"
             [value]="targetSubject()"
             [disabled]="mutationStatus() === 'submitting'"
             [attr.aria-invalid]="targetSubject().trim() && !validSubject() ? 'true' : null"
+            [attr.aria-describedby]="targetSubject().trim() && !validSubject() ? 'roles-subject-error' : null"
             (input)="targetSubject.set($any($event.target).value); clearMutationFeedback()"
           />
         </label>
@@ -141,6 +143,7 @@
           <input
             type="text"
             aria-label="Target permission"
+            aria-required="true"
             [value]="targetPermission()"
             [disabled]="mutationStatus() === 'submitting'"
             (input)="targetPermission.set($any($event.target).value); clearMutationFeedback()"
@@ -163,7 +166,7 @@
           Revoke Permission
         </button>
         @if (targetSubject().trim() && !validSubject()) {
-          <p role="status">Enter a valid subject UUID.</p>
+          <p id="roles-subject-error" role="status">Enter a valid subject UUID.</p>
         }
         <span role="status" data-testid="roles-mutation-status">{{ mutationStatus() }}</span>
       </div>

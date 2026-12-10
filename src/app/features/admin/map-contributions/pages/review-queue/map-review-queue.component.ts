@@ -46,6 +46,8 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   override readonly requiredModule = 'hobbies' as const;
   readonly selectedAttractionId = signal('');
   readonly selectedContributionId = signal('');
+  readonly validAttractionId = computed(() => isNonEmptyUuid(this.selectedAttractionId().trim()));
+  readonly validContributionId = computed(() => isNonEmptyUuid(this.selectedContributionId().trim()));
   readonly selectedAction = signal<MapModerationReviewAction>(1);
   private readonly result = signal<{
     owner: AuthState;

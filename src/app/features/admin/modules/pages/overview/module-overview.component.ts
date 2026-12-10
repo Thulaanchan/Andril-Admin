@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ReviewPresentation } from '../../../../../shared/components/review-presentation/review-presentation';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
 import { ModalComponent } from '../../../../../shared/components/modal/modal.component';
@@ -10,6 +10,7 @@ import {
   LearningCataloguePublishPayload,
 } from '../../../../../core/api/adapters/http-learning-catalogue-admin-api';
 import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
+import { AuthState } from '../../../../../core/models/auth/auth-state';
 import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
 @Component({
   selector: 'app-module-overview',
@@ -23,45 +24,20 @@ export class ModuleOverviewComponent extends ReviewPresentation {
   private readonly accessToken = inject(ADMIN_ACCESS_TOKEN);
   private readonly sessionBoundary = inject(SessionBoundary);
 
-  readonly publishStatus = signal<
-    'idle' | 'submitting' | 'verified' | 'denied' | 'not-found' | 'unavailable'
-  >('idle');
-  readonly skillSlug = signal('');
-  readonly skillDisplayName = signal('');
-  readonly skillCategory = signal('General');
+  private readonly publication = signal<{
+    readonly owner: AuthState;
+    readonly status: 'submitting' | LearningCatalogueAdminResult['kind'];
+  } | null>(null);
+  readonly publishStatus = computed(() => {
+    const publication = this.publication();
+    return publication?.owner === this.sessionBoundary.state() ? publication.status : 'idle';
+  });
 
-  canPublishCatalogue(): boolean {
-    return (
-      this.sessionBoundary.hasSession() &&
-      this.sessionBoundary.allows('learning.catalogue.publish', 'learning') &&
-      !!this.accessToken()
-    );
-  }
-
-  async submitCataloguePublication(): Promise<LearningCatalogueAdminResult> {
-    const categoryId = crypto.randomUUID();
-    return this.publishLearningCatalogue(
-      {
-        revision: this.skillSlug().trim(),
-        approvalReference: `admin-pub-${Date.now()}`,
-        categories: [
-          {
-            categoryId,
-            name: this.skillCategory().trim() || 'General',
-          },
-        ],
-        skills: [
-          {
-            skillId: crypto.randomUUID(),
-            categoryId,
-            name: this.skillDisplayName().trim(),
-            approved: true,
-            status: 1,
-          },
-        ],
-      },
-      crypto.randomUUID(),
-    );
+  private authorizedToken(): string | null {
+    return this.sessionBoundary.hasSession() &&
+      this.sessionBoundary.allows('learning.catalogue.publish', 'learning')
+      ? this.accessToken()
+      : null;
   }
 
   distributionPercent(key: string): number | null {
@@ -79,25 +55,28 @@ export class ModuleOverviewComponent extends ReviewPresentation {
     payload: LearningCataloguePublishPayload,
     idempotencyKey: string,
   ): Promise<LearningCatalogueAdminResult> {
-    if (
-      !this.sessionBoundary.hasSession() ||
-      !this.sessionBoundary.allows('learning.catalogue.publish', 'learning')
-    ) {
-      this.publishStatus.set('denied');
-      return { kind: 'denied' };
-    }
-    const token = this.accessToken();
+    if (this.publishStatus() === 'submitting') return { kind: 'denied' };
+    const token = this.authorizedToken();
+    const owner = this.sessionBoundary.state();
     if (!token) {
-      this.publishStatus.set('denied');
+      this.publication.set({ owner, status: 'denied' });
       return { kind: 'denied' };
     }
-    this.publishStatus.set('submitting');
-    const res = await this.catalogueApi.publishCatalogue(
-      payload,
-      idempotencyKey,
-      token,
-    );
-    this.publishStatus.set(res.kind);
-    return res;
+
+    const request = { owner, status: 'submitting' } as const;
+    this.publication.set(request);
+    let result: LearningCatalogueAdminResult;
+    try {
+      result = await this.catalogueApi.publishCatalogue(payload, idempotencyKey, token);
+    } catch {
+      result = { kind: 'unavailable' };
+    }
+    if (this.publication() !== request) return { kind: 'unavailable' };
+    if (this.sessionBoundary.state() !== owner || this.authorizedToken() !== token) {
+      this.publication.set(null);
+      return { kind: 'unavailable' };
+    }
+    this.publication.set({ owner, status: result.kind });
+    return result;
   }
 }

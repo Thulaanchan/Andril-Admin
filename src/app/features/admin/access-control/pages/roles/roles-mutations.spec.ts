@@ -20,7 +20,8 @@ describe('RolesComponent runtime wiring', () => {
     TestBed.resetTestingModule();
     const state = signal<AuthState>({ status: authorized ? 'authenticated' : 'unauthenticated' });
     const hasSession = () => state().status === 'authenticated';
-    const revokeSpy = vi.fn().mockResolvedValue({ kind: 'verified', value: {} });
+    const applied = { kind: 'verified', value: { outcome: 'Applied' } };
+    const revokeSpy = vi.fn().mockResolvedValue(applied);
     TestBed.configureTestingModule({
       imports: [RolesComponent],
       providers: [
@@ -39,7 +40,7 @@ describe('RolesComponent runtime wiring', () => {
         {
           provide: HttpAccessControlMutationsApi,
           useValue: {
-            grantPermission: grantSpy.mockResolvedValue({ kind: 'verified', value: {} }),
+            grantPermission: grantSpy.mockResolvedValue(applied),
             revokePermission: revokeSpy,
           },
         },
@@ -77,7 +78,7 @@ describe('RolesComponent runtime wiring', () => {
     await cmp.revokePermission(grant);
     const calls = grantSpy.mock.calls.length;
     const revokeCalls = revokeSpy.mock.calls.length;
-    finish({ kind: 'verified', value: {} });
+    finish({ kind: 'verified', value: { outcome: 'Applied' } });
     await pending;
     expect(calls).toBe(1);
     expect(revokeCalls).toBe(0);
@@ -90,9 +91,57 @@ describe('RolesComponent runtime wiring', () => {
     grantSpy.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     const pending = cmp.grantPermission(grant);
     state.set({ status: 'unauthenticated' });
-    finish({ kind: 'verified', value: {} });
-    expect(await pending).not.toEqual({ kind: 'verified', value: {} });
+    finish({ kind: 'verified', value: { outcome: 'Applied' } });
+    expect(await pending).toEqual({ kind: 'unavailable' });
     expect(cmp.mutationStatus()).toBe('idle');
+  });
+
+  it('reuses the same request key for an explicit retry of an unconfirmed grant', async () => {
+    const grantSpy = vi.fn();
+    const { cmp } = setup(true, grantSpy);
+    grantSpy
+      .mockResolvedValueOnce({ kind: 'unavailable' })
+      .mockResolvedValueOnce({ kind: 'verified', value: { outcome: 'Replayed' } });
+    cmp.targetModuleScope.set('hobbies');
+    cmp.targetSubject.set(SUBJECT_ID);
+    cmp.targetPermission.set(grant.permission);
+    expect((await cmp.submitGrant()).kind).toBe('unavailable');
+    expect(grantSpy).toHaveBeenCalledOnce();
+    expect((await cmp.submitGrant()).kind).toBe('verified');
+    expect(grantSpy).toHaveBeenCalledTimes(2);
+    expect(grantSpy.mock.calls[1][0]).toEqual(grantSpy.mock.calls[0][0]);
+  });
+
+  it('preserves an unconfirmed grant key while allowing a separate target to be submitted', async () => {
+    const grantSpy = vi.fn();
+    const { cmp } = setup(true, grantSpy);
+    grantSpy.mockResolvedValueOnce({ kind: 'unavailable' });
+    cmp.targetModuleScope.set('hobbies');
+    cmp.targetSubject.set(SUBJECT_ID);
+    cmp.targetPermission.set(grant.permission);
+    expect((await cmp.submitGrant()).kind).toBe('unavailable');
+
+    cmp.targetSubject.set('33333333-3333-4333-8333-333333333333');
+    expect((await cmp.submitGrant()).kind).toBe('verified');
+    expect(grantSpy.mock.calls[1][0].requestKey).not.toBe(grantSpy.mock.calls[0][0].requestKey);
+
+    cmp.targetSubject.set(SUBJECT_ID);
+    expect((await cmp.submitGrant()).kind).toBe('verified');
+    expect(grantSpy.mock.calls[2][0]).toEqual(grantSpy.mock.calls[0][0]);
+  });
+
+  it('does not reuse an unconfirmed grant key for a replacement session', async () => {
+    const grantSpy = vi.fn();
+    const { cmp, state } = setup(true, grantSpy);
+    grantSpy.mockResolvedValueOnce({ kind: 'unavailable' });
+    cmp.targetModuleScope.set('hobbies');
+    cmp.targetSubject.set(SUBJECT_ID);
+    cmp.targetPermission.set(grant.permission);
+
+    expect((await cmp.submitGrant()).kind).toBe('unavailable');
+    state.set({ status: 'authenticated' });
+    expect((await cmp.submitGrant()).kind).toBe('verified');
+    expect(grantSpy.mock.calls[1][0].requestKey).not.toBe(grantSpy.mock.calls[0][0].requestKey);
   });
 
   it('keeps the rendered grant button disabled for a malformed subject', () => {
@@ -110,6 +159,9 @@ describe('RolesComponent runtime wiring', () => {
     fixture.detectChanges();
     const button = controls.querySelector<HTMLButtonElement>('.button-primary')!;
     expect(button.disabled).toBe(true);
+    expect(subject.getAttribute('aria-invalid')).toBe('true');
+    expect(controls.querySelector('#' + subject.getAttribute('aria-describedby'))?.textContent)
+      .toContain('Enter a valid subject UUID.');
     button.click();
     expect(grantSpy).not.toHaveBeenCalled();
   });

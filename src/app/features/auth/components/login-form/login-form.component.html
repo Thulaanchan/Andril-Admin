@@ -46,11 +46,13 @@
           autocomplete="username"
           placeholder="Administrative email"
           [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-          aria-describedby="email-error"
+          [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null"
         />
       </div>
       @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span id="email-error" class="form-error">Enter a valid email address.</span>
+        <span id="email-error" class="form-error">
+          {{ form.controls.email.hasError('required') ? 'Enter your email address.' : 'Enter a valid email address.' }}
+        </span>
       }
     </div>
     <div class="form-group">
@@ -68,7 +70,7 @@
           autocomplete="current-password"
           placeholder="Enter administrative password"
           [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
-          aria-describedby="password-error"
+          [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null"
         /><button
           class="visibility"
           type="button"

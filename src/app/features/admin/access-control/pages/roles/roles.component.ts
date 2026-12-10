@@ -5,6 +5,7 @@ import { ModalComponent } from '../../../../../shared/components/modal/modal.com
 import { ReviewView } from '../../../../../shared/components/review-presentation/review-view';
 import { projectRolesReview } from '../../services/roles-review-policy';
 import {
+  AccessControlMutationPayload,
   AccessControlMutationResult,
   HttpAccessControlMutationsApi,
 } from '../../../../../core/api/adapters/http-access-control-mutations-api';
@@ -44,29 +45,45 @@ export class RolesComponent {
   readonly targetModuleScope = signal<ModuleScope>('social');
   readonly validSubject = computed(() => isNonEmptyUuid(this.targetSubject().trim()));
   readonly validTarget = computed(() => this.validSubject() && !!this.targetPermission().trim());
+  private readonly requestKeys = new WeakMap<AuthState, Map<string, string>>();
 
   canMutateGrant(permission: 'admin.grant.issue' | 'admin.grant.revoke'): boolean {
     return !!this.authorizedToken(permission, this.targetModuleScope());
   }
 
   async submitGrant(): Promise<AccessControlMutationResult> {
-    if (!this.validTarget()) return { kind: 'denied' };
-    return this.grantPermission({
-      requestKey: crypto.randomUUID(),
-      targetSubject: this.targetSubject().trim(),
-      permission: this.targetPermission().trim(),
-      moduleScope: this.targetModuleScope(),
-    });
+    return this.submitForm('grant');
   }
 
   async submitRevoke(): Promise<AccessControlMutationResult> {
-    if (!this.validTarget()) return { kind: 'denied' };
-    return this.revokePermission({
-      requestKey: crypto.randomUUID(),
-      targetSubject: this.targetSubject().trim(),
-      permission: this.targetPermission().trim(),
-      moduleScope: this.targetModuleScope(),
-    });
+    return this.submitForm('revoke');
+  }
+
+  private async submitForm(command: 'grant' | 'revoke'): Promise<AccessControlMutationResult> {
+    if (!this.validTarget() || this.mutationStatus() === 'submitting') return { kind: 'denied' };
+    const owner = this.sessionBoundary.state();
+    const targetSubject = this.targetSubject().trim().toLowerCase();
+    const permission = this.targetPermission().trim();
+    const moduleScope = this.targetModuleScope();
+    const formKey = JSON.stringify([command, targetSubject, permission, moduleScope]);
+    const requestKeys = this.requestKeys.get(owner) ?? new Map<string, string>();
+    let requestKey: string;
+    try {
+      requestKey = requestKeys.get(formKey) ?? crypto.randomUUID();
+    } catch {
+      this.mutation.set({ owner, status: 'unavailable' });
+      return { kind: 'unavailable' };
+    }
+    requestKeys.set(formKey, requestKey);
+    this.requestKeys.set(owner, requestKeys);
+    const payload = { targetSubject, permission, moduleScope, requestKey };
+    const result = await (command === 'grant'
+      ? this.grantPermission(payload)
+      : this.revokePermission(payload));
+    if (result.kind !== 'unavailable' || this.sessionBoundary.state() !== owner) {
+      requestKeys.delete(formKey);
+    }
+    return result;
   }
 
   private authorizedToken(permission: string, moduleScope?: ModuleScope | null): string | null {
@@ -79,24 +96,15 @@ export class RolesComponent {
     return this.accessToken();
   }
 
-  async grantPermission(payload: {
-    requestKey: string;
-    targetSubject: string;
-    permission: string;
-    moduleScope?: ModuleScope | null;
-    expiresAtUtc?: string | null;
-  }): Promise<AccessControlMutationResult> {
+  async grantPermission(
+    payload: AccessControlMutationPayload & { readonly expiresAtUtc?: string | null },
+  ): Promise<AccessControlMutationResult> {
     return this.runMutation('admin.grant.issue', payload.moduleScope, (token) =>
       this.accessControlApi.grantPermission(payload, token),
     );
   }
 
-  async revokePermission(payload: {
-    requestKey: string;
-    targetSubject: string;
-    permission: string;
-    moduleScope?: ModuleScope | null;
-  }): Promise<AccessControlMutationResult> {
+  async revokePermission(payload: AccessControlMutationPayload): Promise<AccessControlMutationResult> {
     return this.runMutation('admin.grant.revoke', payload.moduleScope, (token) =>
       this.accessControlApi.revokePermission(payload, token),
     );

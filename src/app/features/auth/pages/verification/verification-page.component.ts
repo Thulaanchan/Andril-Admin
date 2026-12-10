@@ -3,6 +3,7 @@ import {
   ElementRef,
   QueryList,
   ViewChildren,
+  effect,
   input,
   output,
   signal,
@@ -26,12 +27,33 @@ export class VerificationPageComponent {
   readonly cancelled = output<void>();
   readonly values = signal<string[]>([]);
   readonly inputError = signal(false);
+  private readonly codeChallenge = signal<VerificationChallenge | null>(null);
   @ViewChildren('codeInput') private inputs!: QueryList<ElementRef<HTMLInputElement>>;
+
+  constructor() {
+    effect(() => {
+      const challenge = this.challenge();
+      this.clearCode();
+      this.codeChallenge.set(challenge);
+    });
+  }
+
   slots(): number[] {
     return Array.from({ length: this.challenge()?.length ?? 6 }, (_, index) => index);
   }
   disabled(): boolean {
-    return !this.challenge() || ['expired', 'loading', 'unavailable'].includes(this.view());
+    const challenge = this.challenge();
+    return !challenge || this.codeChallenge() !== challenge || this.expired() ||
+      this.view() === 'loading' || this.view() === 'unavailable';
+  }
+  expired(): boolean {
+    const challenge = this.challenge();
+    return this.view() === 'expired' || (!!challenge &&
+      (!Number.isFinite(challenge.expiresAt) || challenge.expiresAt <= Date.now()));
+  }
+  codeInvalid(): boolean {
+    return !this.expired() &&
+      (this.view() === 'invalid' || !!this.challenge()?.invalidCode || this.inputError());
   }
   onInput(event: Event, index: number): void {
     const element = event.target as HTMLInputElement;
@@ -68,23 +90,41 @@ export class VerificationPageComponent {
   }
   submit(event: Event): void {
     event.preventDefault();
-    if (this.disabled()) return;
-    const code = this.values().join('');
-    if (code.length !== this.challenge()!.length) {
+    const challenge = this.challenge();
+    if (!challenge || this.disabled()) return;
+    const values = this.values();
+    const alphabet = challenge.alphabet === 'numeric' ? /^[0-9]$/ : /^[a-zA-Z0-9]$/;
+    if (values.length !== challenge.length || this.slots().some((index) => !alphabet.test(values[index] ?? ''))) {
       this.inputError.set(true);
       return;
     }
-    this.values.set([]);
-    this.verifyRequested.emit(code);
+    this.clearCode();
+    this.verifyRequested.emit(values.join(''));
+  }
+  chooseFactor(factorId: string): void {
+    const challenge = this.challenge();
+    if (
+      this.disabled() ||
+      !challenge ||
+      challenge.factorId === factorId ||
+      !challenge.factors?.some((factor) => factor.id === factorId)
+    ) return;
+    this.clearCode();
+    this.factorSelected.emit(factorId);
   }
   resend(): void {
     if (!this.disabled() && this.resendAvailable()) {
-      this.values.set([]);
+      this.clearCode();
       this.resendRequested.emit();
     }
   }
   cancel(): void {
-    this.values.set([]);
+    this.clearCode();
     this.cancelled.emit();
+  }
+
+  private clearCode(): void {
+    this.values.set([]);
+    this.inputError.set(false);
   }
 }

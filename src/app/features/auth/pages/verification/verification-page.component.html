@@ -106,14 +106,18 @@
       @if (view() === 'unavailable') {
         <p class="notice" role="status">Administrative verification is currently unavailable.</p>
       }
-      @if (view() === 'expired') {
-        <p class="notice" role="alert">
+      @if (expired()) {
+        <p id="verification-expired" class="notice" role="alert">
           Your verification challenge has expired. Return to Admin Login.
         </p>
       }
-      @if (view() === 'invalid' || challenge()?.invalidCode || inputError()) {
-        <p class="notice error" role="alert">
-          The verification code was not accepted. Check the challenge and try again.
+      @if (codeInvalid()) {
+        <p id="verification-error" class="notice error" role="alert">
+          @if (inputError()) {
+            Enter all {{ slots().length }} verification code characters shown by your authenticator.
+          } @else {
+            The verification code was not accepted. Check the challenge and try again.
+          }
         </p>
       }
       <div class="account-pill">
@@ -136,7 +140,7 @@
             <label for="admin-factor">Authenticator</label>
             <select
               id="admin-factor"
-              (change)="values.set([]); factorSelected.emit($any($event.target).value)"
+              (change)="chooseFactor($any($event.target).value)"
             >
               @for (factor of challenge()?.factors; track factor.id) {
                 <option [value]="factor.id" [selected]="factor.id === challenge()?.factorId">
@@ -166,7 +170,8 @@
                 [attr.inputmode]="challenge()?.alphabet === 'numeric' ? 'numeric' : 'text'"
                 maxlength="1"
                 autocomplete="off"
-                [attr.aria-invalid]="view() === 'invalid' || challenge()?.invalidCode || inputError()"
+                [attr.aria-invalid]="codeInvalid()"
+                [attr.aria-describedby]="expired() ? 'verification-expired' : codeInvalid() ? 'verification-error' : null"
                 (input)="onInput($event, index)"
                 (keydown)="onKey($event, index)"
                 (paste)="onPaste($event)"

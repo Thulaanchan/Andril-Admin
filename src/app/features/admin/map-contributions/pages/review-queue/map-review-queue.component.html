@@ -809,18 +809,24 @@
   @if (canModerateMap()) {
     <section class="h-screen screen-ad10" aria-labelledby="map-operator-heading">
       <h2 id="map-operator-heading">Review a pending contribution</h2>
-      <p>Enter the exact identifiers to load a pending record for human review.</p>
+      <p id="map-lookup-guidance">Enter both the attraction UUID and contribution UUID to load a pending record for human review.</p>
       <div class="operator-action-bar">
         <label>
           Attraction ID
           <input type="text" autocomplete="off" [disabled]="busy()"
             [value]="selectedAttractionId()"
+            aria-required="true"
+            aria-describedby="map-lookup-guidance"
+            [attr.aria-invalid]="selectedAttractionId().trim() && !validAttractionId() ? 'true' : null"
             (input)="selectedAttractionId.set($any($event.target).value); clearPending()" />
         </label>
         <label>
           Contribution ID
           <input type="text" autocomplete="off" [disabled]="busy()"
             [value]="selectedContributionId()"
+            aria-required="true"
+            aria-describedby="map-lookup-guidance"
+            [attr.aria-invalid]="selectedContributionId().trim() && !validContributionId() ? 'true' : null"
             (input)="selectedContributionId.set($any($event.target).value); clearPending()" />
         </label>
         <button type="button" class="btn-secondary" (click)="inspectSelectedContribution()"

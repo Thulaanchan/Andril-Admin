@@ -164,6 +164,15 @@ describe('Map moderation workflow', () => {
     component.selectedContributionId.set('invalid');
     await component.inspectSelectedContribution();
     fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const [attraction, contribution] = page.querySelectorAll<HTMLInputElement>(
+      'section[aria-labelledby=map-operator-heading] input',
+    );
+    expect(attraction.getAttribute('aria-invalid')).toBeNull();
+    expect(contribution.getAttribute('aria-invalid')).toBe('true');
+    const guidance = contribution.getAttribute('aria-describedby');
+    expect(guidance).toBeTruthy();
+    expect(page.querySelector('#' + guidance)?.textContent).toContain('UUID');
     expect(fixture.nativeElement.querySelector('[role="status"]').textContent)
       .toContain('Enter a valid UUID');
     expect(api.getPendingContribution).not.toHaveBeenCalled();

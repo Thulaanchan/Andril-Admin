@@ -14,6 +14,13 @@ describe('AD07 canonical presentation without operational authority', () => {
     expect(f.nativeElement.querySelector('h1').textContent).toBe('Module Management & Governance');
     expect(f.nativeElement.querySelectorAll('app-admin-shell')).toHaveLength(1);
   });
+  it('keeps catalogue publication unavailable without an approved revision and Product reference', () => {
+    const f = setup();
+    const page: HTMLElement = f.nativeElement;
+    const section = page.querySelector('[data-testid="module-overview-operator-actions"]')!;
+    expect(section.textContent).toContain('Catalogue publication requires an approved revision');
+    expect(section.querySelector('input, button')).toBeNull();
+  });
   it.each(['unavailable', 'loading', 'empty', 'denied', 'error', 'not-found'])(
     'suppresses business data in %s state',
     (status) => {
