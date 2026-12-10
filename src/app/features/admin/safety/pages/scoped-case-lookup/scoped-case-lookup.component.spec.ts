@@ -1,9 +1,13 @@
-import { ActivatedRoute, Router } from '@angular/router';
+import { signal } from '@angular/core';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { routes } from '../../../../../app.routes';
 import { HttpModerationActionsApi } from '../../../../../core/api/adapters/http-moderation-actions-api';
 import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
 import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
+import { AdminReviewRouteComponent } from '../../../shell/pages/admin-review-route.component';
 import { ScopedCaseLookupComponent } from './scoped-case-lookup.component';
 
 describe('ScopedCaseLookupComponent', () => {
@@ -15,7 +19,8 @@ describe('ScopedCaseLookupComponent', () => {
       state: () => sessionState,
       hasSession: () => allowed,
       allows: (_permission: string, scope: string) => allowed && scope === moduleScope,
-      allowsRoute: (path: string) => path === `moderation/cases/${moduleScope}`,
+      allowsRoute: (path: string) =>
+        path === `moderation/cases/${moduleScope}` || path === `moderation/cases/${moduleScope}/:id`,
       revalidate: async () => allowed,
     };
     const moderationApi = {
@@ -130,5 +135,124 @@ describe('ScopedCaseLookupComponent', () => {
     component.caseId.set('11111111-1111-4111-8111-111111111111');
     expect(await component.openCase()).toBe(true);
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Scoped case lookup control interactions', () => {
+  const caseId = '11111111-1111-4111-8111-111111111111';
+  const caseRecord = {
+    caseId,
+    sourceReportId: '22222222-2222-4222-8222-222222222222',
+    moduleScope: 'learning',
+    state: 'Open',
+    caseRevision: 1,
+    assignmentRevision: 1,
+    evidenceRevision: 1,
+    assignedReviewerAccountId: null,
+    decisionKind: null,
+    decidedAtUtc: null,
+  };
+
+  async function openQueue() {
+    const path = '/moderation/cases/learning';
+    const scopeGranted = signal(true);
+    const detailMapped = signal(true);
+    const active = { status: 'authenticated' } as const;
+    const session = {
+      state: () => active,
+      hasSession: () => true,
+      allows: (permission: string, module: string) =>
+        scopeGranted() && permission === 'moderation.case.read' && module === 'learning',
+      allowsRoute: (route: string) =>
+        route === path.slice(1) || (route === path.slice(1) + '/:id' && detailMapped()),
+      revalidate: async () => true,
+    };
+    const moderationApi = {
+      queueAvailable: true,
+      listCases: vi.fn().mockResolvedValue({ kind: 'verified', value: [] }),
+    };
+    const interactionRoutes = routes.map((route) =>
+      route.path === path.slice(1) + '/:id'
+        ? { ...route, component: AdminReviewRouteComponent, loadComponent: undefined }
+        : route,
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(interactionRoutes),
+        { provide: SessionBoundary, useValue: session },
+        { provide: HttpModerationActionsApi, useValue: moderationApi },
+        { provide: ADMIN_ACCESS_TOKEN, useValue: () => 'aaa.bbb.ccc' },
+      ],
+    });
+    const harness = await RouterTestingHarness.create(path);
+    const element = harness.routeNativeElement!;
+    async function rendered(selector: string, text: string) {
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(element.querySelector(selector)?.textContent).toContain(text);
+      });
+    }
+    await rendered('.case-queue [role="status"]', 'No cases');
+    return { harness, element, path, moderationApi, detailMapped, scopeGranted, rendered };
+  }
+
+  it('validates the rendered lookup form and disables submission when authority changes', async () => {
+    const { harness, element, detailMapped, scopeGranted, path } = await openQueue();
+    const form = element.querySelector<HTMLFormElement>('.lookup-form')!;
+    const input = form.querySelector<HTMLInputElement>('input')!;
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+
+    input.value = 'invalid';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(submit.disabled).toBe(true);
+    input.value = caseId;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    expect(submit.disabled).toBe(false);
+
+    detailMapped.set(false);
+    harness.detectChanges();
+    expect(submit.disabled).toBe(true);
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(router.url).toBe(path);
+
+    detailMapped.set(true);
+    scopeGranted.set(false);
+    harness.detectChanges();
+    expect(submit.disabled).toBe(true);
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('retries a queue error from the Refresh button and opens a returned case', async () => {
+    const { element, path, moderationApi, rendered, detailMapped, harness } = await openQueue();
+    const refresh = element.querySelector<HTMLButtonElement>('.queue-heading button')!;
+    moderationApi.listCases.mockResolvedValueOnce({ kind: 'unavailable' });
+    refresh.click();
+    harness.detectChanges();
+    expect(refresh.disabled).toBe(true);
+    await rendered('.case-queue [role="alert"]', 'moderation queue is unavailable');
+
+    moderationApi.listCases.mockResolvedValueOnce({ kind: 'verified', value: [caseRecord] });
+    refresh.click();
+    await rendered('.case-row', caseId);
+    const row = element.querySelector<HTMLButtonElement>('.case-row')!;
+    detailMapped.set(false);
+    harness.detectChanges();
+    expect(row.disabled).toBe(true);
+    detailMapped.set(true);
+    harness.detectChanges();
+    expect(row.disabled).toBe(false);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    row.click();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith([path, caseId]);
+    expect(await navigate.mock.results[0].value).toBe(true);
+    expect(router.url).toBe(path + '/' + caseId);
   });
 });

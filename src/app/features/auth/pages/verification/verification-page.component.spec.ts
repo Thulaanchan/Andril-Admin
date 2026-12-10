@@ -30,6 +30,31 @@ describe('AD02 isolated presentation (no authority)', () => {
       'Character 1 of 8',
     );
   });
+  it('shows the active authenticator and clears the previous code on an explicit change', () => {
+    const f = setup();
+    f.componentRef.setInput('challenge', {
+      ...f.componentInstance.challenge(),
+      factorId: 'second-factor',
+      factors: [
+        { id: 'first-factor', label: 'First authenticator' },
+        { id: 'second-factor', label: 'Second authenticator' },
+      ],
+    });
+    f.detectChanges();
+    const select: HTMLSelectElement = f.nativeElement.querySelector('#admin-factor');
+    const selected = vi.fn();
+    const verify = vi.fn();
+    f.componentInstance.factorSelected.subscribe(selected);
+    f.componentInstance.verifyRequested.subscribe(verify);
+
+    expect(select.value).toBe('second-factor');
+    f.componentInstance.values.set('123456'.split(''));
+    select.value = 'first-factor';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(selected).toHaveBeenCalledExactlyOnceWith('first-factor');
+    expect(f.componentInstance.values()).toEqual([]);
+    expect(verify).not.toHaveBeenCalled();
+  });
   it('advances focus after a valid character and supports backspace', () => {
     const f = setup();
     const inputs = f.nativeElement.querySelectorAll('input.otp-box');

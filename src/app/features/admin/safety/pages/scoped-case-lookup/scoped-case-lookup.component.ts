@@ -144,10 +144,19 @@ export class ScopedCaseLookupComponent {
     }
   }
 
+  canOpenCase(): boolean {
+    const scope = this.moduleScope();
+    return (
+      !!scope &&
+      (scope !== 'social' || this.moderationApi.queueAvailable) &&
+      this.session.allows('moderation.case.read', scope) &&
+      this.session.allowsRoute(`moderation/cases/${scope}/:id`)
+    );
+  }
+
   openQueuedCase(item: ModerationCaseSummary): void {
     const scope = this.moduleScope();
-    if (!scope || item.moduleScope !== scope || !this.session.allows('moderation.case.read', scope))
-      return;
+    if (!scope || item.moduleScope !== scope || !this.canOpenCase()) return;
     void this.router.navigate([`/moderation/cases/${scope}`, item.caseId]);
   }
 
@@ -155,7 +164,7 @@ export class ScopedCaseLookupComponent {
     event?.preventDefault();
     const module = this.moduleScope();
     const caseId = this.caseId().trim().toLowerCase();
-    if (!module || !isNonEmptyUuid(caseId)) return false;
+    if (!module || !this.canOpenCase() || !isNonEmptyUuid(caseId)) return false;
     return this.router.navigate([`/moderation/cases/${module}`, caseId]);
   }
 }

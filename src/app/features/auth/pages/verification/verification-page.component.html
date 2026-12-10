@@ -136,11 +136,12 @@
             <label for="admin-factor">Authenticator</label>
             <select
               id="admin-factor"
-              [value]="challenge()?.factorId"
               (change)="values.set([]); factorSelected.emit($any($event.target).value)"
             >
               @for (factor of challenge()?.factors; track factor.id) {
-                <option [value]="factor.id">{{ factor.label }}</option>
+                <option [value]="factor.id" [selected]="factor.id === challenge()?.factorId">
+                  {{ factor.label }}
+                </option>
               }
             </select>
           }
