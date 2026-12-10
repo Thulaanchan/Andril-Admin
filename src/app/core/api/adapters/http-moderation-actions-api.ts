@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ModuleScope, isModuleScope } from '../../models/module-scope/module-scope';
 import { AdminAuthApi } from './admin-auth-api';
+import { BackendEndpoint } from '../backend-endpoint';
 import {
   isNonEmptyUuid as isModerationId,
   isUtcTimestamp as isCaseDecisionTime,
@@ -80,12 +81,21 @@ export type ModerationActionResult<T> =
 @Injectable({ providedIn: 'root' })
 export class HttpModerationActionsApi {
   private readonly authApi = inject(AdminAuthApi);
+  private readonly endpoint = inject(BackendEndpoint);
+
+  get queueAvailable(): boolean {
+    return (
+      this.endpoint.healthVerified &&
+      this.endpoint.adminBrowserConfig?.moderationCaseQueueEnabled === true
+    );
+  }
 
   async listCases(
     moduleScope: ModuleScope,
     token: string,
     limit = 25,
   ): Promise<ModerationActionResult<readonly ModerationCaseSummary[]>> {
+    if (!this.queueAvailable) return { kind: 'unavailable' };
     if (!isModuleScope(moduleScope) || !Number.isInteger(limit) || limit < 1 || limit > 50)
       return { kind: 'denied' };
     const result = await this.authApi.reviewGet(
@@ -265,6 +275,7 @@ export class HttpModerationActionsApi {
     const name = caseDecisionKinds[decisionKind];
     if (
       body['caseId'] !== caseId ||
+      (Object.hasOwn(body, 'moduleScope') && body['moduleScope'] !== moduleScope) ||
       body['state'] !== 'Decided' ||
       body['caseRevision'] !== caseRevision ||
       body['decisionKind'] !== name ||

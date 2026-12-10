@@ -50,7 +50,12 @@ export class ScopedCaseLookupComponent {
   );
   readonly availableModules = computed(() =>
     (['learning', 'hobbies', 'social'] as const)
-      .filter((scope) => this.session.allows('moderation.case.read', scope))
+      .filter(
+        (scope) =>
+          (scope !== 'social' || this.moderationApi.queueAvailable) &&
+          this.session.allowsRoute(`moderation/cases/${scope}`) &&
+          this.session.allows('moderation.case.read', scope),
+      )
       .map((scope) => ({
         scope,
         label: scope === 'learning' ? 'Learning' : scope === 'hobbies' ? 'Hobbies' : 'Social',
@@ -80,6 +85,10 @@ export class ScopedCaseLookupComponent {
     const session = this.session.state();
     const token = this.accessToken();
     const epoch = ++this.generation;
+    if (!this.moderationApi.queueAvailable) {
+      this.queue.set({ status: 'unavailable', cases: [] });
+      return;
+    }
     if (
       !scope ||
       !token ||
@@ -90,19 +99,30 @@ export class ScopedCaseLookupComponent {
       return;
     }
     this.queue.set({ status: 'loading', cases: [] });
+    const isActive = () => !this.lifetime.destroyed && epoch === this.generation;
+    const canRelease = () =>
+      this.session.state() === session &&
+      this.accessToken() === token &&
+      this.session.hasSession() &&
+      this.session.allows('moderation.case.read', scope);
+    const deny = () =>
+      this.queue.set({
+        status: this.session.state().status === 'expired' ? 'expired' : 'denied',
+        cases: [],
+      });
     try {
+      const current = await this.session.revalidate();
+      if (!isActive()) return;
+      if (!current || !canRelease()) {
+        deny();
+        return;
+      }
       const result = await this.moderationApi.listCases(scope, token);
-      if (this.lifetime.destroyed || epoch !== this.generation) return;
-      if (
-        this.session.state() !== session ||
-        this.accessToken() !== token ||
-        !this.session.hasSession() ||
-        !this.session.allows('moderation.case.read', scope)
-      ) {
-        this.queue.set({
-          status: this.session.state().status === 'expired' ? 'expired' : 'denied',
-          cases: [],
-        });
+      if (!isActive()) return;
+      const verified = result.kind !== 'verified' || (await this.session.revalidate());
+      if (!isActive()) return;
+      if (!verified || !canRelease()) {
+        deny();
         return;
       }
       if (result.kind === 'verified') {

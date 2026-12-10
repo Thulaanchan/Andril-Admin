@@ -10,6 +10,7 @@ import {
   authenticatedGuard,
   businessUnavailableGuard,
   adminAiSafetyReviewGuard,
+  moderationCaseQueueGuard,
   permissionGuard,
   verificationGuard,
 } from './core/guards/auth.guards';
@@ -291,7 +292,7 @@ export const routes: Routes = [
   },
   {
     path: 'moderation/cases/social',
-    canActivate: [authenticatedGuard, permissionGuard],
+    canActivate: [authenticatedGuard, moderationCaseQueueGuard, permissionGuard],
     data: {
       permission: 'moderation.case.read',
       module: 'social',
@@ -305,7 +306,7 @@ export const routes: Routes = [
   },
   {
     path: 'moderation/cases/social/:id',
-    canActivate: [authenticatedGuard, permissionGuard],
+    canActivate: [authenticatedGuard, moderationCaseQueueGuard, permissionGuard],
     data: {
       screen: 'AD14',
       permission: 'moderation.case.read',

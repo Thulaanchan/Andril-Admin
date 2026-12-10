@@ -15,8 +15,13 @@ describe('ScopedCaseLookupComponent', () => {
       state: () => sessionState,
       hasSession: () => allowed,
       allows: (_permission: string, scope: string) => allowed && scope === moduleScope,
+      allowsRoute: (path: string) => path === `moderation/cases/${moduleScope}`,
+      revalidate: async () => allowed,
     };
-    const moderationApi = { listCases: vi.fn().mockResolvedValue({ kind: 'verified', value: [] }) };
+    const moderationApi = {
+      queueAvailable: true,
+      listCases: vi.fn().mockResolvedValue({ kind: 'verified', value: [] }),
+    };
     TestBed.overrideComponent(ScopedCaseLookupComponent, { set: { template: '' } });
     TestBed.configureTestingModule({
       imports: [ScopedCaseLookupComponent],
@@ -92,7 +97,7 @@ describe('ScopedCaseLookupComponent', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('loads only the route-bound module queue and clears stale data on session change', async () => {
+  it('loads only the route-bound module queue', async () => {
     const { fixture, moderationApi } = setup('learning');
     await fixture.componentInstance.refreshQueue();
     expect(moderationApi.listCases).toHaveBeenLastCalledWith('learning', 'aaa.bbb.ccc');
@@ -107,9 +112,23 @@ describe('ScopedCaseLookupComponent', () => {
       }),
     );
     const pending = fixture.componentInstance.refreshQueue();
+    await Promise.resolve();
+    expect(moderationApi.listCases).toHaveBeenCalledTimes(1);
     revoke();
     release({ kind: 'verified', value: [] });
     await pending;
     expect(fixture.componentInstance.queue()).toEqual({ status: 'denied', cases: [] });
+  });
+
+  it('leaves known case lookup usable when the queue is unavailable', async () => {
+    const { fixture, moderationApi, navigate } = setup('hobbies');
+    moderationApi.queueAvailable = false;
+    const component = fixture.componentInstance;
+    await component.refreshQueue();
+    expect(component.queue()).toEqual({ status: 'unavailable', cases: [] });
+    expect(moderationApi.listCases).not.toHaveBeenCalled();
+    component.caseId.set('11111111-1111-4111-8111-111111111111');
+    expect(await component.openCase()).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });

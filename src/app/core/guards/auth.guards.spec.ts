@@ -14,8 +14,23 @@ import {
   verificationGuard,
   permissionGuard,
   businessUnavailableGuard,
+  moderationCaseQueueGuard,
 } from './auth.guards';
 describe('Admin guard boundaries', () => {
+  it('keeps Social case routes unavailable unless the queue is enabled and the backend is healthy', () => {
+    const endpoint = { healthVerified: false, adminBrowserConfig: { moderationCaseQueueEnabled: false } };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: BackendEndpoint, useValue: endpoint }],
+    });
+    const run = () => TestBed.runInInjectionContext(() =>
+      moderationCaseQueueGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    );
+    expect(run().toString()).toBe('/service-unavailable');
+    endpoint.healthVerified = true;
+    expect(run().toString()).toBe('/service-unavailable');
+    endpoint.adminBrowserConfig.moderationCaseQueueEnabled = true;
+    expect(run()).toBe(true);
+  });
   it('uses the matched canonical route policy after current-session validation', async () => {
     const session = {
       hasSession: () => true,

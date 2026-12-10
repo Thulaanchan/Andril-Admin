@@ -25,6 +25,14 @@ export const permissionGuard: CanActivateFn = (route) => {
 export const businessUnavailableGuard: CanActivateFn = () =>
   inject(Router).parseUrl('/service-unavailable');
 
+export const moderationCaseQueueGuard: CanActivateFn = () => {
+  const endpoint = inject(BackendEndpoint);
+  return (
+    (endpoint.healthVerified && endpoint.adminBrowserConfig?.moderationCaseQueueEnabled === true) ||
+    inject(Router).parseUrl('/service-unavailable')
+  );
+};
+
 // AI Safety remains denied unless its read and decision runtime has an explicit deployment opt-in.
 export const adminAiSafetyReviewGuard: CanActivateFn = (route) => {
   const endpoint = inject(BackendEndpoint);

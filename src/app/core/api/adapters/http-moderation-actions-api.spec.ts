@@ -46,14 +46,37 @@ describe('HttpModerationActionsApi', () => {
     globalThis.fetch = originalFetch;
   });
 
-  function setup() {
+  function setup(queueEnabled = true) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: BackendEndpoint, useValue: { apiBaseUrl: 'https://api.example.invalid' } },
+        {
+          provide: BackendEndpoint,
+          useValue: {
+            apiBaseUrl: 'https://api.example.invalid',
+            healthVerified: true,
+            adminBrowserConfig: queueEnabled ? { moderationCaseQueueEnabled: true } : {},
+          },
+        },
       ],
     });
     return TestBed.inject(HttpModerationActionsApi);
   }
+
+  it('does not request queue data without a deployment opt-in', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    expect(await setup(false).listCases('social', token)).toEqual({ kind: 'unavailable' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a decision receipt that explicitly names a different module', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(Response.json({ ...response, moduleScope: 'learning' }));
+    expect(await setup().recordCaseDecision(record, command, token)).toEqual({
+      kind: 'unavailable',
+    });
+  });
 
   it('reads bounded module metadata from the verified queue contract', async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ cases: [queuedCase] }));
