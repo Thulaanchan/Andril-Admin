@@ -107,8 +107,9 @@ export class SupabaseAdminProvider implements AuthProvider {
   async readReview(read: AdminRead, session: VerifiedSession, signal: AbortSignal): Promise<AdminReadResult> {
     const attempt = this.active;
     const identity = attempt?.identity;
+    const { permission } = adminReads[read];
     const authorized = () => this.readEnabled(read) && session.grants.some(
-      (grant) => grant.permission === adminReads[read].permission && grant.module === undefined,
+      (grant) => grant.permission === permission && grant.module === undefined,
     );
     if (!authorized()) return { kind: 'forbidden' };
     if (!attempt?.verified || !identity || identity.subject.toLowerCase() !== session.subject ||
@@ -126,10 +127,14 @@ export class SupabaseAdminProvider implements AuthProvider {
     if (!stillCurrent()) return { kind: 'unauthorized' };
     if (result.kind !== 'ready' && result.kind !== 'empty') return result;
 
+    const grant = await this.api.permission(identity.token, permission);
+    if (!stillCurrent()) return { kind: 'unauthorized' };
     const after = await this.api.currentSession(identity.token, identity.sessionId);
     if (!stillCurrent() || after.kind === 'denied') return { kind: 'unauthorized' };
     if (after.kind !== 'verified') return unavailable;
-    return before.value.revision === after.value.revision ? result : { kind: 'unauthorized' };
+    if (before.value.revision !== after.value.revision) return { kind: 'unauthorized' };
+    if (grant.kind === 'unavailable') return unavailable;
+    return grant.kind === 'verified' && grant.value ? result : { kind: 'forbidden' };
   }
 
   clear(): void {

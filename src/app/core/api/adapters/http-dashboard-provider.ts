@@ -30,13 +30,10 @@ export class HttpDashboardProvider implements DashboardProvider {
     if (!token || !bearer.test(token) || !this.session.allows(permission))
       return { status: 'denied' };
 
+    const stillCurrent = () => this.session.state() === owner && this.accessToken() === token &&
+      this.session.allows(permission);
     const result = await this.authApi.reviewGet(endpoint, token);
-    if (
-      this.session.state() !== owner ||
-      this.accessToken() !== token ||
-      !this.session.allows(permission)
-    )
-      return { status: 'denied' };
+    if (!stillCurrent()) return { status: 'denied' };
     if (result.kind === 'denied') return { status: 'denied' };
     if (result.kind !== 'verified') {
       return {
@@ -46,8 +43,10 @@ export class HttpDashboardProvider implements DashboardProvider {
     }
 
     const readiness = projectAdminRead('health', result.value);
-    return readiness.kind === 'ready' && 'health' in readiness
-      ? { status: 'ready', readiness: readiness.health }
-      : { status: 'invalid-response' };
+    if (readiness.kind !== 'ready' || !('health' in readiness)) return { status: 'invalid-response' };
+    const authority = await this.authApi.permission(token, permission);
+    if (!stillCurrent() || authority.kind === 'denied') return { status: 'denied' };
+    if (authority.kind !== 'verified') return { status: 'unavailable' };
+    return authority.value ? { status: 'ready', readiness: readiness.health } : { status: 'denied' };
   }
 }

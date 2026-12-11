@@ -173,6 +173,29 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     });
     expect(await provider.readReview('grantAudit', session, signal)).toEqual({kind: 'unauthorized'});
   });
+
+  it.each([
+    ['grantAudit', 'security/audit-logs', 'admin.audit.read', { kind: 'empty' }],
+    ['health', 'admin/system/health-monitoring', 'system.health.read', {
+      kind: 'ready', health: { checkedAtUtc: '2026-12-07T03:00:00Z', modules: ['learning'] },
+    }],
+  ] as const)('discards %s data if its global grant is revoked while the owned session remains active', async (read, route, permission, response) => {
+    endpoint.adminBrowserConfig = parseAdminBrowserConfig({
+      ...publicConfig,
+      routePermissions: { ...publicConfig.routePermissions, [route]: { permission } },
+      readReviews: [read],
+    });
+    await provider.signIn(credentials);
+    await provider.verify('123456');
+    const session = { subject, sessionId, expiresAt: Date.now() + 60_000, grants: [{ permission }] };
+    api.read.mockImplementationOnce(async () => {
+      api.permission.mockResolvedValue({ kind: 'verified', value: false });
+      return response;
+    });
+
+    expect(await provider.readReview(read, session, new AbortController().signal)).toEqual({ kind: 'forbidden' });
+    expect(api.permission).toHaveBeenLastCalledWith(expect.any(String), permission);
+  });
   it('denies invalid credentials and keeps provider errors unavailable', async () => {
     sdk.signInWithPassword.mockResolvedValueOnce(fail(400, 'invalid_credentials')).mockResolvedValueOnce(fail(503));
     expect(await provider.signIn(credentials)).toEqual({ kind: 'denied' });

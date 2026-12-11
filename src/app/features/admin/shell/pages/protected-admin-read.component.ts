@@ -53,7 +53,9 @@ type State = AdminReadResult | { kind: 'initial' | 'loading' | 'expired' | 'disa
             <p role="status">Your session does not have access to this view.</p>
           }
           @case ('unavailable') {
-            <p role="status">The backend could not provide this information.</p>
+            <p role="status">
+              {{ read() === 'health' ? 'Current readiness is unknown.' : 'The backend could not provide this information.' }}
+            </p>
           }
           @case ('empty') {
             <p role="status">No Admin grant or revocation events were returned.</p>
@@ -92,7 +94,7 @@ type State = AdminReadResult | { kind: 'initial' | 'loading' | 'expired' | 'disa
                 <tbody>
                   @for (entry of result.entries; track $index) {
                     <tr>
-                      <td>{{ entry.recordedAtUtc | date: 'medium' : 'UTC' }}</td>
+                      <td><time [attr.datetime]="entry.recordedAtUtc">{{ entry.recordedAtUtc }}</time></td>
                       <td>{{ entry.operation }}</td>
                       <td>{{ entry.permission }}</td>
                       <td>{{ entry.moduleScope ?? 'Global' }}</td>

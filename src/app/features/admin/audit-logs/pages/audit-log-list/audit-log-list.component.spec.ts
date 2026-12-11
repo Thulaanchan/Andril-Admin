@@ -66,6 +66,14 @@ describe('AuditLogListComponent (AD27)', () => {
     }
   });
 
+  it('keeps search and filters inoperable without an approved audit query contract', () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const filters = [...page.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.filter-control')];
+    expect(filters).toHaveLength(6);
+    expect(filters.every((field) => field.disabled)).toBe(true);
+    expect(page.querySelector('button[download], a[download]')).toBeNull();
+  });
+
   it('rejects direct export and record-deletion invocation', () => {
     expect(component.exportEvidence()).toBe(false);
     expect(component.deleteAuditRecord('event-123')).toBe(false);

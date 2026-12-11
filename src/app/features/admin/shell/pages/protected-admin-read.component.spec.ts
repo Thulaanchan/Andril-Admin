@@ -118,6 +118,22 @@ describe('Protected Admin read view', () => {
     ).toEqual(['Refresh audit records']);
   });
 
+  it('preserves exact UTC timestamps for otherwise identical actions recorded within one second', async () => {
+    const { fixture, readReview } = setup();
+    const times = ['2026-12-07T03:10:00.1234560Z', '2026-12-07T03:10:00.1234561Z'];
+    readReview.mockResolvedValue({
+      kind: 'ready', entries: times.map((recordedAtUtc) => ({
+        recordedAtUtc, permission: 'system.health.read', moduleScope: null, operation: 'Grant',
+      })),
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect([...page.querySelectorAll<HTMLTimeElement>('tbody time')].map((time) => [time.dateTime, time.textContent?.trim()]))
+      .toEqual(times.map((time) => [time, time]));
+  });
+
   it('drops a late response after a session replacement and masks expiry and revoked grants', async () => {
     const { fixture, readReview, state, session } = setup();
     let finish!: (result: unknown) => void;
@@ -231,5 +247,29 @@ describe('Protected Admin read view', () => {
     expect(fixture.componentInstance.view().kind).toBe('expired');
     fixture.componentInstance.refresh();
     expect(readReview).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows unknown readiness after a transport failure and only restores Ready from a successful retry', async () => {
+    const { fixture, readReview } = setup('health');
+    readReview.mockResolvedValueOnce(health)
+      .mockRejectedValueOnce(new Error('sensitive transport detail'))
+      .mockResolvedValueOnce(health);
+    const page: HTMLElement = fixture.nativeElement;
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await settle();
+    expect(page.querySelector('dd')?.textContent).toBe('Ready');
+    fixture.componentInstance.refresh();
+    await settle();
+    expect(page.querySelector('dd')).toBeNull();
+    expect(page.textContent).toContain('Current readiness is unknown.');
+    expect(page.textContent).not.toContain('sensitive transport detail');
+    expect(fixture.componentInstance.canRefresh()).toBe(true);
+    fixture.componentInstance.refresh();
+    await settle();
+    expect(page.querySelector('dd')?.textContent).toBe('Ready');
   });
 });
