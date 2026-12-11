@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "ng test --exclude=**/milestone_09/**",
+    "test:previews:m9": "ng test --include=**/milestone_09/**",
     "verify:production": "node tools/verify-production.mjs"
   },
   "private": true,

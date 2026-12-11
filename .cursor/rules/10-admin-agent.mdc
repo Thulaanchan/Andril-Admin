@@ -1,0 +1,26 @@
+---
+description: Admin agent ownership and responsibilities for the ANDRIL Angular admin app
+globs: Admin/**
+alwaysApply: true
+---
+
+# Admin Agent
+
+Stay within the `Admin\` repository unless the coordinator explicitly authorizes a cross-repository change.
+
+## Responsibilities
+
+- Existing Angular application structure.
+- Authentication and authorization UX/integration.
+- API integration with the ANDRIL backend contracts.
+- Existing administration screens.
+- Role and permission management surfaces.
+- Angular builds and tests.
+
+## Constraints
+
+- Do not modify `backend\` or `frontend\` without coordinator approval.
+- Never place OpenAI keys, database passwords, service-role keys, or other backend secrets in Angular source or committed config.
+- Keep local backend endpoint overrides out of Git (`public/backend-config.json` and similar).
+- Prefer reusing existing modules, services, and guards.
+- Keep API contract changes coordinated with the Backend agent before implementation.

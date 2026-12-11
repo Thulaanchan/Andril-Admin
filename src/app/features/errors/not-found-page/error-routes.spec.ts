@@ -29,18 +29,37 @@ describe('Explicit errors and route ordering', () => {
     await h.navigateByUrl('/auth/verification');
     expect(TestBed.inject(Router).url).toBe('/auth/login');
   });
-  it('keeps businessUnavailableGuard effective even for a future authenticated adapter', async () => {
+  it('keeps businessUnavailableGuard effective for routes without a supported adapter', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
         { provide: SessionBoundary, useValue: { hasSession: () => true, revalidate: async () => true } },
       ],
     });
-    const h = await RouterTestingHarness.create('/dashboard');
+    const h = await RouterTestingHarness.create('/users');
     expect(TestBed.inject(Router).url).toBe('/service-unavailable');
     expect(h.routeNativeElement?.querySelector('h1')?.textContent).toBe(
       'Admin service unavailable',
     );
     expect(h.routeNativeElement?.querySelector('app-admin-shell')).toBeNull();
+  });
+
+  it('denies the dashboard when health permission is missing', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        {
+          provide: SessionBoundary,
+          useValue: {
+            hasSession: () => true,
+            revalidate: async () => true,
+            allows: () => false,
+            allowsRoute: () => false,
+          },
+        },
+      ],
+    });
+    await RouterTestingHarness.create('/dashboard');
+    expect(TestBed.inject(Router).url).toBe('/auth/access-denied');
   });
 });
