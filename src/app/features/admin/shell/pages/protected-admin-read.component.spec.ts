@@ -74,6 +74,54 @@ describe('Protected Admin read view', () => {
     return { fixture, state, session, readReview };
   }
 
+  it.each([
+    ['health', 'Admin endpoint readiness checked.'],
+    ['grantAudit', 'Admin grant and revocation history loaded.'],
+  ] as const)('keeps the %s status region mounted across refresh and denial', async (read, message) => {
+    const { fixture, readReview, state, session } = setup(read);
+    readReview.mockResolvedValueOnce(
+      read === 'health'
+        ? { kind: 'ready', health: { checkedAtUtc: '2026-12-07T03:10:00Z', modules: [] } }
+        : { kind: 'ready', entries: [] },
+    );
+    readReview.mockResolvedValueOnce({ kind: 'unavailable' });
+    fixture.detectChanges();
+
+    const section: HTMLElement = fixture.nativeElement.querySelector(
+      'section[aria-labelledby=admin-read-heading]',
+    );
+    const getStatus = () => section.querySelector<HTMLElement>('[role=status]')!;
+    const status = getStatus();
+    expect(status.textContent?.trim()).toBe('Loading…');
+    expect(status.getAttribute('aria-atomic')).toBe('true');
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getStatus()).toBe(status);
+    expect(status.textContent?.trim()).toBe(message);
+    expect(status.classList.contains('sr-only')).toBe(true);
+
+    section.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(getStatus()).toBe(status);
+    expect(status.textContent?.trim()).toBe('Loading…');
+    expect(status.classList.contains('sr-only')).toBe(false);
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(getStatus()).toBe(status);
+    expect(status.textContent?.trim()).toBe(
+      read === 'health'
+        ? 'Current readiness is unknown.'
+        : 'The backend could not provide this information.',
+    );
+
+    state.set({ status: 'authenticated', session: { ...session, grants: [] } });
+    fixture.detectChanges();
+    expect(getStatus()).toBe(status);
+    expect(status.textContent?.trim()).toBe('Your session does not have access to this view.');
+  });
+
   it('guards duplicate refresh and clears stale rows before a failed refresh', async () => {
     const { fixture, readReview } = setup();
     readReview
