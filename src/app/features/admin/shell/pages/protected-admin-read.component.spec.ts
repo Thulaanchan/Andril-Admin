@@ -118,6 +118,23 @@ describe('Protected Admin read view', () => {
     ).toEqual(['Refresh audit records']);
   });
 
+  it('aborts the pending protected read when the view is destroyed', () => {
+    const { fixture, readReview } = setup();
+    readReview.mockImplementation((_read, _session, signal: AbortSignal) =>
+      new Promise((resolve) => {
+        signal.addEventListener('abort', () => resolve({ kind: 'unavailable' }), { once: true });
+      }),
+    );
+    fixture.detectChanges();
+    expect(readReview).toHaveBeenCalledOnce();
+    const signal: AbortSignal = readReview.mock.calls[0][2];
+    expect(signal.aborted).toBe(false);
+
+    fixture.destroy();
+
+    expect(signal.aborted).toBe(true);
+  });
+
   it('preserves exact UTC timestamps for otherwise identical actions recorded within one second', async () => {
     const { fixture, readReview } = setup();
     const times = ['2026-12-07T03:10:00.1234560Z', '2026-12-07T03:10:00.1234561Z'];

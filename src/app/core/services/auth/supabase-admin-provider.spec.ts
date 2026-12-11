@@ -73,7 +73,10 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     revoke: vi.fn(),
     read: vi.fn(),
   };
-  const create = vi.fn(() => sdk);
+  const create = vi.fn(
+    (_config: NonNullable<ReturnType<typeof parseAdminBrowserConfig>>, _signal: AbortSignal):
+      typeof sdk | Promise<typeof sdk> => sdk,
+  );
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -106,6 +109,56 @@ describe('Supabase Admin provider through controlled SDK and API seams', () => {
     expect(provider.available).toBe(false);
     expect(await provider.signIn(credentials)).toEqual({ kind: 'unavailable' });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each(['clear', 'logout'] as const)('%s cancels a pending SDK load and disposes a late client', async (action) => {
+    let resolveClient!: (client: typeof sdk) => void;
+    create.mockReturnValueOnce(new Promise((resolve) => { resolveClient = resolve; }));
+    const attempt = provider.signIn(credentials);
+    const signal = create.mock.calls[0][1];
+    await provider[action]();
+    expect(signal.aborted).toBe(true);
+    resolveClient(sdk);
+    expect(await attempt).toEqual({ kind: 'denied' });
+    expect(sdk.dispose).toHaveBeenCalledOnce();
+    expect(sdk.signInWithPassword).not.toHaveBeenCalled();
+    expect(api.synchronizeSession).not.toHaveBeenCalled();
+    expect(provider.currentToken).toBeNull();
+  });
+
+  it('keeps the newer sign-in when an obsolete SDK load resolves last', async () => {
+    let resolveClient!: (client: typeof sdk) => void;
+    const obsolete = { ...sdk, signInWithPassword: vi.fn(), dispose: vi.fn().mockResolvedValue(undefined) };
+    create.mockReturnValueOnce(new Promise((resolve) => { resolveClient = resolve; }));
+    const first = provider.signIn(credentials);
+    const signal = create.mock.calls[0][1];
+    expect(await provider.signIn(credentials)).toMatchObject({ kind: 'challenge' });
+    expect(signal.aborted).toBe(true);
+    resolveClient(obsolete);
+    expect(await first).toEqual({ kind: 'denied' });
+    expect(obsolete.dispose).toHaveBeenCalledOnce();
+    expect(obsolete.signInWithPassword).not.toHaveBeenCalled();
+    expect(sdk.dispose).not.toHaveBeenCalled();
+    expect(api.synchronizeSession).toHaveBeenCalledOnce();
+  });
+
+  it('discards a late SDK client when deployment configuration becomes unavailable', async () => {
+    let resolveClient!: (client: typeof sdk) => void;
+    create.mockReturnValueOnce(new Promise((resolve) => { resolveClient = resolve; }));
+    const attempt = provider.signIn(credentials);
+    endpoint.healthVerified = false;
+    resolveClient(sdk);
+    expect(await attempt).toEqual({ kind: 'denied' });
+    expect(sdk.dispose).toHaveBeenCalledOnce();
+    expect(sdk.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed SDK load as unavailable and allows a fresh attempt', async () => {
+    create.mockRejectedValueOnce(new Error('SDK load failed'));
+    expect(await provider.signIn(credentials)).toEqual({ kind: 'unavailable' });
+    expect(sdk.signInWithPassword).not.toHaveBeenCalled();
+    expect(create.mock.calls[0][1].aborted).toBe(true);
+    expect(await provider.signIn(credentials)).toMatchObject({ kind: 'challenge' });
   });
 
   it('requires explicit opt-in, an exact global grant and stable owned-session standing', async () => {
