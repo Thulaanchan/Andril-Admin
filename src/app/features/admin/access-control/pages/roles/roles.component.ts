@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
 import { ModalComponent } from '../../../../../shared/components/modal/modal.component';
@@ -23,6 +23,7 @@ import { ModuleScope } from '../../../../../core/models/module-scope/module-scop
   styleUrl: './roles.component.scss',
 })
 export class RolesComponent {
+  private readonly lifetime = inject(DestroyRef);
   private readonly accessControlApi = inject(HttpAccessControlMutationsApi);
   private readonly accessToken = inject(ADMIN_ACCESS_TOKEN);
   private readonly sessionBoundary = inject(SessionBoundary);
@@ -125,15 +126,20 @@ export class RolesComponent {
 
     const request = { owner, status: 'submitting' } as const;
     this.mutation.set(request);
-    let result: AccessControlMutationResult;
+    const stillCurrent = () => !this.lifetime.destroyed && this.mutation() === request &&
+      this.sessionBoundary.state() === owner && this.authorizedToken(permission, scope) === token;
+    let result: AccessControlMutationResult = { kind: 'unavailable' };
     try {
-      result = await send(token);
+      if (await this.sessionBoundary.revalidate() && stillCurrent()) {
+        result = await send(token);
+        if (result.kind === 'verified' && stillCurrent() && !(await this.sessionBoundary.revalidate()))
+          result = { kind: 'unavailable' };
+      }
     } catch {
       result = { kind: 'unavailable' };
     }
-    if (this.mutation() !== request) return { kind: 'unavailable' };
-    if (this.sessionBoundary.state() !== owner || this.authorizedToken(permission, scope) !== token) {
-      this.mutation.set(null);
+    if (!stillCurrent()) {
+      if (!this.lifetime.destroyed && this.mutation() === request) this.mutation.set(null);
       return { kind: 'unavailable' };
     }
     this.mutation.set({ owner, status: result.kind });

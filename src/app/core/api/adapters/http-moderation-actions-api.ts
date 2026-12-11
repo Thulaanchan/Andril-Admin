@@ -118,6 +118,7 @@ export class HttpModerationActionsApi {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         return { kind: 'unavailable' };
       const item = value as Record<string, unknown>;
+      const state = item['state'];
       const expectedKeys = [
         'caseId',
         'sourceReportId',
@@ -136,7 +137,8 @@ export class HttpModerationActionsApi {
         item['moduleScope'] !== moduleScope ||
         !isModerationId(item['caseId']) ||
         !isModerationId(item['sourceReportId']) ||
-        !['Open', 'Assigned', 'Decided', 'Closed'].includes(String(item['state'])) ||
+        typeof state !== 'string' ||
+        !['Open', 'Assigned', 'Decided', 'Closed'].includes(state) ||
         ![item['caseRevision'], item['assignmentRevision'], item['evidenceRevision']].every(
           isModerationRevision,
         ) ||
@@ -151,7 +153,7 @@ export class HttpModerationActionsApi {
           caseId: item['caseId'] as string,
           sourceReportId: item['sourceReportId'] as string,
           moduleScope,
-          state: item['state'] as ModerationCaseSummary['state'],
+          state: state as ModerationCaseSummary['state'],
           caseRevision: item['caseRevision'] as number,
           assignmentRevision: item['assignmentRevision'] as number,
           evidenceRevision: item['evidenceRevision'] as number,
@@ -169,6 +171,7 @@ export class HttpModerationActionsApi {
     request: CaseAssignmentRequest,
     token: string,
   ): Promise<ModerationActionResult<CaseAssignmentReceipt>> {
+    if (!this.queueAvailable) return { kind: 'unavailable' };
     const { assigneeReviewerAccountId, expectedCaseRevision, expectedAssignmentRevision } = request;
     if (
       !isModerationId(caseId) ||
@@ -204,6 +207,27 @@ export class HttpModerationActionsApi {
     return { kind: 'verified', value: { caseId, caseRevision, assignmentRevision } };
   }
 
+  async verifyCaseAssignment(
+    { caseId, moduleScope }: CaseReference,
+    assignee: string,
+    receipt: CaseAssignmentReceipt,
+    token: string,
+  ): Promise<boolean> {
+    if (!this.queueAvailable || !isModerationId(caseId) || !isModuleScope(moduleScope) ||
+        !isModerationId(assignee) || receipt.caseId !== caseId) return false;
+
+    const result = await this.authApi.reviewGet(
+      `/api/v1/moderation/cases/${caseId}?moduleScope=${encodeURIComponent(moduleScope)}`,
+      token,
+    );
+    if (result.kind !== 'verified' || !this.queueAvailable) return false;
+    const body = result.value;
+    return body['caseId'] === caseId && body['moduleScope'] === moduleScope &&
+      body['state'] === 'Assigned' && body['assignedReviewerAccountId'] === assignee &&
+      body['caseRevision'] === receipt.caseRevision &&
+      body['assignmentRevision'] === receipt.assignmentRevision;
+  }
+
   async inspectEvidence(
     { caseId, moduleScope }: CaseReference,
     expectedEvidenceRevision: number,
@@ -235,6 +259,7 @@ export class HttpModerationActionsApi {
     request: CaseDecisionRequest,
     token: string,
   ): Promise<ModerationActionResult<CaseDecisionReceipt>> {
+    if (!this.queueAvailable) return { kind: 'unavailable' };
     const {
       decisionId,
       decisionKind,
@@ -296,6 +321,7 @@ export class HttpModerationActionsApi {
     token: string,
   ): Promise<boolean> {
     if (
+      !this.queueAvailable ||
       !isModerationId(caseId) ||
       !isModuleScope(moduleScope) ||
       receipt.caseId !== caseId ||
@@ -307,7 +333,7 @@ export class HttpModerationActionsApi {
       `/api/v1/moderation/cases/${caseId}?moduleScope=${encodeURIComponent(moduleScope)}`,
       token,
     );
-    if (result.kind !== 'verified') return false;
+    if (result.kind !== 'verified' || !this.queueAvailable) return false;
     const body = result.value;
     return (
       body['caseId'] === caseId &&

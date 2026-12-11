@@ -22,6 +22,7 @@ describe('RolesComponent runtime wiring', () => {
     const hasSession = () => state().status === 'authenticated';
     const applied = { kind: 'verified', value: { outcome: 'Applied' } };
     const revokeSpy = vi.fn().mockResolvedValue(applied);
+    const revalidate = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
       imports: [RolesComponent],
       providers: [
@@ -30,6 +31,7 @@ describe('RolesComponent runtime wiring', () => {
           provide: SessionBoundary,
           useValue: {
             hasSession,
+            revalidate,
             allows: (perm: string, mod?: string) =>
               hasSession() && ['admin.grant.issue', 'admin.grant.revoke'].includes(perm) && mod === 'hobbies',
             state,
@@ -47,7 +49,7 @@ describe('RolesComponent runtime wiring', () => {
       ],
     });
     const fixture = TestBed.createComponent(RolesComponent);
-    return { fixture, cmp: fixture.componentInstance, state, revokeSpy };
+    return { fixture, cmp: fixture.componentInstance, state, revokeSpy, revalidate };
   }
 
   it('denies permission grants without admin.grant.issue authority', async () => {
@@ -90,9 +92,44 @@ describe('RolesComponent runtime wiring', () => {
     let finish!: (value: unknown) => void;
     grantSpy.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     const pending = cmp.grantPermission(grant);
+    await vi.waitFor(() => expect(grantSpy).toHaveBeenCalledOnce());
     state.set({ status: 'unauthenticated' });
     finish({ kind: 'verified', value: { outcome: 'Applied' } });
     expect(await pending).toEqual({ kind: 'unavailable' });
+    expect(cmp.mutationStatus()).toBe('idle');
+  });
+
+  it('preserves the exact revoke scope and blocks foreign scopes and invalid subjects', async () => {
+    const { cmp, revokeSpy } = setup(true);
+    expect(await cmp.revokePermission({ ...grant, moduleScope: 'learning' })).toEqual({ kind: 'denied' });
+    cmp.targetModuleScope.set('hobbies');
+    cmp.targetPermission.set(grant.permission);
+    cmp.targetSubject.set('invalid');
+    expect(await cmp.submitRevoke()).toEqual({ kind: 'denied' });
+    expect(revokeSpy).not.toHaveBeenCalled();
+    cmp.targetSubject.set(SUBJECT_ID);
+    expect((await cmp.submitRevoke()).kind).toBe('verified');
+    expect(revokeSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      targetSubject: SUBJECT_ID, moduleScope: 'hobbies', permission: grant.permission,
+    }), 'aaa.bbb.ccc');
+  });
+
+  it('sends no permission write when server session revalidation fails', async () => {
+    const grantSpy = vi.fn();
+    const { cmp, revalidate } = setup(true, grantSpy);
+    revalidate.mockResolvedValue(false);
+    expect(await cmp.grantPermission(grant)).toEqual({ kind: 'unavailable' });
+    expect(grantSpy).not.toHaveBeenCalled();
+  });
+
+  it('withholds a permission revoke acknowledgement after server revalidation invalidates authority', async () => {
+    const { cmp, revalidate, revokeSpy, state } = setup(true);
+    revalidate.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+      state.set({ status: 'denied' });
+      return false;
+    });
+    expect(await cmp.revokePermission(grant)).toEqual({ kind: 'unavailable' });
+    expect(revokeSpy).toHaveBeenCalledOnce();
     expect(cmp.mutationStatus()).toBe('idle');
   });
 

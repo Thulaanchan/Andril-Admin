@@ -70,6 +70,22 @@ describe('HttpModerationActionsApi', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('keeps case writes unavailable without the approved moderation deployment opt-in', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json(response)));
+    globalThis.fetch = fetchMock;
+    const api = setup(false);
+    expect(await api.recordCaseDecision(record, command, token)).toEqual({ kind: 'unavailable' });
+    expect(await api.assignCase(record, {
+      assigneeReviewerAccountId: decisionId, expectedCaseRevision: 7, expectedAssignmentRevision: 2,
+    }, token)).toEqual({ kind: 'unavailable' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a non-string queue state even when it stringifies to a known case state', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(Response.json({ cases: [{ ...queuedCase, state: ['Open'] }] }));
+    expect(await setup().listCases('social', token)).toEqual({ kind: 'unavailable' });
+  });
+
   it.each(['learning', undefined])('rejects a decision receipt with scope %s', async (scope) => {
     globalThis.fetch = vi.fn().mockResolvedValue(Response.json({ ...response, moduleScope: scope }));
     expect(await setup().recordCaseDecision(record, command, token)).toEqual({
@@ -84,6 +100,25 @@ describe('HttpModerationActionsApi', () => {
       await setup().verifyCaseReceipt(record, { ...receipt, moduleScope: 'learning' }, token),
     ).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('verifies a reviewer assignment only against matching fresh scoped case state', async () => {
+    const assignment = { caseId, caseRevision: 8, assignmentRevision: 3 };
+    const assigned = { ...assignment, moduleScope: 'social', state: 'Assigned', assignedReviewerAccountId: decisionId };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json(assigned))
+      .mockResolvedValueOnce(Response.json({ ...assigned, moduleScope: 'learning' }))
+      .mockResolvedValueOnce(Response.json({ ...assigned, assignedReviewerAccountId: caseId }))
+      .mockResolvedValueOnce(Response.json({ ...assigned, assignmentRevision: 2 }));
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    expect(await api.verifyCaseAssignment(record, decisionId, assignment, token)).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      expect(await api.verifyCaseAssignment(record, decisionId, assignment, token)).toBe(false);
+    }
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(Array(4).fill(
+      `https://api.example.invalid/api/v1/moderation/cases/${caseId}?moduleScope=social`,
+    ));
   });
 
   it('reads bounded module metadata from the verified queue contract', async () => {
