@@ -31,7 +31,7 @@
     <div class="form-group">
       <label for="admin-email" class="form-label"
         ><span>Admin Institutional Email</span
-        ><span class="helper">authorized access only</span></label
+        ><span class="helper">Required</span></label
       >
       <div class="input-wrapper">
         <span class="input-icon" aria-hidden="true"
@@ -45,18 +45,19 @@
           formControlName="email"
           autocomplete="username"
           placeholder="Administrative email"
+          aria-required="true"
           [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
           [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null"
         />
       </div>
       @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span id="email-error" class="form-error">
+        <span id="email-error" class="form-error" role="alert">
           {{ form.controls.email.hasError('required') ? 'Enter your email address.' : 'Enter a valid email address.' }}
         </span>
       }
     </div>
     <div class="form-group">
-      <label for="admin-password" class="form-label">Master Password</label>
+      <label for="admin-password" class="form-label"><span>Master Password</span><span class="helper">Required</span></label>
       <div class="input-wrapper">
         <span class="input-icon" aria-hidden="true"
           ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -69,6 +70,7 @@
           formControlName="password"
           autocomplete="current-password"
           placeholder="Enter administrative password"
+          aria-required="true"
           [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
           [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null"
         /><button
@@ -91,7 +93,7 @@
         </button>
       </div>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span id="password-error" class="form-error">Enter your password.</span>
+        <span id="password-error" class="form-error" role="alert">Enter your password.</span>
       }
     </div>
     <div class="form-options">

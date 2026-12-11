@@ -76,6 +76,15 @@ describe('Canonical shell presentation', () => {
     );
     expect(f.nativeElement.querySelector('input[type=search]').disabled).toBe(true);
   });
+  it('moves focus into the current page without navigating away', () => {
+    const f = setup();
+    const page: HTMLElement = f.nativeElement;
+    const main = page.querySelector('main')!;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    page.querySelector('.skip-link')!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(main);
+  });
   it('opens and dismisses the account menu before explicit sign-out clears the session', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const logout = vi.spyOn(TestBed.inject(SessionBoundary), 'logout');

@@ -38,14 +38,19 @@ describe('AD01 safe form presentation', () => {
     const submitted = vi.fn();
     f.componentInstance.submitted.subscribe(submitted);
 
+    expect(email.getAttribute('aria-required')).toBe('true');
+    expect(password.getAttribute('aria-required')).toBe('true');
+
     expect(email.getAttribute('aria-describedby')).toBeNull();
     expect(password.getAttribute('aria-describedby')).toBeNull();
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     f.detectChanges();
     expect(email.getAttribute('aria-describedby')).toBe('email-error');
     expect(page.querySelector('#email-error')?.textContent).toContain('Enter your email address');
+    expect(page.querySelector('#email-error')?.getAttribute('role')).toBe('alert');
     expect(password.getAttribute('aria-describedby')).toBe('password-error');
     expect(page.querySelector('#password-error')?.textContent).toContain('Enter your password');
+    expect(page.querySelector('#password-error')?.getAttribute('role')).toBe('alert');
 
     email.value = 'invalid';
     email.dispatchEvent(new Event('input', { bubbles: true }));

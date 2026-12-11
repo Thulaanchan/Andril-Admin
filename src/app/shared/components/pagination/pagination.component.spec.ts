@@ -33,10 +33,12 @@ describe('Pagination controls', () => {
     fixture.detectChanges();
     const previous: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Previous page"]');
     const next: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Next page"]');
+    const status: HTMLElement = fixture.nativeElement.querySelector('[role="status"]');
     const onPage = vi.fn();
     fixture.componentInstance.pageChanged.subscribe(onPage);
 
     expect(previous.disabled).toBe(true);
+    expect(status.textContent).toContain('Page 1 of 3');
     previous.click();
     expect(onPage).not.toHaveBeenCalled();
     next.click();
@@ -45,6 +47,7 @@ describe('Pagination controls', () => {
     fixture.componentRef.setInput('page', 3);
     fixture.detectChanges();
     expect(next.disabled).toBe(true);
+    expect(status.textContent).toContain('Page 3 of 3');
     next.click();
     expect(onPage).toHaveBeenCalledOnce();
     previous.click();

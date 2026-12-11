@@ -203,6 +203,8 @@ describe('Scoped case lookup control interactions', () => {
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate');
+    expect(element.querySelectorAll('main')).toHaveLength(1);
+    expect(element.querySelector('.case-lookup')?.getAttribute('aria-labelledby')).toBe('case-lookup-title');
 
     input.value = 'invalid';
     input.dispatchEvent(new Event('input', { bubbles: true }));

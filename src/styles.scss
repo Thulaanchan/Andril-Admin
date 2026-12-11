@@ -26,6 +26,11 @@ body {
   overflow-x: auto;
 }
 
+.andril-auth[tabindex]:focus-visible {
+  outline: 3px solid #006d77;
+  outline-offset: -3px;
+}
+
 /* Button Reset */
 button {
   font-family: inherit;

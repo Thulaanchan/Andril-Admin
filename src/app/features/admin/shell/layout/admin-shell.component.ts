@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionBoundary } from '../../../../core/state/session/session-boundary';
 import { NavbarComponent } from '../components/navbar/navbar.component';
@@ -13,7 +13,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
   standalone: true,
   imports: [NavbarComponent, SidebarComponent, ModalComponent],
   template: `<div class="andril-admin">
-    <a class="skip-link" href="#admin-content">Skip to main content</a
+    <a class="skip-link" href="#admin-content" (click)="skipToContent($event)">Skip to main content</a
     ><app-admin-navbar
       [health]="health()"
       [incidents]="incidents()"
@@ -27,7 +27,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
         [items]="navigation()"
         [sessionLabel]="sessionLabel()"
       />
-      <main id="admin-content" class="main-content" tabindex="-1"><ng-content /></main>
+      <main #mainContent id="admin-content" class="main-content" tabindex="-1"><ng-content /></main>
     </div>
     <app-modal [open]="helpOpen()" heading="Admin interface help" (closed)="helpOpen.set(false)"
       ><p>
@@ -49,8 +49,14 @@ export class AdminShellComponent {
   readonly sessionLabel = input('No verified session');
   readonly logoutRequested = output<void>();
   readonly helpOpen = signal(false);
+  private readonly mainContent = viewChild.required<ElementRef<HTMLElement>>('mainContent');
   private readonly session = inject(SessionBoundary);
   private readonly router = inject(Router, { optional: true });
+
+  skipToContent(event: MouseEvent): void {
+    event.preventDefault();
+    this.mainContent().nativeElement.focus();
+  }
 
   logout(): void {
     this.session.logout();

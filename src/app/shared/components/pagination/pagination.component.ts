@@ -3,7 +3,7 @@ import { Component, computed, input, output } from '@angular/core';
   selector: 'app-pagination',
   standalone: true,
   template: `<nav aria-label="Record pagination">
-    <span>{{ total() }} matching records · Page {{ safePage() }} of {{ pages() }}</span>
+    <span role="status" aria-atomic="true">{{ total() }} matching records · Page {{ safePage() }} of {{ pages() }}</span>
     <div>
       <button
         type="button"
