@@ -398,14 +398,14 @@
             />
             <select
               class="filter-select"
-              aria-label="All Modules (3)"
-              [value]="filters()[&#x27;0&#x27;] || &#x27;&#x27;"
-              (change)="setFilter(&#x27;0&#x27;, $any($event.target).value)"
+              aria-label="Filter by module"
+              [value]="moduleFilter()"
+              (change)="setModule($any($event.target).value)"
             >
               <option value="">All Modules</option>
-              <option value="1">Social (18+)</option>
-              <option value="2">Learning</option>
-              <option value="3">Hobbies</option>
+              @if (moduleAllowed('social')) { <option value="social">Social (18+)</option> }
+              @if (moduleAllowed('learning')) { <option value="learning">Learning</option> }
+              @if (moduleAllowed('hobbies')) { <option value="hobbies">Hobbies</option> }
             </select>
             <select class="filter-select" disabled aria-label="Restricted category or risk filter">
               <option>Unavailable — resource scope required</option>
@@ -434,6 +434,7 @@
             @for (row of visibleRows(); track row.id) {
               @switch (row.variant) {
                 @case (0) {
+                  @let pendingFlag = text('status', row) === 'PendingHumanReview';
                   <tr>
                     <td>
                       <strong style="color: #0f172a">{{ text('f59', row) }}</strong>
@@ -443,7 +444,7 @@
                       <span
                         class="badge-tag"
                         style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe"
-                        >{{ text('f61', row) }}</span
+                        >{{ pendingFlag ? 'Social (18+)' : text('f61', row) }}</span
                       >
                     </td>
                     <td>
@@ -468,7 +469,7 @@
                       </div>
                     </td>
                     <td>
-                      <span class="status-tag-rev">{{ text('f62', row) }}</span>
+                      <span class="status-tag-rev">{{ pendingFlag ? 'Pending human review' : text('f62', row) }}</span>
                     </td>
                     <td style="text-align: right">
                       <button
@@ -476,7 +477,7 @@
                         type="button"
                         (click)="openReview(&#x27;Preview Flag&#x27;, row.id)"
                       >
-                        <span>{{ text('f63', row) }}</span>
+                        <span>{{ pendingFlag ? 'Preview Flag' : text('f63', row) }}</span>
                       </button>
                       <button
                         class="table-action-btn"
@@ -484,7 +485,7 @@
                         type="button"
                         (click)="navigateTo('/ai-safety', row.id)"
                       >
-                        <span>{{ text('f64', row) }}</span>
+                        <span>{{ pendingFlag ? 'Review Flag' : text('f64', row) }}</span>
                       </button>
                     </td>
                   </tr>

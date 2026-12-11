@@ -66,6 +66,7 @@ export class FlagDetailsComponent extends ReviewPresentation {
     const data = this.minimized().data;
     const rawRevision = data?.fields['revision']?.value;
     const expectedRevision = rawRevision === undefined ? NaN : Number(rawRevision);
+    const evidenceRevision = Number(data?.fields['evidenceRevision']?.value);
     if (
       !this.resourceMatches() ||
       data?.resourceModule !== 'social' ||
@@ -75,6 +76,9 @@ export class FlagDetailsComponent extends ReviewPresentation {
       !Number.isSafeInteger(expectedRevision) ||
       expectedRevision < 1 ||
       expectedRevision >= Number.MAX_SAFE_INTEGER ||
+      !Number.isSafeInteger(evidenceRevision) ||
+      evidenceRevision < 1 ||
+      !this.boundary ||
       !this.decisionApi.enabled ||
       !this.session.allows('safety.ai.review', 'social')
     ) return null;
@@ -82,7 +86,11 @@ export class FlagDetailsComponent extends ReviewPresentation {
   });
   readonly canDecide = computed(() => {
     const flag = this.decisionFlag();
-    return flag !== null && flag !== this.submittedFlag();
+    const submitted = this.submittedFlag();
+    return flag !== null && (
+      submitted?.owner !== flag.owner || submitted.flagId !== flag.flagId ||
+      flag.expectedRevision > submitted.expectedRevision
+    );
   });
   readonly confirmation = computed(() => {
     const reviewed = this.reviewed();
@@ -167,7 +175,12 @@ export class FlagDetailsComponent extends ReviewPresentation {
       this.clearSelection();
       try {
         await this.boundary?.load({ screen: 'AD16', resourceId: flagId });
-        if (this.pending() === review && this.isCurrent(review)) this.showOutcome(result);
+        if (this.pending() !== review || !this.isCurrent(review)) return;
+        if (result.kind === 'verified' && !this.refreshedFlagMatches(review, result.receipt)) {
+          this.notice.set({ kind: 'error', text: 'The refreshed flag did not confirm the decision. Reload it before trying again.' });
+          return;
+        }
+        this.showOutcome(result);
       } catch {
         if (this.pending() !== review || !this.isCurrent(review)) return;
         this.notice.set({ kind: 'error', text: 'The flag could not be refreshed. Reload it before trying again.' });
@@ -185,6 +198,16 @@ export class FlagDetailsComponent extends ReviewPresentation {
       this.resourceId() === review.flag.flagId &&
       this.decisionApi.enabled &&
       this.session.allows('safety.ai.review', 'social');
+  }
+
+  private refreshedFlagMatches(review: ReviewedDecision, receipt: AiSafetyDecisionReceipt): boolean {
+    const view = this.boundary?.state();
+    const data = view?.data;
+    return view?.status === 'ready' && data?.screen === 'AD16' &&
+      data.resourceId === review.flag.flagId && data.resourceModule === 'social' &&
+      data.fields['decisionStatus']?.value === receipt.decisionStatus &&
+      data.fields['revision']?.value === String(receipt.revision) &&
+      data.fields['decidedAtUtc']?.value === receipt.decidedAtUtc;
   }
 
   private showOutcome(result: AiSafetyDecisionResult): void {

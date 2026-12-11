@@ -85,4 +85,35 @@ describe('AD15 telemetry and safe case navigation', () => {
     expect(f.componentInstance.view().data?.rows[0].module).toBe('learning');
     expect(f.componentInstance.metric('geometry0')).toBeNull();
   });
+
+  it('renders an API-shaped Social flag using only its authorized queue metadata', () => {
+    const f = setup();
+    const id = '11111111-1111-4111-8111-111111111111';
+    f.componentRef.setInput('view', {
+      status: 'ready',
+      data: {
+        screen: 'AD15', fields: {}, authorizedModules: ['social'],
+        rows: [{ id, variant: 0, module: 'social', fields: {
+          f59: { value: id, module: 'social' },
+          status: { value: 'PendingHumanReview', module: 'social' },
+          contentDigest: { value: 'private-digest' },
+        } }],
+      },
+    });
+    f.detectChanges();
+    const page: HTMLElement = f.nativeElement;
+    const moduleSelect = page.querySelector<HTMLSelectElement>('select.filter-select:not([disabled])')!;
+    moduleSelect.value = 'social';
+    moduleSelect.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    const row = page.querySelector('tbody tr')!;
+    expect(row.textContent).toContain(id);
+    expect(row.textContent).toContain('Pending human review');
+    expect(row.textContent).toContain('Social (18+)');
+    expect(page.textContent).not.toContain('private-digest');
+    expect(moduleSelect.textContent).not.toContain('Hobbies');
+    const review = [...row.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Review Flag');
+    review!.click();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/ai-safety', id]);
+  });
 });

@@ -71,7 +71,10 @@ describe('HttpAiSafetyDecisionApi', () => {
         },
         {
           provide: PERMISSION_CATALOG,
-          useValue: [{ permission: 'safety.ai.review', moduleScoped: true }],
+          useValue: [
+            { permission: 'safety.ai.review', moduleScoped: true },
+            { permission: 'system.health.read', moduleScoped: false },
+          ],
         },
         { provide: ADMIN_ACCESS_TOKEN, useValue: () => token },
       ],
@@ -153,6 +156,16 @@ describe('HttpAiSafetyDecisionApi', () => {
     expect(await api.record({ flagId, moduleScope: 'social', decisionStatus: 'Cleared', expectedRevision: 7, decisionId })).toEqual({ kind: 'conflict' });
   });
 
+  it('keeps the Admin decision adapter Social-only even with a verified foreign-module grant', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 403 }));
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    await signIn([{ permission: 'safety.ai.review', module: 'hobbies' }]);
+    expect(await api.record({ flagId, moduleScope: 'hobbies', decisionStatus: 'Cleared', expectedRevision: 7, decisionId }))
+      .toEqual({ kind: 'denied' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it.each([
     { ...decisionBody, flagId: '55555555-5555-4555-8555-555555555555' },
     { ...decisionBody, moduleScope: 'learning' },
@@ -189,5 +202,38 @@ describe('HttpAiSafetyDecisionApi', () => {
     complete(Response.json(decisionBody));
     expect(await pending).toEqual({ kind: 'denied' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('withholds the receipt if reviewer permission is revoked during the fresh read', async () => {
+    let complete!: (response: Response) => void;
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json(decisionBody))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { complete = resolve; }));
+    globalThis.fetch = fetchMock;
+    const api = setup();
+    const healthGrant = { permission: 'system.health.read' };
+    await signIn([{ permission: 'safety.ai.review', module: 'social' }, healthGrant]);
+    const session = TestBed.inject(SessionBoundary);
+    const pending = api.record({ flagId, moduleScope: 'social', decisionStatus: 'ContentRemoved', expectedRevision: 7, decisionId });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    readSession.mockResolvedValue({
+      kind: 'verified', session: { subject, sessionId, expiresAt: Date.now() + 60_000, grants: [healthGrant] },
+    });
+    expect(await session.revalidate()).toBe(true);
+    expect(session.allows('safety.ai.review', 'social')).toBe(false);
+    complete(Response.json(detail));
+    expect(await pending).toEqual({ kind: 'denied' });
+  });
+
+  it('sends no decision when the local session has expired', async () => {
+    vi.useFakeTimers();
+    const api = setup();
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    await signIn();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await api.record({ flagId, moduleScope: 'social', decisionStatus: 'ContentRemoved', expectedRevision: 7, decisionId }))
+      .toEqual({ kind: 'denied' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

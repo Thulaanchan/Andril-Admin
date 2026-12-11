@@ -37,13 +37,16 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     return !!this.endpoint.apiBaseUrl;
   }
 
+  private aiReviewsEnabled(): boolean {
+    return this.available && this.endpoint.healthVerified &&
+      this.endpoint.adminBrowserConfig?.aiSafetyReviewEnabled === true;
+  }
+
   async load(input: AdminReviewRequest): Promise<ReviewView> {
     const request = { ...input };
+    const aiReview = request.screen === 'AD15' || request.screen === 'AD16';
     if (!this.available) return Object.freeze({ status: 'unavailable' });
-    if (
-      (request.screen === 'AD15' || request.screen === 'AD16') &&
-      this.endpoint.adminBrowserConfig?.aiSafetyReviewEnabled !== true
-    )
+    if (aiReview && !this.aiReviewsEnabled())
       return Object.freeze({ status: 'unavailable' });
     const token = this.accessToken();
     if (!token || !bearer.test(token)) return Object.freeze({ status: 'denied' });
@@ -53,8 +56,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
       (request.screen !== 'AD14' || !isModuleScope(request.moduleScope))
     )
       return Object.freeze({ status: 'denied' });
-    const scoped =
-      request.screen === 'AD14' || request.screen === 'AD15' || request.screen === 'AD16';
+    const scoped = request.screen === 'AD14' || aiReview;
     const requirement = this.requirements[request.screen];
     const scope = scoped
       ? request.screen === 'AD14'
@@ -70,6 +72,9 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
           requirement.module === undefined &&
           this.session.allows(accountStandingPermission)
         );
+      if (aiReview)
+        return scope === 'social' && requirement?.permission === 'safety.ai.review' &&
+          this.session.allows(requirement.permission, scope);
       return !scoped || (!!scope && this.session.allows(requirement.permission, scope));
     };
     if (!allowsReview()) return Object.freeze({ status: 'denied' });
@@ -83,6 +88,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
     if (this.session.state() !== session || this.accessToken() !== token || !allowsReview()) {
       return Object.freeze({ status: 'denied' });
     }
+    if (aiReview && !this.aiReviewsEnabled()) return Object.freeze({ status: 'unavailable' });
     if (result.kind === 'denied') return Object.freeze({ status: 'denied' });
     if (result.kind === 'not-found') return Object.freeze({ status: 'not-found' });
     if (result.kind !== 'verified')
@@ -101,8 +107,8 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
         if (!scope) return null;
         return `/api/v1/admin/ai-safety/flags?moduleScope=${encodeURIComponent(scope)}`;
       case 'AD16':
-        if (!scope || !request.resourceId || !uuid.test(request.resourceId)) return null;
-        return `/api/v1/admin/ai-safety/flags/${request.resourceId}?moduleScope=${encodeURIComponent(scope)}`;
+        if (!scope || !isNonEmptyUuid(request.resourceId)) return null;
+        return `/api/v1/admin/ai-safety/flags/${request.resourceId.toLowerCase()}?moduleScope=${encodeURIComponent(scope)}`;
       case 'AD14':
         if (!scope || !request.resourceId || !uuid.test(request.resourceId)) return null;
         return `/api/v1/moderation/cases/${request.resourceId}?moduleScope=${encodeURIComponent(scope)}`;
@@ -135,17 +141,20 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
         const status = item['decisionStatus'];
         if (
           item['moduleScope'] !== scope ||
-          typeof id !== 'string' ||
-          !uuid.test(id) ||
+          !isNonEmptyUuid(id) ||
           status !== 'PendingHumanReview'
         ) {
           continue;
         }
+        const flagId = id.toLowerCase();
         rows.push({
-          id,
+          id: flagId,
           variant: 0,
           module: scope,
-          fields: { status: { value: status, module: scope } },
+          fields: {
+            f59: { value: flagId, module: scope },
+            status: { value: status, module: scope },
+          },
         });
       }
     } else if (request.screen === 'AD16') {
@@ -155,13 +164,14 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
         typeof flagId !== 'string' ||
         flagId.toLowerCase() !== request.resourceId?.toLowerCase() ||
         body['moduleScope'] !== scope ||
+        typeof decisionStatus !== 'string' ||
         ![
           'PendingHumanReview',
           'Cleared',
           'ContentRemoved',
           'AccountRestricted',
           'Escalated',
-        ].includes(String(decisionStatus))
+        ].includes(decisionStatus)
       )
         return Object.freeze({ status: 'not-found' });
       const revision = body['revision'];
@@ -178,7 +188,7 @@ export class HttpAdminReviewProvider implements AdminReviewProvider {
         !isCaseDecisionTime(createdAtUtc)
       )
         return Object.freeze({ status: 'invalid-response' });
-      fields['decisionStatus'] = { value: decisionStatus as string, module: scope };
+      fields['decisionStatus'] = { value: decisionStatus, module: scope };
       fields['stage'] = { value: stage, module: scope };
       fields['revision'] = { value: String(revision), module: scope };
       fields['evidenceRevision'] = { value: String(evidenceRevision), module: scope };
