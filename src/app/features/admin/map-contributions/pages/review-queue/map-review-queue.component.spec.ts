@@ -20,6 +20,7 @@ describe('Map moderation workflow', () => {
     const active = signal(authorized);
     const scoped = signal(authorized);
     const state = signal<AuthState>({ status: authorized ? 'authenticated' : 'unauthenticated' });
+    const revalidate = vi.fn(async () => active());
     const api = {
       getPendingContribution: vi.fn().mockResolvedValue({ kind: 'verified', value: record }),
       decideContribution: vi.fn().mockResolvedValue({ kind: 'verified', value: { outcome: 'Applied' } }),
@@ -31,7 +32,7 @@ describe('Map moderation workflow', () => {
         {
           provide: SessionBoundary,
           useValue: {
-            hasSession: active, revalidate: async () => active(), allowsRoute: () => true,
+            hasSession: active, revalidate, allowsRoute: () => true,
             allows: (permission: string, module?: string) =>
               scoped() && permission === 'hobbies.map.moderation' && module === 'hobbies',
             state, logoutWarning: () => false,
@@ -45,7 +46,7 @@ describe('Map moderation workflow', () => {
     const component = fixture.componentInstance;
     component.selectedAttractionId.set(attractionId);
     component.selectedContributionId.set(contributionId);
-    return { fixture, component, api, active, scoped, state };
+    return { fixture, component, api, active, scoped, state, revalidate };
   }
 
   it('requires a pending read, explicit confirmation and the exact server revision', async () => {
@@ -213,6 +214,84 @@ describe('Map moderation workflow', () => {
     await component.submitContributionDecision();
     expect(api.decideContribution).not.toHaveBeenCalled();
     expect(component.pending()?.revision).toBe(17);
+  });
+
+  it('retries an unconfirmed decision only after a fresh pending read with the same action and decision ID', async () => {
+    const { component, api } = setup();
+    api.decideContribution.mockResolvedValueOnce({ kind: 'unavailable' })
+      .mockResolvedValueOnce({ kind: 'verified', value: { outcome: 'Replay' } });
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    await component.submitContributionDecision();
+    await component.inspectSelectedContribution();
+
+    component.selectedAction.set(2);
+    component.openDecisionConfirmation();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).toHaveBeenCalledTimes(1);
+
+    component.selectedAction.set(1);
+    component.openDecisionConfirmation();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).toHaveBeenCalledTimes(2);
+    expect(api.decideContribution.mock.calls[1]).toEqual(api.decideContribution.mock.calls[0]);
+    expect(component.actionStatus()).toBe('applied');
+  });
+
+  it.each(['verified', 'conflict'] as const)('blocks a same-revision decision after %s', async (kind) => {
+    const { component, api } = setup();
+    api.decideContribution.mockResolvedValueOnce(kind === 'verified'
+      ? { kind, value: { outcome: 'Applied' } } : { kind });
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    await component.submitContributionDecision();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an in-flight decision locked if the same record is reloaded', async () => {
+    const { component, api } = setup();
+    let finish!: (result: unknown) => void;
+    api.decideContribution.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    const submission = component.submitContributionDecision();
+    await vi.waitFor(() => expect(api.decideContribution).toHaveBeenCalledOnce());
+    component.clearPending();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    await component.submitContributionDecision();
+    expect(api.decideContribution).toHaveBeenCalledOnce();
+    finish({ kind: 'verified', value: { outcome: 'Applied' } });
+    await submission;
+    expect(component.actionStatus()).toBe('ready');
+    expect(component.canReviewDecision()).toBe(false);
+  });
+
+  it('sends no Map decision when the current server session cannot be verified', async () => {
+    const { component, api, revalidate } = setup();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    revalidate.mockResolvedValueOnce(false);
+    await component.submitContributionDecision();
+    expect(api.decideContribution).not.toHaveBeenCalled();
+    expect(component.actionStatus()).not.toBe('applied');
+  });
+
+  it('withholds a successful-looking Map acknowledgement after fresh grant revocation', async () => {
+    const { component, api, revalidate, scoped } = setup();
+    await component.inspectSelectedContribution();
+    component.openDecisionConfirmation();
+    revalidate.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+      scoped.set(false);
+      return true;
+    });
+    await component.submitContributionDecision();
+    expect(api.decideContribution).toHaveBeenCalledTimes(1);
+    expect(component.actionStatus()).not.toBe('applied');
+    expect(component.pending()).toBeUndefined();
   });
 
   it('denies an ordinary session at the route and sends no lookup without the Hobbies grant', async () => {

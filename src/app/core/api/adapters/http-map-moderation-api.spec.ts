@@ -7,6 +7,9 @@ const ATTRACTION_ID = '11111111-1111-4111-8111-111111111111';
 const CONTRIBUTION_ID = '22222222-2222-4222-8222-222222222222';
 const DECISION_ID = '33333333-3333-4333-8333-333333333333';
 const decision = { decisionId: DECISION_ID, action: 1, expectedRevision: 1 } as const;
+const pendingRecord = {
+  scope: { attractionId: ATTRACTION_ID, contributionId: CONTRIBUTION_ID }, isPending: true, revision: 1,
+};
 
 describe('HttpMapModerationApi', () => {
   const originalFetch = globalThis.fetch;
@@ -30,7 +33,8 @@ describe('HttpMapModerationApi', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ contributionId: CONTRIBUTION_ID, revision: 1 }), {
+        new Response(JSON.stringify({ ...pendingRecord, ownerHobbiesModuleProfileId: DECISION_ID,
+          mediaUrl: 'https://example.invalid/private-fixture', reward: { points: 999 } }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -49,7 +53,7 @@ describe('HttpMapModerationApi', () => {
       CONTRIBUTION_ID,
       'aaa.bbb.ccc',
     );
-    expect(pending.kind).toBe('verified');
+    expect(pending).toEqual({ kind: 'verified', value: pendingRecord });
 
     const decided = await api.decideContribution(
       ATTRACTION_ID,
@@ -65,6 +69,14 @@ describe('HttpMapModerationApi', () => {
     expect(fetchMock.mock.calls[1][0]).toBe(
       `https://api.example.invalid/api/v1/hobbies/map/moderation/attractions/${ATTRACTION_ID}/contributions/${CONTRIBUTION_ID}/decide`,
     );
+  });
+
+  it.each([
+    { isPending: false }, { revision: '1' }, { scope: { ...pendingRecord.scope, contributionId: DECISION_ID } },
+  ])('withholds invalid, non-pending or substituted lookup results %j', async (override) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(Response.json({ ...pendingRecord, ...override }));
+    expect(await setup().getPendingContribution(ATTRACTION_ID, CONTRIBUTION_ID, 'aaa.bbb.ccc'))
+      .toEqual({ kind: 'unavailable' });
   });
 
   it.each([

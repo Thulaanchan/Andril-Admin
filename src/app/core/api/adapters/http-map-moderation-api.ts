@@ -8,6 +8,12 @@ export type MapModerationResult<T = Record<string, unknown>> =
   | { readonly kind: 'verified'; readonly value: T }
   | { readonly kind: 'denied' | 'not-found' | 'unavailable' };
 
+export interface MapPendingContribution {
+  readonly scope: { readonly attractionId: string; readonly contributionId: string };
+  readonly revision: number;
+  readonly isPending: true;
+}
+
 type MapDecisionResult =
   | MapModerationResult<{ readonly outcome: 'Applied' | 'Replay' }>
   | { readonly kind: 'conflict' | 'ineligible' };
@@ -20,14 +26,24 @@ export class HttpMapModerationApi {
     attractionId: string,
     contributionId: string,
     token: string,
-  ): Promise<MapModerationResult> {
+  ): Promise<MapModerationResult<MapPendingContribution>> {
     if (!isNonEmptyUuid(attractionId) || !isNonEmptyUuid(contributionId)) {
       return { kind: 'denied' };
     }
-    return this.authApi.reviewGet(
-      `/api/v1/hobbies/map/moderation/attractions/${attractionId}/contributions/${contributionId}/pending`,
+    const scope = { attractionId: attractionId.toLowerCase(), contributionId: contributionId.toLowerCase() };
+    const result = await this.authApi.reviewGet(
+      `/api/v1/hobbies/map/moderation/attractions/${scope.attractionId}/contributions/${scope.contributionId}/pending`,
       token,
     );
+    if (result.kind !== 'verified') return { kind: result.kind };
+    const { scope: returned, revision, isPending } = result.value;
+    if (!returned || typeof returned !== 'object' || Array.isArray(returned) ||
+        !('attractionId' in returned) || returned.attractionId !== scope.attractionId ||
+        !('contributionId' in returned) || returned.contributionId !== scope.contributionId ||
+        isPending !== true || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+      return { kind: 'unavailable' };
+    }
+    return { kind: 'verified', value: { scope, revision, isPending } };
   }
 
   async decideContribution(

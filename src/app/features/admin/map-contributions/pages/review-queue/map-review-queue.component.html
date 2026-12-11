@@ -844,7 +844,7 @@
           @case ('ineligible') { <p>The contribution is ineligible for this decision. Reload it to review its current status.</p> }
           @case ('unavailable') { <p>The operation could not be confirmed. Reload the contribution before trying again.</p> }
           @case ('submitting') { <p>Submitting decision…</p> }
-          @case ('applied') { <p>The server recorded the decision.</p> }
+          @case ('applied') { <p>The server acknowledged the moderation decision.</p> }
         }
       </div>
       @if (pending(); as record) {
@@ -862,10 +862,13 @@
               <option value="2">Reject</option>
             </select>
           </label>
-          <button type="button" class="btn-primary" (click)="openDecisionConfirmation()">
+          <button type="button" class="btn-primary" [disabled]="!canReviewDecision()" (click)="openDecisionConfirmation()">
             Review decision
           </button>
         </div>
+        @if (!canReviewDecision()) {
+          <p role="status">The selected decision is unavailable for this revision.</p>
+        }
       }
     </section>
   }

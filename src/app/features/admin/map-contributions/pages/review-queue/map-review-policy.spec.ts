@@ -29,6 +29,9 @@ describe('Map review and reward presentation', () => {
     ])
       expect(text).toContain(rule);
     expect(f.nativeElement.querySelectorAll('input[type=file],canvas').length).toBe(0);
+    const dialog = f.nativeElement.querySelector('dialog[open]') as HTMLDialogElement;
+    expect(dialog.querySelector('img,video,a[download],a[href^="blob:"]')).toBeNull();
+    expect(dialog.querySelector('[role="img"][aria-label="Contribution photo unavailable"]')).toBeTruthy();
   });
   it('opening or dismissing review never changes reward data or contribution status', () => {
     const f = setup();
