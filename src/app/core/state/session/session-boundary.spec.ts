@@ -1,3 +1,4 @@
+import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_PROVIDER, AuthProvider, PERMISSION_CATALOG } from '../../services/auth/auth-provider';
@@ -175,6 +176,16 @@ describe('Authoritative local session boundary', () => {
     await boundary.signIn(credentials);
     vi.setSystemTime(Date.now() + 1000);
     expect(boundary.hasSession()).toBe(false);
+  });
+
+  it('denies a computed permission immediately if the expiry timer is delayed', async () => {
+    await boundary.signIn(credentials);
+    const permission = computed(() => boundary.allows('test.module.read', 'learning'));
+    vi.setSystemTime(Date.now() + 1000);
+
+    expect(permission()).toBe(false);
+    await Promise.resolve();
+    expect(boundary.state()).toEqual({ status: 'expired' });
   });
   it('logout clears session, permissions, challenge and pending work', async () => {
     await boundary.signIn(credentials);

@@ -45,12 +45,26 @@ describe('AD15 telemetry and safe case navigation', () => {
     f.detectChanges();
     expect(f.nativeElement.querySelector('.bar-scam')).toBeNull();
   });
-  it('emits exact selected-case navigation intent without granting authority', () => {
+  it('previews the selected row and navigates only when its review button is clicked', () => {
     const f = setup();
     const spy = vi.fn();
     f.componentInstance.navigationRequested.subscribe(spy);
-    f.componentInstance.navigateTo('/ai-safety', f.componentInstance.visibleRows()[0].id);
+    const page: HTMLElement = f.nativeElement;
+    const [preview, review] = page.querySelectorAll<HTMLButtonElement>('tbody tr .table-action-btn');
+    preview.click();
+    f.detectChanges();
+    const dialog = page.querySelector<HTMLDialogElement>('dialog[open]')!;
+    expect(dialog.textContent).toContain('TEST-AI-001');
+    expect(spy).not.toHaveBeenCalled();
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Close dialog"]')!.click();
+    f.detectChanges();
+    expect(dialog.open).toBe(false);
+    review.click();
     expect(spy).toHaveBeenCalledWith({ path: '/ai-safety', resourceId: 'TEST-AI-001' });
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith([
+      '/ai-safety',
+      'TEST-AI-001',
+    ]);
   });
   it('withholds global aggregates and unscoped records under partial module authority', () => {
     const f = setup();
@@ -70,5 +84,36 @@ describe('AD15 telemetry and safe case navigation', () => {
     expect(f.componentInstance.view().data?.rows).toHaveLength(1);
     expect(f.componentInstance.view().data?.rows[0].module).toBe('learning');
     expect(f.componentInstance.metric('geometry0')).toBeNull();
+  });
+
+  it('renders an API-shaped Social flag using only its authorized queue metadata', () => {
+    const f = setup();
+    const id = '11111111-1111-4111-8111-111111111111';
+    f.componentRef.setInput('view', {
+      status: 'ready',
+      data: {
+        screen: 'AD15', fields: {}, authorizedModules: ['social'],
+        rows: [{ id, variant: 0, module: 'social', fields: {
+          f59: { value: id, module: 'social' },
+          status: { value: 'PendingHumanReview', module: 'social' },
+          contentDigest: { value: 'private-digest' },
+        } }],
+      },
+    });
+    f.detectChanges();
+    const page: HTMLElement = f.nativeElement;
+    const moduleSelect = page.querySelector<HTMLSelectElement>('select.filter-select:not([disabled])')!;
+    moduleSelect.value = 'social';
+    moduleSelect.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    const row = page.querySelector('tbody tr')!;
+    expect(row.textContent).toContain(id);
+    expect(row.textContent).toContain('Pending human review');
+    expect(row.textContent).toContain('Social (18+)');
+    expect(page.textContent).not.toContain('private-digest');
+    expect(moduleSelect.textContent).not.toContain('Hobbies');
+    const review = [...row.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Review Flag');
+    review!.click();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/ai-safety', id]);
   });
 });

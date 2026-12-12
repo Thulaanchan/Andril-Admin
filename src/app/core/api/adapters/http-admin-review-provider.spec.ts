@@ -40,7 +40,7 @@ describe('HttpAdminReviewProvider', () => {
     globalThis.fetch = originalFetch;
   });
 
-  function setup(apiBaseUrl: string | null, token: string | null) {
+  function setup(apiBaseUrl: string | null, token: string | null, healthVerified = true) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -52,6 +52,7 @@ describe('HttpAdminReviewProvider', () => {
           provide: BackendEndpoint,
           useValue: {
             apiBaseUrl,
+            healthVerified,
             adminBrowserConfig: { aiSafetyReviewEnabled: true },
           },
         },
@@ -153,6 +154,7 @@ describe('HttpAdminReviewProvider', () => {
             moduleScope: 'social',
             decisionStatus: 'private-status',
           },
+          { flagId: '00000000-0000-0000-0000-000000000000', moduleScope: 'social', decisionStatus: 'PendingHumanReview' },
         ],
       }),
     );
@@ -173,7 +175,10 @@ describe('HttpAdminReviewProvider', () => {
         id,
         variant: 0,
         module: 'social',
-        fields: { status: { value: 'PendingHumanReview', module: 'social' } },
+        fields: {
+          f59: { value: id, module: 'social' },
+          status: { value: 'PendingHumanReview', module: 'social' },
+        },
       },
     ]);
   });
@@ -198,7 +203,9 @@ describe('HttpAdminReviewProvider', () => {
       .fn()
       .mockResolvedValueOnce(Response.json(detail))
       .mockResolvedValueOnce(Response.json({ ...detail, moduleScope: 'learning' }))
-      .mockResolvedValueOnce(Response.json({ ...detail, revision: 0 }));
+      .mockResolvedValueOnce(Response.json({ ...detail, revision: 0 }))
+      .mockResolvedValueOnce(Response.json({ ...detail, evidenceRevision: undefined }))
+      .mockResolvedValueOnce(Response.json({ ...detail, decisionStatus: ['PendingHumanReview'] }));
     globalThis.fetch = fetchMock;
     const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc');
     await signIn([{ permission: 'safety.ai.review', module: 'social' }]);
@@ -221,6 +228,19 @@ describe('HttpAdminReviewProvider', () => {
     expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({
       status: 'invalid-response',
     });
+    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({ status: 'invalid-response' });
+    expect(await provider.load({ screen: 'AD16', resourceId: id })).toEqual({ status: 'not-found' });
+  });
+
+  it('keeps scoped flag reads unavailable before health verification', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    const provider = setup('https://api.example.invalid', 'aaa.bbb.ccc', false);
+    await signIn([{ permission: 'safety.ai.review', module: 'social' }]);
+    expect(await provider.load({ screen: 'AD15' })).toEqual({ status: 'unavailable' });
+    expect(await provider.load({ screen: 'AD16', resourceId: '11111111-1111-4111-8111-111111111111' }))
+      .toEqual({ status: 'unavailable' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('keeps both AI Safety reads unavailable without the deployment opt-in', async () => {

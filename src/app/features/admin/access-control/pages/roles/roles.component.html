@@ -130,8 +130,12 @@
           <input
             type="text"
             aria-label="Target subject"
+            aria-required="true"
             [value]="targetSubject()"
-            (input)="targetSubject.set($any($event.target).value)"
+            [disabled]="mutationStatus() === 'submitting'"
+            [attr.aria-invalid]="targetSubject().trim() && !validSubject() ? 'true' : null"
+            [attr.aria-describedby]="targetSubject().trim() && !validSubject() ? 'roles-subject-error' : null"
+            (input)="targetSubject.set($any($event.target).value); clearMutationFeedback()"
           />
         </label>
         <label>
@@ -139,14 +143,16 @@
           <input
             type="text"
             aria-label="Target permission"
+            aria-required="true"
             [value]="targetPermission()"
-            (input)="targetPermission.set($any($event.target).value)"
+            [disabled]="mutationStatus() === 'submitting'"
+            (input)="targetPermission.set($any($event.target).value); clearMutationFeedback()"
           />
         </label>
         <button
           type="button"
           class="button-primary"
-          [disabled]="!canMutateGrant('admin.grant.issue') || !targetSubject().trim() || !targetPermission().trim() || mutationStatus() === 'submitting'"
+          [disabled]="!canMutateGrant('admin.grant.issue') || !validTarget() || mutationStatus() === 'submitting'"
           (click)="submitGrant()"
         >
           Grant Permission
@@ -154,11 +160,14 @@
         <button
           type="button"
           class="button-secondary"
-          [disabled]="!canMutateGrant('admin.grant.revoke') || !targetSubject().trim() || !targetPermission().trim() || mutationStatus() === 'submitting'"
+          [disabled]="!canMutateGrant('admin.grant.revoke') || !validTarget() || mutationStatus() === 'submitting'"
           (click)="submitRevoke()"
         >
           Revoke Permission
         </button>
+        @if (targetSubject().trim() && !validSubject()) {
+          <p id="roles-subject-error" role="status">Enter a valid subject UUID.</p>
+        }
         <span role="status" data-testid="roles-mutation-status">{{ mutationStatus() }}</span>
       </div>
     </section>

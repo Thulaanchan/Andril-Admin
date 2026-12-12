@@ -440,33 +440,9 @@
         </div>
       </div>
       <div class="operator-action-bar" data-testid="module-overview-operator-actions">
-        <label>
-          Skill Slug
-          <input
-            type="text"
-            aria-label="Skill slug"
-            [value]="skillSlug()"
-            (input)="skillSlug.set($any($event.target).value)"
-          />
-        </label>
-        <label>
-          Display Name
-          <input
-            type="text"
-            aria-label="Skill display name"
-            [value]="skillDisplayName()"
-            (input)="skillDisplayName.set($any($event.target).value)"
-          />
-        </label>
-        <button
-          type="button"
-          class="btn-cta"
-          [disabled]="!canPublishCatalogue() || !skillSlug().trim() || !skillDisplayName().trim() || publishStatus() === 'submitting'"
-          (click)="submitCataloguePublication()"
-        >
-          Publish Catalogue Skill
-        </button>
-        <span role="status" data-testid="module-overview-publish-status">{{ publishStatus() }}</span>
+        <p role="status">
+          Catalogue publication requires an approved revision and its Product approval reference.
+        </p>
       </div>
     </section>
   } @else {

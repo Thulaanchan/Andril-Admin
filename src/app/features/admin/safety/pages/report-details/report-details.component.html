@@ -24,6 +24,11 @@
           Reviewer status {{ assignmentReceipt() ? 'Assigned' : text('reviewerStatus') }}
         </p>
       }
+      @if (boundCase() && !moderationWritesAvailable) {
+        <p role="status">Moderation writes are unavailable in this deployment.</p>
+      } @else if (currentCase() && !canWriteCase() && actionStatus() === 'idle') {
+        <p role="status">A newer case revision is required before submitting another decision.</p>
+      }
       <div class="investigation-grid">
         @if (assignmentCase()) {
           <section class="panel-card">
@@ -40,7 +45,7 @@
               (input)="reviewerId.set($any($event.target).value)"
               aria-describedby="ad14-reviewer-help"
               [attr.aria-invalid]="reviewerId().trim() && !reviewerIdValid() ? 'true' : null"
-              [disabled]="busy() || actionStatus() !== 'idle'"
+              [disabled]="!canWriteCase() || busy() || actionStatus() !== 'idle'"
             />
             <p id="ad14-reviewer-help">
               {{
@@ -53,7 +58,7 @@
               class="btn-secondary"
               type="button"
               (click)="openAssignmentConfirmation()"
-              [disabled]="busy() || actionStatus() !== 'idle' || !reviewerIdValid()"
+              [disabled]="!canWriteCase() || busy() || actionStatus() !== 'idle' || !reviewerIdValid()"
             >
               Review assignment
             </button>
@@ -127,7 +132,7 @@
         <section class="panel-card">
           <h2 class="panel-title">Human moderation decision</h2>
           @if (currentCase()) {
-            <fieldset class="option-list" [disabled]="busy() || actionStatus() !== 'idle'">
+            <fieldset class="option-list" [disabled]="!canWriteCase() || busy() || actionStatus() !== 'idle'">
               <legend>Decision</legend>
               @for (choice of choices; track choice.kind) {
                 <label class="option-card">
@@ -145,7 +150,7 @@
               class="btn-danger-action"
               type="button"
               (click)="openConfirmation()"
-              [disabled]="busy() || !selectedDecision() || actionStatus() !== 'idle'"
+              [disabled]="!canWriteCase() || busy() || !selectedDecision() || actionStatus() !== 'idle'"
             >
               Review decision
             </button>

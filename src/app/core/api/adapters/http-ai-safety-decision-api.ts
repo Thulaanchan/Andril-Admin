@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { BackendEndpoint } from '../backend-endpoint';
-import { ModuleScope, isModuleScope } from '../../models/module-scope/module-scope';
+import { ModuleScope } from '../../models/module-scope/module-scope';
 import { SessionBoundary } from '../../state/session/session-boundary';
 import { AdminAuthApi } from './admin-auth-api';
 import { ADMIN_ACCESS_TOKEN } from './http-admin-review-provider';
@@ -53,7 +53,7 @@ export class HttpAiSafetyDecisionApi {
     if (
       !isNonEmptyUuid(request.flagId) ||
       !isNonEmptyUuid(request.decisionId) ||
-      !isModuleScope(request.moduleScope) ||
+      request.moduleScope !== 'social' ||
       !decisions.includes(request.decisionStatus) ||
       !Number.isSafeInteger(request.expectedRevision) ||
       request.expectedRevision < 1 ||

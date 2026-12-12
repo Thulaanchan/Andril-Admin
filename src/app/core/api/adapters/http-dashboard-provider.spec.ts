@@ -87,14 +87,14 @@ describe('HttpDashboardProvider', () => {
   it('reads readiness with the exact global grant and projects only the verified fields', async () => {
     const provider = setup();
     await signIn();
-    const request = vi.fn().mockResolvedValue(
+    const request = vi.fn().mockResolvedValueOnce(
       Response.json({
         ...payload,
         connectionString: 'private-db',
         stack: 'private-stack',
         dependencies: [{ name: 'private-host', status: 'healthy' }],
       }),
-    );
+    ).mockResolvedValueOnce(Response.json({ permission: 'system.health.read', moduleScope: null, allowed: true }));
     globalThis.fetch = request;
     const result = await provider.load();
     expect(result).toEqual({
@@ -216,4 +216,23 @@ describe('HttpDashboardProvider', () => {
       expect(await pending).toEqual({ status: 'denied' });
     },
   );
+
+  it('withholds completed readiness when the current session no longer has the global health grant', async () => {
+    const provider = setup();
+    await signIn();
+    const request = vi.fn()
+      .mockResolvedValueOnce(Response.json(payload))
+      .mockResolvedValueOnce(Response.json({ permission: 'system.health.read', moduleScope: null, allowed: false }));
+    globalThis.fetch = request;
+    expect(await provider.load()).toEqual({ status: 'denied' });
+    expect(request.mock.calls[1][0]).toBe('https://api.example.invalid/api/v1/admin/access-control/me/permissions?permission=system.health.read');
+  });
+
+  it('keeps a ready response unavailable if the current permission cannot be verified', async () => {
+    const provider = setup();
+    await signIn();
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(Response.json(payload))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    expect(await provider.load()).toEqual({ status: 'unavailable' });
+  });
 });

@@ -86,7 +86,7 @@ const policies: Readonly<Record<string, ReviewProjectionPolicy>> = {
       'geometry16',
     ],
     rowFields: {
-      '0': ['f59', 'f60', 'f61', 'f62', 'f63', 'f64'],
+      '0': ['f59', 'f60', 'f61', 'f62', 'f63', 'f64', 'status'],
       '1': ['f65', 'f66', 'f67', 'f68', 'f69'],
       '2': ['f70', 'f71', 'f72', 'f73'],
       '3': ['f74', 'f75', 'f76', 'f77', 'f78'],

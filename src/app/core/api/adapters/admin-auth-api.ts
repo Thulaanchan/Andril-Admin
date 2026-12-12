@@ -4,7 +4,7 @@ import { AdminRead, adminReads } from '../../services/auth/admin-reads';
 import { AdminReadResult, projectAdminRead } from './admin-read-result';
 import { BackendEndpoint } from '../backend-endpoint';
 
-type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied'; status?: 401 | 403 } | { kind: 'unavailable'; status?: 409; malformed?: true };
+type Result<T> = { kind: 'verified'; value: T } | { kind: 'denied'; status?: 401 | 403 } | { kind: 'unavailable'; status?: 409 | 422; malformed?: true };
 type ReviewResult<T> = Result<T> | { kind: 'not-found' };
 
 interface CurrentSession {
@@ -150,7 +150,8 @@ export class AdminAuthApi {
       if (mapNotFound && response.status === 404) {
         throw new Error('__not_found__');
       }
-      if (post && response.status === 409) return { kind: 'unavailable', status: 409 };
+      if (post && (response.status === 409 || response.status === 422))
+        return { kind: 'unavailable', status: response.status };
       if (response.status === 204) return { kind: 'verified', value: {} };
       if (response.status !== 200) return unavailable;
       const malformed = (options === true || readSignal) ? { kind: 'unavailable', malformed: true } as const : unavailable;

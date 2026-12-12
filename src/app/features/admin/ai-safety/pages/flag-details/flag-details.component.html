@@ -62,7 +62,7 @@
             </p>
 
             @if (text('decisionStatus') === 'PendingHumanReview') {
-              <fieldset class="ai-decision-options" [disabled]="!canDecide() || submitting() || !!receipt()">
+              <fieldset class="ai-decision-options" [disabled]="!canDecide() || confirmationOpen() || submitting() || !!receipt()">
                 <legend>Select a human-reviewed flag decision</legend>
                 @for (option of decisionOptions; track option.status) {
                   <label class="ai-decision-option" [class.selected]="selectedDecision() === option.status">
@@ -121,18 +121,20 @@
       Confirm that you personally reviewed the evidence available to you. The AI flag is advisory.
       This action records a revision-bound human decision and does not execute an account or content mutation.
     </p>
-    <dl class="review-summary">
-      <div><dt>Flag</dt><dd>{{ resourceId() }}</dd></div>
-      <div><dt>Scope</dt><dd>{{ caseModuleLabel() }}</dd></div>
-      <div><dt>Decision</dt><dd>{{ selectedDecision() }}</dd></div>
-      <div><dt>Expected revision</dt><dd>{{ text('revision') }}</dd></div>
-    </dl>
-    <div class="ai-review-modal-actions">
-      <button type="button" class="btn-secondary" [disabled]="submitting()" (click)="cancelConfirmation()">Cancel</button>
-      <button type="button" class="btn-primary-action" [disabled]="!canDecide() || !selectedDecision() || submitting()"
-        [attr.aria-busy]="submitting()" (click)="confirmDecision()">
-        {{ submitting() ? 'Submitting decision…' : 'Confirm human decision' }}
-      </button>
-    </div>
+    @if (confirmation(); as review) {
+      <dl class="review-summary">
+        <div><dt>Flag</dt><dd>{{ review.flag.flagId }}</dd></div>
+        <div><dt>Scope</dt><dd>{{ caseModuleLabel() }}</dd></div>
+        <div><dt>Decision</dt><dd>{{ review.status }}</dd></div>
+        <div><dt>Expected revision</dt><dd>{{ review.flag.expectedRevision }}</dd></div>
+      </dl>
+      <div class="ai-review-modal-actions">
+        <button type="button" class="btn-secondary" [disabled]="submitting()" (click)="cancelConfirmation()">Cancel</button>
+        <button type="button" class="btn-primary-action" [disabled]="submitting()"
+          [attr.aria-busy]="submitting()" (click)="confirmDecision()">
+          {{ submitting() ? 'Submitting decision…' : 'Confirm human decision' }}
+        </button>
+      </div>
+    }
   </app-modal>
 </app-admin-shell>

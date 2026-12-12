@@ -76,17 +76,46 @@ describe('Canonical shell presentation', () => {
     );
     expect(f.nativeElement.querySelector('input[type=search]').disabled).toBe(true);
   });
-  it('clears the shared session before notifying the page and returning to login', () => {
+  it('moves focus into the current page without navigating away', () => {
+    const f = setup();
+    const page: HTMLElement = f.nativeElement;
+    const main = page.querySelector('main')!;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    page.querySelector('.skip-link')!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(main);
+  });
+  it('opens and dismisses the account menu before explicit sign-out clears the session', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const logout = vi.spyOn(TestBed.inject(SessionBoundary), 'logout');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const f = setup();
     const spy = vi.fn();
     f.componentInstance.logoutRequested.subscribe(spy);
-    const menu = f.nativeElement.querySelector('app-admin-user-menu');
-    menu.querySelector('.btn-outline').click();
+    const menu: HTMLElement = f.nativeElement.querySelector('app-admin-user-menu');
+    const trigger = menu.querySelector<HTMLButtonElement>('.user-profile')!;
+    const dialog = menu.querySelector<HTMLDialogElement>('dialog')!;
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
+    f.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(dialog.open).toBe(true);
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Close dialog"]')!.click();
+    f.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(dialog.open).toBe(false);
+    expect(logout).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    trigger.click();
+    f.detectChanges();
+    dialog.querySelector<HTMLButtonElement>('.btn-outline')!.click();
+    f.detectChanges();
+    expect(dialog.open).toBe(false);
     expect(logout).toHaveBeenCalledOnce();
     expect(spy).toHaveBeenCalledOnce();
+    expect(logout).toHaveBeenCalledBefore(spy);
     expect(navigate).toHaveBeenCalledWith('/auth/login', { replaceUrl: true });
   });
 });

@@ -28,37 +28,10 @@ type State = AdminReadResult | { kind: 'initial' | 'loading' | 'expired' | 'disa
           {{ read() === 'health' ? 'Refresh readiness' : 'Refresh audit records' }}
         </button>
         @let result = view();
-        @switch (result.kind) {
-          @case ('initial') {
-            <p role="status">Preparing authorized read…</p>
-          }
-          @case ('expired') {
-            <p role="status">Your session has expired. Sign in again to continue.</p>
-          }
-          @case ('disabled') {
-            <p role="status">This deployment has not enabled the protected read.</p>
-          }
-          @case ('invalid-response') {
-            <p role="status">
-              The {{ read() === 'health' ? 'readiness' : 'audit' }} response could not be verified.
-            </p>
-          }
-          @case ('loading') {
-            <p role="status">Loading…</p>
-          }
-          @case ('unauthorized') {
-            <p role="status">Your session is unavailable. Sign in again to continue.</p>
-          }
-          @case ('forbidden') {
-            <p role="status">Your session does not have access to this view.</p>
-          }
-          @case ('unavailable') {
-            <p role="status">The backend could not provide this information.</p>
-          }
-          @case ('empty') {
-            <p role="status">No Admin grant or revocation events were returned.</p>
-          }
-          @case ('ready') {
+        <p role="status" aria-atomic="true" [class.sr-only]="result.kind === 'ready'">
+          {{ statusMessage() }}
+        </p>
+        @if (result.kind === 'ready') {
             @if (read() === 'health' && 'health' in result) {
               <dl>
                 <dt>Admin endpoint status</dt>
@@ -92,7 +65,7 @@ type State = AdminReadResult | { kind: 'initial' | 'loading' | 'expired' | 'disa
                 <tbody>
                   @for (entry of result.entries; track $index) {
                     <tr>
-                      <td>{{ entry.recordedAtUtc | date: 'medium' : 'UTC' }}</td>
+                      <td><time [attr.datetime]="entry.recordedAtUtc">{{ entry.recordedAtUtc }}</time></td>
                       <td>{{ entry.operation }}</td>
                       <td>{{ entry.permission }}</td>
                       <td>{{ entry.moduleScope ?? 'Global' }}</td>
@@ -101,7 +74,6 @@ type State = AdminReadResult | { kind: 'initial' | 'loading' | 'expired' | 'disa
                 </tbody>
               </table>
             }
-          }
         }
       </section>
     </app-admin-shell>
@@ -176,6 +148,36 @@ export class ProtectedAdminReadComponent {
       current.request === this.request()
       ? current.result
       : { kind: 'loading' };
+  });
+
+  readonly statusMessage = computed(() => {
+    const isHealth = this.read() === 'health';
+    switch (this.view().kind) {
+      case 'initial':
+        return 'Preparing authorized read…';
+      case 'expired':
+        return 'Your session has expired. Sign in again to continue.';
+      case 'disabled':
+        return 'This deployment has not enabled the protected read.';
+      case 'invalid-response':
+        return `The ${isHealth ? 'readiness' : 'audit'} response could not be verified.`;
+      case 'loading':
+        return 'Loading…';
+      case 'unauthorized':
+        return 'Your session is unavailable. Sign in again to continue.';
+      case 'forbidden':
+        return 'Your session does not have access to this view.';
+      case 'unavailable':
+        return isHealth
+          ? 'Current readiness is unknown.'
+          : 'The backend could not provide this information.';
+      case 'empty':
+        return 'No Admin grant or revocation events were returned.';
+      case 'ready':
+        return isHealth
+          ? 'Admin endpoint readiness checked.'
+          : 'Admin grant and revocation history loaded.';
+    }
   });
 
   readonly canRefresh = computed(() => {

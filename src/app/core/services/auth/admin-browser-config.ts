@@ -28,6 +28,7 @@ export interface AdminBrowserConfig {
   readonly landingPath: string;
   readonly readReviews?: readonly AdminRead[];
   readonly aiSafetyReviewEnabled: boolean;
+  readonly moderationCaseQueueEnabled?: boolean;
   readonly routePermissions: Readonly<Record<string, PermissionGrant>>;
 }
 
@@ -37,7 +38,7 @@ function object(value: unknown): value is Record<string, unknown> {
 
 export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | null {
   if (!object(value) || Object.keys(value).some((key) =>
-    !['projectUrl', 'publishableKey', 'enrollment', 'landingPath', 'routePermissions', 'readReviews', 'aiSafetyReviewEnabled'].includes(key)))
+    !['projectUrl', 'publishableKey', 'enrollment', 'landingPath', 'routePermissions', 'readReviews', 'aiSafetyReviewEnabled', 'moderationCaseQueueEnabled'].includes(key)))
     return null;
   const { projectUrl, publishableKey, enrollment, landingPath, routePermissions, readReviews } = value;
   if (
@@ -46,7 +47,8 @@ export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | nu
     (enrollment !== 'pre-enrolled' && enrollment !== 'allow-totp-enrollment') ||
     typeof landingPath !== 'string' || !/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(landingPath) ||
     !object(routePermissions) ||
-    (value['aiSafetyReviewEnabled'] !== undefined && typeof value['aiSafetyReviewEnabled'] !== 'boolean')
+    (value['aiSafetyReviewEnabled'] !== undefined && typeof value['aiSafetyReviewEnabled'] !== 'boolean') ||
+    (value['moderationCaseQueueEnabled'] !== undefined && typeof value['moderationCaseQueueEnabled'] !== 'boolean')
   ) return null;
   const entries = Object.entries(routePermissions);
   if (!entries.length || entries.length > 79) return null;
@@ -89,6 +91,7 @@ export function parseAdminBrowserConfig(value: unknown): AdminBrowserConfig | nu
   }
   return Object.freeze({
     ...(readReviews !== undefined ? { readReviews: Object.freeze(enabled) } : {}),
+    ...(value['moderationCaseQueueEnabled'] === true ? { moderationCaseQueueEnabled: true } : {}),
     projectUrl: new URL(projectUrl).origin, publishableKey, enrollment, landingPath,
     aiSafetyReviewEnabled, routePermissions: Object.freeze(approved),
   });

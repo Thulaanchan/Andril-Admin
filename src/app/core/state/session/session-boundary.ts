@@ -78,10 +78,11 @@ export class SessionBoundary {
     this.invalidate('denied');
   }
   hasSession(): boolean {
-    const session = this.current().session;
-    if (this.current().status !== 'authenticated' || !session) return false;
+    const state = this.current();
+    const session = state.session;
+    if (state.status !== 'authenticated' || !session) return false;
     if (!Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
-      this.invalidate('expired');
+      this.clearExpiredState(state);
       return false;
     }
     return true;
@@ -90,10 +91,18 @@ export class SessionBoundary {
     const state = this.current();
     if (state.status !== 'verification-required' || !state.challenge) return false;
     if (state.challenge.expiresAt <= Date.now()) {
-      this.invalidate('expired');
+      this.clearExpiredState(state);
       return false;
     }
     return true;
+  }
+
+  private clearExpiredState(state: AuthState): void {
+    const epoch = this.generation;
+    // Permission checks can run in computed signals. Deny immediately and clear after the read.
+    queueMicrotask(() => {
+      if (this.generation === epoch && this.current() === state) this.invalidate('expired');
+    });
   }
   allows(permission: unknown, module?: unknown): boolean {
     return (

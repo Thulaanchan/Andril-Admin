@@ -29,6 +29,39 @@ describe('AD01 safe form presentation', () => {
     c.form.controls.email.setValue('test@example.invalid');
     expect(c.form.valid).toBe(true);
   });
+  it('associates visible required and format errors with the corresponding fields', () => {
+    const f = setup(true);
+    const page: HTMLElement = f.nativeElement;
+    const email = page.querySelector<HTMLInputElement>('#admin-email')!;
+    const password = page.querySelector<HTMLInputElement>('#admin-password')!;
+    const form = page.querySelector('form')!;
+    const submitted = vi.fn();
+    f.componentInstance.submitted.subscribe(submitted);
+
+    expect(email.getAttribute('aria-required')).toBe('true');
+    expect(password.getAttribute('aria-required')).toBe('true');
+
+    expect(email.getAttribute('aria-describedby')).toBeNull();
+    expect(password.getAttribute('aria-describedby')).toBeNull();
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    f.detectChanges();
+    expect(email.getAttribute('aria-describedby')).toBe('email-error');
+    expect(page.querySelector('#email-error')?.textContent).toContain('Enter your email address');
+    expect(page.querySelector('#email-error')?.getAttribute('role')).toBe('alert');
+    expect(password.getAttribute('aria-describedby')).toBe('password-error');
+    expect(page.querySelector('#password-error')?.textContent).toContain('Enter your password');
+    expect(page.querySelector('#password-error')?.getAttribute('role')).toBe('alert');
+
+    email.value = 'invalid';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    f.detectChanges();
+    expect(page.querySelector('#email-error')?.textContent).toContain('Enter a valid email address');
+    email.value = 'test@example.invalid';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    f.detectChanges();
+    expect(email.getAttribute('aria-describedby')).toBeNull();
+    expect(submitted).not.toHaveBeenCalled();
+  });
   it('supports accessible password visibility only in enabled presentation', () => {
     const f = setup(true);
     const c = f.componentInstance;

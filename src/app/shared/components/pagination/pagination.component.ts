@@ -3,7 +3,7 @@ import { Component, computed, input, output } from '@angular/core';
   selector: 'app-pagination',
   standalone: true,
   template: `<nav aria-label="Record pagination">
-    <span>{{ total() }} matching records · Page {{ safePage() }} of {{ pages() }}</span>
+    <span role="status" aria-atomic="true">{{ total() }} matching records · Page {{ safePage() }} of {{ pages() }}</span>
     <div>
       <button
         type="button"
@@ -23,11 +23,10 @@ import { Component, computed, input, output } from '@angular/core';
     </div>
     <label
       >Records per page
-      <select [value]="size()" (change)="sizeChanged.emit(+$any($event.target).value)">
-        <option [value]="5">5</option>
-        <option [value]="10">10</option>
-        <option [value]="25">25</option>
-        <option [value]="50">50</option>
+      <select (change)="changeSize($any($event.target).value)">
+        @for (option of sizeOptions(); track option) {
+          <option [value]="option" [selected]="option === size()">{{ option }}</option>
+        }
       </select></label
     >
   </nav>`,
@@ -74,8 +73,19 @@ export class PaginationComponent {
   readonly total = input(0);
   readonly page = input(1);
   readonly size = input(5);
+  readonly pageSizes = input<readonly number[]>([5, 10, 25, 50]);
   readonly pageChanged = output<number>();
   readonly sizeChanged = output<number>();
+  readonly sizeOptions = computed(() => {
+    const sizes = this.pageSizes();
+    const current = this.size();
+    return sizes.includes(current) ? sizes : [...sizes, current].sort((a, b) => a - b);
+  });
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   readonly safePage = computed(() => Math.min(this.pages(), Math.max(1, this.page())));
+
+  changeSize(value: string): void {
+    const size = Number(value);
+    if (this.sizeOptions().includes(size)) this.sizeChanged.emit(size);
+  }
 }

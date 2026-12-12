@@ -10,6 +10,7 @@ import {
   authenticatedGuard,
   businessUnavailableGuard,
   adminAiSafetyReviewGuard,
+  moderationCaseQueueGuard,
   permissionGuard,
   verificationGuard,
 } from './core/guards/auth.guards';
@@ -289,6 +290,35 @@ export const routes: Routes = [
         (m) => m.AdminReviewRouteComponent,
       ),
     title: 'Hobbies Case Investigation | Andril Admin',
+  },
+  {
+    path: 'moderation/cases/social',
+    canActivate: [authenticatedGuard, moderationCaseQueueGuard, permissionGuard],
+    data: {
+      permission: 'moderation.case.read',
+      module: 'social',
+      moduleScope: 'social',
+    },
+    loadComponent: () =>
+      import('./features/admin/safety/pages/scoped-case-lookup/scoped-case-lookup.component').then(
+        (m) => m.ScopedCaseLookupComponent,
+      ),
+    title: 'Social Case Lookup | Andril Admin',
+  },
+  {
+    path: 'moderation/cases/social/:id',
+    canActivate: [authenticatedGuard, moderationCaseQueueGuard, permissionGuard],
+    data: {
+      screen: 'AD14',
+      permission: 'moderation.case.read',
+      module: 'social',
+      moduleScope: 'social',
+    },
+    loadComponent: () =>
+      import('./features/admin/shell/pages/admin-review-route.component').then(
+        (m) => m.AdminReviewRouteComponent,
+      ),
+    title: 'Social Case Investigation | Andril Admin',
   },
   {
     path: 'reports/:id',

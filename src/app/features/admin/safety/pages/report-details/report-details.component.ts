@@ -70,6 +70,7 @@ export class ReportDetailsComponent extends ReviewPresentation {
     null,
   );
   private readonly assignment = signal<{ record: CaseSnapshot; assignee: string } | null>(null);
+  private readonly submittedCase = signal<Pick<CaseSnapshot, 'owner' | 'caseId' | 'moduleScope' | 'expectedCaseRevision'> | null>(null);
   private readonly outcome = signal<{
     record: CaseSnapshot;
     status: DecisionState;
@@ -91,7 +92,9 @@ export class ReportDetailsComponent extends ReviewPresentation {
   });
   readonly caseLookupPath = computed(() => {
     const scope = this.reviewScope();
-    return scope === 'learning' || scope === 'hobbies' ? `/moderation/cases/${scope}` : null;
+    return scope === 'learning' || scope === 'hobbies' || scope === 'social'
+      ? `/moderation/cases/${scope}`
+      : null;
   });
   readonly reviewerIdValid = computed(() => isModerationId(this.reviewerId().trim()));
   readonly selectedDecision = signal<CaseDecisionKind | null>(null);
@@ -216,9 +219,13 @@ export class ReportDetailsComponent extends ReviewPresentation {
       this.loaded.set({ view, owner: untracked(() => this.session.state()) });
     });
     effect(() => {
-      this.resourceId();
+      const id = this.resourceId()?.toLowerCase();
       this.view();
-      this.session.state();
+      const owner = this.session.state();
+      const scope = this.reviewScope();
+      const submitted = untracked(this.submittedCase);
+      if (submitted && (submitted.owner !== owner || submitted.caseId !== id || submitted.moduleScope !== scope))
+        this.submittedCase.set(null);
       this.confirmation.set(null);
       this.outcome.set(null);
       this.inspection.set(null);
@@ -226,6 +233,24 @@ export class ReportDetailsComponent extends ReviewPresentation {
       this.assignment.set(null);
       this.reviewerId.set('');
     });
+  }
+
+  get moderationWritesAvailable(): boolean {
+    return this.moderationApi.queueAvailable;
+  }
+
+  canWriteCase(): boolean {
+    const record = this.caseSnapshot();
+    const submitted = this.submittedCase();
+    return this.moderationWritesAvailable && record !== null && (
+      submitted?.owner !== record.owner || submitted.caseId !== record.caseId ||
+      submitted.moduleScope !== record.moduleScope ||
+      record.expectedCaseRevision > submitted.expectedCaseRevision
+    );
+  }
+
+  private markSubmitted({ owner, caseId, moduleScope, expectedCaseRevision }: CaseSnapshot): void {
+    this.submittedCase.set({ owner, caseId, moduleScope, expectedCaseRevision });
   }
 
   override stateMessage(): string {
@@ -245,7 +270,7 @@ export class ReportDetailsComponent extends ReviewPresentation {
   openConfirmation(): void {
     const record = this.currentCase();
     const kind = this.selectedDecision();
-    if (!this.busy() && this.actionStatus() === 'idle' && record && kind && isCaseDecision(kind)) {
+    if (!this.busy() && this.actionStatus() === 'idle' && this.canWriteCase() && record && kind && isCaseDecision(kind)) {
       this.assignment.set(null);
       this.confirmation.set({ record, kind });
     }
@@ -298,7 +323,7 @@ export class ReportDetailsComponent extends ReviewPresentation {
   async submitConfirmedDecision(): Promise<void> {
     const confirmation = this.confirming();
     const token = this.accessToken();
-    if (!confirmation || !token || this.busy() || this.actionStatus() !== 'idle') return;
+    if (!confirmation || !token || this.busy() || this.actionStatus() !== 'idle' || !this.canWriteCase()) return;
     const { record, kind } = confirmation;
     this.busy.set(true);
     this.confirmation.set(null);
@@ -310,10 +335,12 @@ export class ReportDetailsComponent extends ReviewPresentation {
         return;
       }
       if (!this.isCurrent(record, token)) return;
+      const decisionId = crypto.randomUUID();
+      this.markSubmitted(record);
       const result = await this.moderationApi.recordCaseDecision(
         record,
         {
-          decisionId: crypto.randomUUID(),
+          decisionId,
           decisionKind: kind,
           expectedCaseRevision: record.expectedCaseRevision,
           expectedAssignmentRevision: record.expectedAssignmentRevision,
@@ -330,11 +357,12 @@ export class ReportDetailsComponent extends ReviewPresentation {
         return;
       }
       const confirmed = await this.moderationApi.verifyCaseReceipt(record, result.value, token);
+      const finalDenial = confirmed
+        ? await this.authorizationFailure(record, token, 'moderation.case.decide')
+        : 'unavailable';
       if (this.isCurrent(record, token))
         this.outcome.set(
-          confirmed
-            ? { record, status: 'applied', receipt: result.value }
-            : { record, status: 'unavailable' },
+          finalDenial ? { record, status: finalDenial } : { record, status: 'applied', receipt: result.value },
         );
     } catch {
       if (this.currentCase() === record) this.outcome.set({ record, status: 'unavailable' });
@@ -348,7 +376,7 @@ export class ReportDetailsComponent extends ReviewPresentation {
   openAssignmentConfirmation(): void {
     const record = this.assignmentCase();
     const assignee = this.reviewerId().trim().toLowerCase();
-    if (!record || !isModerationId(assignee) || this.busy() || this.actionStatus() !== 'idle')
+    if (!record || !isModerationId(assignee) || this.busy() || this.actionStatus() !== 'idle' || !this.canWriteCase())
       return;
     this.confirmation.set(null);
     this.assignment.set({ record, assignee });
@@ -358,7 +386,7 @@ export class ReportDetailsComponent extends ReviewPresentation {
   async submitConfirmedAssignment(): Promise<void> {
     const confirmation = this.confirmingAssignment();
     const token = this.accessToken();
-    if (!confirmation || !token || this.busy() || this.actionStatus() !== 'idle') return;
+    if (!confirmation || !token || this.busy() || this.actionStatus() !== 'idle' || !this.canWriteCase()) return;
     const { record, assignee } = confirmation;
     this.assignment.set(null);
     this.busy.set(true);
@@ -371,6 +399,7 @@ export class ReportDetailsComponent extends ReviewPresentation {
         return;
       }
       if (!this.isCurrent(record, token)) return;
+      this.markSubmitted(record);
       const result = await this.moderationApi.assignCase(
         record,
         {
@@ -382,12 +411,14 @@ export class ReportDetailsComponent extends ReviewPresentation {
       );
       if (!this.isCurrent(record, token)) return;
       if (result.kind === 'verified') {
-        this.outcome.set({
-          record,
-          status: 'applied',
-          operation: 'assign',
-          assignmentReceipt: result.value,
-        });
+        const confirmed = await this.moderationApi.verifyCaseAssignment(record, assignee, result.value, token);
+        const finalDenial = confirmed
+          ? await this.authorizationFailure(record, token, 'moderation.case.assign')
+          : 'unavailable';
+        if (this.isCurrent(record, token))
+          this.outcome.set(finalDenial
+            ? { record, status: finalDenial, operation: 'assign' }
+            : { record, status: 'applied', operation: 'assign', assignmentReceipt: result.value });
       } else {
         this.outcome.set({
           record,
@@ -410,9 +441,10 @@ export class ReportDetailsComponent extends ReviewPresentation {
     token: string,
     permission: 'moderation.case.assign' | 'moderation.case.decide',
   ): Promise<'denied' | 'unavailable' | null> {
-    if (!(await this.session.revalidate()) || !this.isCurrent(record, token)) return 'unavailable';
+    if (!this.moderationWritesAvailable || !this.isCurrent(record, token) ||
+        !(await this.session.revalidate()) || !this.isCurrent(record, token)) return 'unavailable';
     const authority = await this.authApi.permission(token, permission, record.moduleScope);
-    if (!this.isCurrent(record, token) || authority.kind === 'unavailable') return 'unavailable';
+    if (!this.moderationWritesAvailable || !this.isCurrent(record, token) || authority.kind === 'unavailable') return 'unavailable';
     return authority.kind === 'verified' && authority.value ? null : 'denied';
   }
 

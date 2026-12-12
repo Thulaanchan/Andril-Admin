@@ -304,7 +304,7 @@
   .btn-primary {
     width: 100%;
     height: 58px;
-    background: linear-gradient(135deg, #01999a 0%, #006d77 100%);
+    background: linear-gradient(135deg, #007a80 0%, #006d77 100%);
     border: none;
     border-radius: 14px;
     color: #ffffff;
@@ -324,7 +324,7 @@
     align-items: center;
     text-align: center;
     margin: 30px 0;
-    color: #94a3b8;
+    color: #536174;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -488,7 +488,7 @@
     margin-bottom: 28px;
   }
   .timer-val {
-    color: #01999a;
+    color: #006d77;
     font-weight: 700;
   }
   .resend-link {
@@ -604,6 +604,11 @@
     outline: 3px solid #006d77;
     outline-offset: 4px;
   }
+  .form-input:focus-visible,
+  .otp-box:focus-visible {
+    outline: 3px solid #006d77;
+    outline-offset: 2px;
+  }
   input:disabled {
     color: #64748b;
     -webkit-text-fill-color: #64748b;
@@ -657,7 +662,6 @@
     font-family: ui-monospace, monospace;
   }
   .otp-box:focus {
-    outline: 0;
     border-color: #01999a;
     box-shadow: 0 0 0 4px #01999a33;
   }

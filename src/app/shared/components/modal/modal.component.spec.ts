@@ -8,7 +8,9 @@ import { ModalComponent } from './modal.component';
   template: `<button class="opener" (click)="open.set(true)">Help</button
     ><app-modal [open]="open()" heading="Interface help" (closed)="open.set(false)"
       ><button class="first-action">First</button
-      ><button class="last-action">Last</button></app-modal
+      ><button class="last-action">Last</button>
+      <div hidden><button>Hidden action</button></div>
+      <button tabindex="-1">Programmatic focus only</button></app-modal
     >`,
 })
 class Host {

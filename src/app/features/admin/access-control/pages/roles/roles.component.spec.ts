@@ -79,13 +79,14 @@ describe('RolesComponent (AD25)', () => {
   });
 
   it('opens the accessible role-catalog drawer without exposing a role record', () => {
-    component.openCatalogDetails();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('.header-actions button[aria-haspopup="dialog"]')!.click();
     fixture.detectChanges();
     const dialog = fixture.nativeElement.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).toBeTruthy();
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
     expect(dialog.textContent).toContain('No exact, independently authorized role resource');
-    component.closeCatalogDetails();
+    dialog.querySelector<HTMLButtonElement>('.button-secondary')!.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog[open]')).toBeNull();
   });

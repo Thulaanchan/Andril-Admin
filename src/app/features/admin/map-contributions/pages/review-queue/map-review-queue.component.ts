@@ -1,5 +1,5 @@
 import { MAP_REVIEW_POLICY } from '../../models/map-review-policy';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ReviewPresentation } from '../../../../../shared/components/review-presentation/review-presentation';
 import { AdminShellComponent } from '../../../shell/layout/admin-shell.component';
 import { ModalComponent } from '../../../../../shared/components/modal/modal.component';
@@ -11,10 +11,9 @@ import {
   MapModerationReviewAction,
 } from '../../../../../core/api/adapters/http-map-moderation-api';
 import { ADMIN_ACCESS_TOKEN } from '../../../../../core/api/adapters/http-admin-review-provider';
+import { isNonEmptyUuid } from '../../../../../core/api/adapters/api-field-validation';
 import { AuthState } from '../../../../../core/models/auth/auth-state';
 import { SessionBoundary } from '../../../../../core/state/session/session-boundary';
-const guid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const emptyGuid = '00000000-0000-0000-0000-000000000000';
 
 interface PendingContribution {
   attractionId: string;
@@ -22,8 +21,15 @@ interface PendingContribution {
   revision: number;
 }
 
-type ActionState = 'idle' | 'loading' | 'ready' | 'submitting' | 'applied' |
-  'denied' | 'not-found' | 'unavailable';
+interface DecisionAttempt {
+  readonly decisionId: string;
+  readonly action: MapModerationReviewAction;
+  readonly expectedRevision: number;
+  readonly status: 'submitting' | 'unconfirmed' | 'settled';
+}
+
+type ActionState = 'idle' | 'invalid' | 'loading' | 'ready' | 'submitting' | 'applied' |
+  'denied' | 'not-found' | 'conflict' | 'ineligible' | 'unavailable';
 
 @Component({
   selector: 'app-map-review-queue',
@@ -39,6 +45,7 @@ type ActionState = 'idle' | 'loading' | 'ready' | 'submitting' | 'applied' |
   styleUrl: './map-review-queue.component.scss',
 })
 export class MapReviewQueueComponent extends ReviewPresentation {
+  private readonly lifetime = inject(DestroyRef);
   private readonly mapModerationApi = inject(HttpMapModerationApi);
   private readonly accessToken = inject(ADMIN_ACCESS_TOKEN);
   private readonly sessionBoundary = inject(SessionBoundary);
@@ -47,6 +54,8 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   override readonly requiredModule = 'hobbies' as const;
   readonly selectedAttractionId = signal('');
   readonly selectedContributionId = signal('');
+  readonly validAttractionId = computed(() => isNonEmptyUuid(this.selectedAttractionId().trim()));
+  readonly validContributionId = computed(() => isNonEmptyUuid(this.selectedContributionId().trim()));
   readonly selectedAction = signal<MapModerationReviewAction>(1);
   private readonly result = signal<{
     owner: AuthState;
@@ -54,6 +63,7 @@ export class MapReviewQueueComponent extends ReviewPresentation {
     pending?: PendingContribution;
   } | null>(null);
   private readonly confirmation = signal<MapModerationReviewAction | null>(null);
+  private readonly attempts = new WeakMap<AuthState, Map<string, DecisionAttempt>>();
   readonly actionStatus = computed(() => {
     const result = this.result();
     return result?.owner === this.sessionBoundary.state() ? result.status : 'idle';
@@ -71,6 +81,7 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   constructor() {
     super();
     this.pageSize.set(6);
+    this.selectedTab.set('Pending Review');
   }
 
   canModerateMap(): boolean {
@@ -83,8 +94,12 @@ export class MapReviewQueueComponent extends ReviewPresentation {
   }
 
   openDecisionConfirmation(): void {
-    if (this.pending() && this.actionStatus() === 'ready')
+    if (this.canReviewDecision())
       this.confirmation.set(this.selectedAction());
+  }
+
+  canReviewDecision(): boolean {
+    return this.actionStatus() === 'ready' && this.canSubmit(this.pending(), this.selectedAction());
   }
 
   closeDecisionConfirmation(): void {
@@ -99,30 +114,31 @@ export class MapReviewQueueComponent extends ReviewPresentation {
     const contributionId = this.selectedContributionId().trim().toLowerCase();
     this.confirmation.set(null);
     if (!token) { this.result.set({ owner, status: 'denied' }); return; }
-    if (![attractionId, contributionId].every((id) => guid.test(id) && id !== emptyGuid)) {
-      this.result.set({ owner, status: 'not-found' });
+    if (!isNonEmptyUuid(attractionId) || !isNonEmptyUuid(contributionId)) {
+      this.result.set({ owner, status: 'invalid' });
       return;
     }
 
-    this.result.set({ owner, status: 'loading' });
+    const operation = { owner, status: 'loading' } as const;
+    this.result.set(operation);
     try {
       const response = await this.mapModerationApi.getPendingContribution(attractionId, contributionId, token);
-      if (!this.isCurrent(owner, token, 'loading')) return;
+      if (!this.isCurrent(operation, token)) return;
       if (response.kind !== 'verified') {
         this.result.set({ owner, status: response.kind });
         return;
       }
       const { scope, isPending, revision } = response.value;
-      if (!scope || typeof scope !== 'object' || Array.isArray(scope) ||
-          !('attractionId' in scope) || scope.attractionId !== attractionId ||
-          !('contributionId' in scope) || scope.contributionId !== contributionId ||
-          isPending !== true || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+      if (scope.attractionId !== attractionId || scope.contributionId !== contributionId || !isPending) {
         this.result.set({ owner, status: 'unavailable' });
         return;
       }
+      if (!(await this.sessionBoundary.revalidate()) || !this.isCurrent(operation, token)) return;
       this.result.set({ owner, status: 'ready', pending: { attractionId, contributionId, revision } });
     } catch {
-      if (this.isCurrent(owner, token, 'loading')) this.result.set({ owner, status: 'unavailable' });
+      if (this.isCurrent(operation, token)) this.result.set({ owner, status: 'unavailable' });
+    } finally {
+      this.finishUnconfirmed(operation, token);
     }
   }
 
@@ -131,27 +147,62 @@ export class MapReviewQueueComponent extends ReviewPresentation {
     const action = this.confirmedAction();
     const owner = this.sessionBoundary.state();
     const token = this.authorizedToken();
-    if (!pending || !action || !token || this.actionStatus() !== 'ready') return;
-    this.result.set({ owner, status: 'submitting' });
+    if (!pending || !action || !token || this.actionStatus() !== 'ready' || !this.canSubmit(pending, action)) return;
+    const operation = { owner, status: 'submitting' } as const;
+    this.result.set(operation);
     this.confirmation.set(null);
     try {
+      if (!(await this.sessionBoundary.revalidate()) || !this.isCurrent(operation, token)) return;
+      const key = this.contributionKey(pending);
+      const attempts = this.attempts.get(owner) ?? new Map<string, DecisionAttempt>();
+      const previous = attempts.get(key);
+      const command = {
+        decisionId: previous?.expectedRevision === pending.revision ? previous.decisionId : crypto.randomUUID(),
+        action,
+        expectedRevision: pending.revision,
+      };
+      attempts.set(key, { ...command, status: 'submitting' });
+      this.attempts.set(owner, attempts);
       const response = await this.mapModerationApi.decideContribution(
-        pending.attractionId, pending.contributionId,
-        { decisionId: crypto.randomUUID(), action, expectedRevision: pending.revision },
-        token,
-      );
-      if (!this.isCurrent(owner, token, 'submitting')) return;
-      this.result.set({ owner, status: response.kind === 'verified'
-        ? (response.value['outcome'] === 'Applied' || response.value['outcome'] === 'Replay'
-          ? 'applied' : 'unavailable')
-        : response.kind });
+        pending.attractionId, pending.contributionId, command, token,
+      ).catch(() => ({ kind: 'unavailable' as const }));
+      // A retry of an uncertain write uses the original idempotency key for this revision and action.
+      if (response.kind === 'verified' || response.kind === 'conflict')
+        attempts.set(key, { ...command, status: 'settled' });
+      else if (response.kind === 'ineligible') attempts.delete(key);
+      else attempts.set(key, { ...command, status: 'unconfirmed' });
+      if (!this.isCurrent(operation, token)) return;
+      if (response.kind === 'verified' &&
+          (!(await this.sessionBoundary.revalidate()) || !this.isCurrent(operation, token))) return;
+      this.result.set({ owner, status: response.kind === 'verified' ? 'applied' : response.kind });
     } catch {
-      if (this.isCurrent(owner, token, 'submitting')) this.result.set({ owner, status: 'unavailable' });
+      if (this.isCurrent(operation, token)) this.result.set({ owner, status: 'unavailable' });
+    } finally {
+      this.finishUnconfirmed(operation, token);
     }
   }
 
-  private isCurrent(owner: AuthState, token: string, status: ActionState): boolean {
-    return this.sessionBoundary.state() === owner && this.authorizedToken() === token && this.actionStatus() === status;
+  private contributionKey(record: PendingContribution): string {
+    return `${record.attractionId}/${record.contributionId}`;
+  }
+
+  private canSubmit(record: PendingContribution | undefined, action: MapModerationReviewAction): boolean {
+    if (!record || (action !== 1 && action !== 2)) return false;
+    const attempt = this.attempts.get(this.sessionBoundary.state())?.get(this.contributionKey(record));
+    return !attempt || (attempt.status !== 'submitting' && (
+      record.revision > attempt.expectedRevision ||
+      (record.revision === attempt.expectedRevision && attempt.status === 'unconfirmed' && action === attempt.action)
+    ));
+  }
+
+  private finishUnconfirmed(operation: { readonly owner: AuthState }, token: string): void {
+    if (!this.lifetime.destroyed && this.result() === operation)
+      this.result.set(this.isCurrent(operation, token) ? { owner: operation.owner, status: 'unavailable' } : null);
+  }
+
+  private isCurrent(operation: { readonly owner: AuthState }, token: string): boolean {
+    return !this.lifetime.destroyed && this.result() === operation &&
+      this.sessionBoundary.state() === operation.owner && this.authorizedToken() === token;
   }
 
   private authorizedToken(): string | null {

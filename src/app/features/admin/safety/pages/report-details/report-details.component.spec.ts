@@ -17,6 +17,7 @@ const id = '11111111-1111-4111-8111-111111111111';
 const otherId = '22222222-2222-4222-8222-222222222222';
 const receipt = {
   caseId: id,
+  moduleScope: 'social',
   caseRevision: 8,
   decisionKind: 'NoViolation',
   decidedAtUtc: '2026-12-01T00:00:00Z',
@@ -30,6 +31,7 @@ describe('AD14 human moderation', () => {
     evidenceRevision = '3',
     assignmentRevision = '2',
     caseState = 'Assigned',
+    writesEnabled = true,
     historyFields = {},
   } = {}) {
     const state = signal<AuthState>({ status: 'authenticated' });
@@ -37,6 +39,7 @@ describe('AD14 human moderation', () => {
     const permission = vi.fn().mockResolvedValue({ kind: 'verified', value: true });
     const decide = vi.fn().mockResolvedValue({ kind: 'verified', value: receipt });
     const verify = vi.fn().mockResolvedValue(true);
+    const verifyAssignment = vi.fn().mockResolvedValue(true);
     const assign = vi.fn().mockResolvedValue({
       kind: 'verified',
       value: { caseId: id, caseRevision: 8, assignmentRevision: 3 },
@@ -71,16 +74,18 @@ describe('AD14 human moderation', () => {
         {
           provide: HttpModerationActionsApi,
           useValue: {
+            queueAvailable: writesEnabled,
             assignCase: assign,
             recordCaseDecision: decide,
             verifyCaseReceipt: verify,
+            verifyCaseAssignment: verifyAssignment,
             inspectEvidence: inspect,
           },
         },
       ],
     });
     const fixture = TestBed.createComponent(ReportDetailsComponent);
-    const showCase = () => {
+    const showCase = (caseRevision = '7') => {
       fixture.componentRef.setInput('resourceId', id);
       fixture.componentRef.setInput('view', {
         status: 'ready',
@@ -93,7 +98,7 @@ describe('AD14 human moderation', () => {
           fields: {
             caseId: { value: returnedCase },
             status: { value: caseState },
-            caseRevision: { value: '7' },
+            caseRevision: { value: caseRevision },
             assignmentRevision: { value: assignmentRevision },
             evidenceRevision: { value: evidenceRevision },
             ...historyFields,
@@ -118,6 +123,7 @@ describe('AD14 human moderation', () => {
       permission,
       decide,
       verify,
+      verifyAssignment,
       revalidate,
       inspect,
       assign,
@@ -126,11 +132,18 @@ describe('AD14 human moderation', () => {
   }
 
   it('requires human review and submits the three loaded revisions with a verified case receipt', async () => {
-    const { component, confirm, permission, decide, verify } = setup();
+    const { component, fixture, permission, decide, verify } = setup();
     await component.submitConfirmedDecision();
     expect(decide).not.toHaveBeenCalled();
-    confirm();
-    await component.submitConfirmedDecision();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLInputElement>('input[name="case-decision"]')!.click();
+    fixture.detectChanges();
+    const review = [...page.querySelectorAll<HTMLButtonElement>('button.btn-danger-action')]
+      .find((button) => button.textContent?.trim() === 'Review decision')!;
+    review.click();
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('dialog[open] .btn-danger-action')!.click();
+    await fixture.whenStable();
     expect(permission).toHaveBeenCalledWith('aaa.bbb.ccc', 'moderation.case.decide', 'social');
     expect(decide).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ caseId: id, moduleScope: 'social' }),
@@ -174,9 +187,9 @@ describe('AD14 human moderation', () => {
     },
   );
 
-  it('does not invent a Social lookup route for the legacy report path', () => {
+  it('provides a Social lookup route for the approved Social investigation flow', () => {
     const { component } = setup();
-    expect(component.caseLookupPath()).toBeNull();
+    expect(component.caseLookupPath()).toBe('/moderation/cases/social');
   });
 
   it('uses the dialog cancel control without sending an authenticated decision', async () => {
@@ -288,6 +301,62 @@ describe('AD14 human moderation', () => {
     await component.submitConfirmedDecision();
     expect(component.actionStatus()).toBe('unavailable');
     expect(component.receipt()).toBeUndefined();
+  });
+
+  it('keeps a known case readable with assignment and decision controls disabled without runtime opt-in', async () => {
+    const { component, fixture, confirm, decide, assign } = setup({ writesEnabled: false });
+    expect(component.boundCase()).not.toBeNull();
+    confirm();
+    await component.submitConfirmedDecision();
+    component.reviewerId.set(otherId);
+    component.openAssignmentConfirmation();
+    await component.submitConfirmedAssignment();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('fieldset.option-list').disabled).toBe(true);
+    expect(decide).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('requires a newer case revision after an ambiguous write and a reload', async () => {
+    const { component, confirm, decide, showCase } = setup();
+    decide.mockResolvedValue({ kind: 'unavailable' });
+    confirm();
+    await component.submitConfirmedDecision();
+    await component.reloadCase();
+    showCase();
+    confirm();
+    await component.submitConfirmedDecision();
+    expect(decide).toHaveBeenCalledTimes(1);
+    showCase('8');
+    confirm();
+    await component.submitConfirmedDecision();
+    expect(decide).toHaveBeenCalledTimes(2);
+  });
+
+  it('withholds a matching decision receipt when server decision permission is lost during readback', async () => {
+    const { component, confirm, permission, verify } = setup();
+    verify.mockImplementation(async () => {
+      permission.mockResolvedValue({ kind: 'verified', value: false });
+      return true;
+    });
+    confirm();
+    await component.submitConfirmedDecision();
+    expect(component.actionStatus()).toBe('denied');
+    expect(component.receipt()).toBeUndefined();
+  });
+
+  it('withholds assignment success when fresh scoped readback disagrees', async () => {
+    const { component, verifyAssignment } = setup({ caseState: 'Open' });
+    verifyAssignment.mockResolvedValue(false);
+    component.reviewerId.set(otherId);
+    component.openAssignmentConfirmation();
+    await component.submitConfirmedAssignment();
+    expect(component.assignmentReceipt()).toBeUndefined();
+    expect(component.actionStatus()).toBe('unavailable');
+    expect(verifyAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({ caseId: id, moduleScope: 'social' }), otherId,
+      { caseId: id, caseRevision: 8, assignmentRevision: 3 }, 'aaa.bbb.ccc',
+    );
   });
 
   it('projects only evidence inspection status and clears it with the session', async () => {

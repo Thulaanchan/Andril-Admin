@@ -1,13 +1,22 @@
 import { Injectable, inject } from '@angular/core';
 import { AdminAuthApi } from './admin-auth-api';
-
-const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+import { isNonEmptyUuid } from './api-field-validation';
 
 export type MapModerationReviewAction = 1 | 2;
 
-export type MapModerationResult =
-  | { readonly kind: 'verified'; readonly value: Record<string, unknown> }
+export type MapModerationResult<T = Record<string, unknown>> =
+  | { readonly kind: 'verified'; readonly value: T }
   | { readonly kind: 'denied' | 'not-found' | 'unavailable' };
+
+export interface MapPendingContribution {
+  readonly scope: { readonly attractionId: string; readonly contributionId: string };
+  readonly revision: number;
+  readonly isPending: true;
+}
+
+type MapDecisionResult =
+  | MapModerationResult<{ readonly outcome: 'Applied' | 'Replay' }>
+  | { readonly kind: 'conflict' | 'ineligible' };
 
 @Injectable({ providedIn: 'root' })
 export class HttpMapModerationApi {
@@ -17,14 +26,24 @@ export class HttpMapModerationApi {
     attractionId: string,
     contributionId: string,
     token: string,
-  ): Promise<MapModerationResult> {
-    if (!uuid.test(attractionId) || !uuid.test(contributionId)) {
+  ): Promise<MapModerationResult<MapPendingContribution>> {
+    if (!isNonEmptyUuid(attractionId) || !isNonEmptyUuid(contributionId)) {
       return { kind: 'denied' };
     }
-    return this.authApi.reviewGet(
-      `/api/v1/hobbies/map/moderation/attractions/${attractionId}/contributions/${contributionId}/pending`,
+    const scope = { attractionId: attractionId.toLowerCase(), contributionId: contributionId.toLowerCase() };
+    const result = await this.authApi.reviewGet(
+      `/api/v1/hobbies/map/moderation/attractions/${scope.attractionId}/contributions/${scope.contributionId}/pending`,
       token,
     );
+    if (result.kind !== 'verified') return { kind: result.kind };
+    const { scope: returned, revision, isPending } = result.value;
+    if (!returned || typeof returned !== 'object' || Array.isArray(returned) ||
+        !('attractionId' in returned) || returned.attractionId !== scope.attractionId ||
+        !('contributionId' in returned) || returned.contributionId !== scope.contributionId ||
+        isPending !== true || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+      return { kind: 'unavailable' };
+    }
+    return { kind: 'verified', value: { scope, revision, isPending } };
   }
 
   async decideContribution(
@@ -36,17 +55,18 @@ export class HttpMapModerationApi {
       expectedRevision: number;
     },
     token: string,
-  ): Promise<MapModerationResult> {
+  ): Promise<MapDecisionResult> {
     if (
-      !uuid.test(attractionId) ||
-      !uuid.test(contributionId) ||
-      !uuid.test(payload.decisionId) ||
+      !isNonEmptyUuid(attractionId) ||
+      !isNonEmptyUuid(contributionId) ||
+      !isNonEmptyUuid(payload.decisionId) ||
+      (payload.action !== 1 && payload.action !== 2) ||
       !Number.isSafeInteger(payload.expectedRevision) ||
       payload.expectedRevision < 0
     ) {
       return { kind: 'denied' };
     }
-    return this.authApi.reviewPost(
+    const result = await this.authApi.reviewPost(
       `/api/v1/hobbies/map/moderation/attractions/${attractionId}/contributions/${contributionId}/decide`,
       token,
       {
@@ -56,6 +76,14 @@ export class HttpMapModerationApi {
       },
       payload.decisionId,
     );
+    if (result.kind === 'unavailable' && result.status === 409) return { kind: 'conflict' };
+    if (result.kind === 'unavailable' && result.status === 422) return { kind: 'ineligible' };
+    if (result.kind !== 'verified') return { kind: result.kind };
+
+    const outcome = result.value['outcome'];
+    return outcome === 'Applied' || outcome === 'Replay'
+      ? { kind: 'verified', value: { outcome } }
+      : { kind: 'unavailable' };
   }
 
   async changeAttractionLifecycle(
@@ -68,8 +96,8 @@ export class HttpMapModerationApi {
     token: string,
   ): Promise<MapModerationResult> {
     if (
-      !uuid.test(attractionId) ||
-      !uuid.test(payload.requestId) ||
+      !isNonEmptyUuid(attractionId) ||
+      !isNonEmptyUuid(payload.requestId) ||
       !Number.isSafeInteger(payload.expectedVersion) ||
       payload.expectedVersion < 0
     ) {

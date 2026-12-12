@@ -105,14 +105,20 @@ export class ModalComponent {
           this.close()?.nativeElement.focus();
         }
       } else if (element.open) {
-        if (typeof element.close === 'function') element.close();
-        element.removeAttribute('open');
-        this.previous?.focus();
+        this.closeAndRestore(element);
       }
     });
     inject(DestroyRef).onDestroy(() => {
-      if (this.dialog()?.nativeElement.open) this.previous?.focus();
+      const element = this.dialog()?.nativeElement;
+      if (element?.open) this.closeAndRestore(element);
     });
+  }
+
+  private closeAndRestore(element: HTMLDialogElement): void {
+    if (typeof element.close === 'function') element.close();
+    element.removeAttribute('open');
+    if (this.previous?.isConnected) this.previous.focus();
+    this.previous = null;
   }
   dismiss(event: Event): void {
     event.preventDefault();
@@ -126,9 +132,11 @@ export class ModalComponent {
     if (event.key !== 'Tab') return;
     const elements = Array.from(
       this.dialog()!.nativeElement.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
+        'button,a[href],input:not([type="hidden"]),select,textarea,summary,[tabindex]',
       ),
-    ).filter((element) => !element.hidden);
+    ).filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') &&
+      !element.closest('[hidden],[inert]') &&
+      (typeof element.checkVisibility !== 'function' || element.checkVisibility({ visibilityProperty: true })));
     const first = elements[0],
       last = elements.at(-1);
     if (!first) return;

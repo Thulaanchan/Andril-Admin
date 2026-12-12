@@ -1,5 +1,5 @@
 import { inject, Injectable, InjectionToken } from '@angular/core';
-import { AuthClient } from '@supabase/supabase-js';
+import type { AuthClient } from '@supabase/supabase-js';
 import { AdminAuthApi } from '../../api/adapters/admin-auth-api';
 import { BackendEndpoint } from '../../api/backend-endpoint';
 import { AuthResult, Credentials, SessionResult, VerifiedSession, VerificationFactor } from '../../models/auth/auth-state';
@@ -28,7 +28,9 @@ const unavailable = { kind: 'unavailable' } as const;
 const needsSession = { kind: 'session-check-required' } as const;
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
-function sdkClient(config: AdminBrowserConfig, signal: AbortSignal): Client {
+async function sdkClient(config: AdminBrowserConfig, signal: AbortSignal): Promise<Client> {
+  const { AuthClient } = await import('@supabase/supabase-js');
+  signal.throwIfAborted();
   return new AuthClient({
     url: config.projectUrl + '/auth/v1',
     headers: { apikey: config.publishableKey, Authorization: 'Bearer ' + config.publishableKey },
@@ -78,6 +80,7 @@ export class SupabaseAdminProvider implements AuthProvider {
   private readonly endpoint = inject(BackendEndpoint);
   private readonly api = inject(AdminAuthApi);
   private readonly makeClient = inject(ADMIN_AUTH_SDK);
+  private pendingClient?: AbortController;
   private active?: Attempt;
 
   get available(): boolean {
@@ -107,8 +110,9 @@ export class SupabaseAdminProvider implements AuthProvider {
   async readReview(read: AdminRead, session: VerifiedSession, signal: AbortSignal): Promise<AdminReadResult> {
     const attempt = this.active;
     const identity = attempt?.identity;
+    const { permission } = adminReads[read];
     const authorized = () => this.readEnabled(read) && session.grants.some(
-      (grant) => grant.permission === adminReads[read].permission && grant.module === undefined,
+      (grant) => grant.permission === permission && grant.module === undefined,
     );
     if (!authorized()) return { kind: 'forbidden' };
     if (!attempt?.verified || !identity || identity.subject.toLowerCase() !== session.subject ||
@@ -126,13 +130,18 @@ export class SupabaseAdminProvider implements AuthProvider {
     if (!stillCurrent()) return { kind: 'unauthorized' };
     if (result.kind !== 'ready' && result.kind !== 'empty') return result;
 
+    const grant = await this.api.permission(identity.token, permission);
+    if (!stillCurrent()) return { kind: 'unauthorized' };
     const after = await this.api.currentSession(identity.token, identity.sessionId);
     if (!stillCurrent() || after.kind === 'denied') return { kind: 'unauthorized' };
     if (after.kind !== 'verified') return unavailable;
-    return before.value.revision === after.value.revision ? result : { kind: 'unauthorized' };
+    if (before.value.revision !== after.value.revision) return { kind: 'unauthorized' };
+    if (grant.kind === 'unavailable') return unavailable;
+    return grant.kind === 'verified' && grant.value ? result : { kind: 'forbidden' };
   }
 
   clear(): void {
+    this.cancelClientLoad();
     const attempt = this.active;
     this.active = undefined;
     if (!attempt) return;
@@ -140,13 +149,35 @@ export class SupabaseAdminProvider implements AuthProvider {
     void attempt.client.dispose().catch(() => {});
   }
 
+  private cancelClientLoad(): void {
+    const pending = this.pendingClient;
+    this.pendingClient = undefined;
+    pending?.abort();
+  }
+
   async signIn(credentials: Credentials): Promise<AuthResult> {
     this.clear();
     const config = this.config;
     if (!config) return unavailable;
     const controller = new AbortController();
+    this.pendingClient = controller;
+    let client: Client;
+    try {
+      client = await this.makeClient(config, controller.signal);
+    } catch {
+      const cancelled = controller.signal.aborted;
+      controller.abort();
+      return cancelled ? denied : unavailable;
+    } finally {
+      if (this.pendingClient === controller) this.pendingClient = undefined;
+    }
+    if (controller.signal.aborted || this.config !== config) {
+      controller.abort();
+      void client.dispose().catch(() => {});
+      return denied;
+    }
     const attempt: Attempt = {
-      controller, client: this.makeClient(config, controller.signal), factors: [], verified: false,
+      controller, client, factors: [], verified: false,
     };
     this.active = attempt;
     const result = await attempt.client.signInWithPassword(credentials);
@@ -291,6 +322,7 @@ export class SupabaseAdminProvider implements AuthProvider {
   }
 
   async logout(): Promise<boolean> {
+    this.cancelClientLoad();
     const attempt = this.active;
     this.active = undefined;
     if (!attempt) return true;
