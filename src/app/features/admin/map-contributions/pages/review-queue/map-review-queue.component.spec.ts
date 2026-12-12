@@ -16,9 +16,14 @@ const contributionId = '22222222-2222-4222-8222-222222222222';
 const record = { scope: { attractionId, contributionId }, isPending: true, revision: 17 };
 
 describe('Map moderation workflow', () => {
-  function setup(authorized = true) {
+  function configure(
+    authorized = true,
+    mountComponent = true,
+    hobbiesGrant = authorized,
+  ) {
+    TestBed.resetTestingModule();
     const active = signal(authorized);
-    const scoped = signal(authorized);
+    const scoped = signal(hobbiesGrant);
     const state = signal<AuthState>({ status: authorized ? 'authenticated' : 'unauthenticated' });
     const revalidate = vi.fn(async () => active());
     const api = {
@@ -26,22 +31,30 @@ describe('Map moderation workflow', () => {
       decideContribution: vi.fn().mockResolvedValue({ kind: 'verified', value: { outcome: 'Applied' } }),
     };
     TestBed.configureTestingModule({
-      imports: [MapReviewQueueComponent],
+      imports: mountComponent ? [MapReviewQueueComponent] : [],
       providers: [
         provideRouter(routes),
         {
           provide: SessionBoundary,
           useValue: {
-            hasSession: active, revalidate, allowsRoute: () => true,
+            hasSession: active,
+            revalidate,
+            allowsRoute: () => true,
             allows: (permission: string, module?: string) =>
               scoped() && permission === 'hobbies.map.moderation' && module === 'hobbies',
-            state, logoutWarning: () => false,
+            state,
+            logoutWarning: () => false,
           },
         },
-        { provide: ADMIN_ACCESS_TOKEN, useValue: () => active() ? 'aaa.bbb.ccc' : null },
+        { provide: ADMIN_ACCESS_TOKEN, useValue: () => (active() ? 'aaa.bbb.ccc' : null) },
         { provide: HttpMapModerationApi, useValue: api },
       ],
     });
+    return { api, active, scoped, state, revalidate };
+  }
+
+  function setup(authorized = true) {
+    const { api, active, scoped, state, revalidate } = configure(authorized, true);
     const fixture = TestBed.createComponent(MapReviewQueueComponent);
     const component = fixture.componentInstance;
     component.selectedAttractionId.set(attractionId);
@@ -198,7 +211,7 @@ describe('Map moderation workflow', () => {
   });
 
   it('opens the lookup for an authorized Hobbies moderator without preloading any contribution', async () => {
-    const { api } = setup();
+    const { api } = configure(true, false, true);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/map-contributions');
     expect(TestBed.inject(Router).url).toBe('/map-contributions');
@@ -295,11 +308,13 @@ describe('Map moderation workflow', () => {
   });
 
   it('denies an ordinary session at the route and sends no lookup without the Hobbies grant', async () => {
-    const { component, api, scoped } = setup();
+    const { component, api, scoped } = setup(true);
     scoped.set(false);
     await component.inspectSelectedContribution();
     expect(component.actionStatus()).toBe('denied');
     expect(api.getPendingContribution).not.toHaveBeenCalled();
+
+    configure(true, false, false);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/map-contributions');
     expect(TestBed.inject(Router).url).toBe('/auth/access-denied');

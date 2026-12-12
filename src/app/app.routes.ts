@@ -46,7 +46,8 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: { permission: 'system.health.read' },
     loadComponent: () =>
       import('./features/admin/dashboard/pages/overview/dashboard-route.component').then(
         (m) => m.DashboardRouteComponent,
@@ -198,8 +199,8 @@ export const routes: Routes = [
   },
   {
     path: 'modules',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
-    data: { screen: 'AD07' },
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: { screen: 'AD07', permission: 'learning.catalogue.publish', module: 'learning' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
         (m) => m.AdminReviewRouteComponent,
@@ -339,8 +340,8 @@ export const routes: Routes = [
   },
   {
     path: 'users/:id',
-    canActivate: [authenticatedGuard, businessUnavailableGuard],
-    data: { screen: 'AD05' },
+    canActivate: [authenticatedGuard, permissionGuard],
+    data: { screen: 'AD05', permission: 'users.standing.read' },
     loadComponent: () =>
       import('./features/admin/shell/pages/admin-review-route.component').then(
         (m) => m.AdminReviewRouteComponent,
